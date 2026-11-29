@@ -713,7 +713,7 @@ function loadTu(){
   }).catch(err=>toast('Error: '+(err.message||err), true));
 }
 document.addEventListener('submit', e=>{ if (e.target.id==='memForm'){ e.preventDefault(); const v = $('#memIn').value.trim(); if (!v) return; call('recordar', v, 'manual').then(r=>{ toast(r.texto); $('#memIn').value=''; loadTu(); }); } });
-function arrancar(){ if (window.AndroidApp && $('#notifBancoBtn')) $('#notifBancoBtn').hidden = false; if (location.hash) window.irRuta(location.hash); loadPerfil(); try { const dc = JSON.parse(localStorage.getItem('dict:ultimo')||'null'); if (dc){ D=dc; fillSelects(); } } catch(e){} loadHome(); setTimeout(()=>call('dict').then(d=>{ D=d; try{localStorage.setItem('dict:ultimo', JSON.stringify(d));}catch(e){} fillSelects(); }), 400); loadSemana(); }
+function arrancar(){ if (location.hash) window.irRuta(location.hash); loadPerfil(); try { const dc = JSON.parse(localStorage.getItem('dict:ultimo')||'null'); if (dc){ D=dc; fillSelects(); } } catch(e){} loadHome(); setTimeout(()=>call('dict').then(d=>{ D=d; try{localStorage.setItem('dict:ultimo', JSON.stringify(d));}catch(e){} fillSelects(); }), 400); loadSemana(); }
 if (REMOTE) window.AUTH.ready(()=> (window.LOCK ? LOCK.gate() : Promise.resolve()).then(arrancar)); else arrancar();
 if (window.AndroidApp){
   $('#healthBtn').hidden = false; $('#healthSync').hidden = false;
