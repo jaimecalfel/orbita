@@ -18,3 +18,7 @@ design-system/
 llaves/
 android/
 12_*.md
+
+# clasp
+.clasp.json
+app/.clasp.json

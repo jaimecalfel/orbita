@@ -5,6 +5,36 @@
 function props_() { return PropertiesService.getScriptProperties(); }
 function tz_() { return props_().getProperty('TZ') || 'America/Mexico_City'; }
 
+/** Primera ejecución: crea la hoja de cálculo en tu Drive y guarda la configuración básica. */
+function inicializarPropiedades_() {
+  const P = props_();
+  if (!P.getProperty('SHEET_ID')) {
+    const ss = SpreadsheetApp.create(PERFIL.hoja || 'Datos'); // nombre neutro (Privado.gs)
+    P.setProperty('SHEET_ID', ss.getId());
+  }
+  const def = { TZ: 'America/Mexico_City', AI_PROVIDER: 'anthropic', AI_MODEL: 'claude-haiku-5-5', AI_MODEL_DEEP: 'claude-sonnet-5-5', AI_EFFORT: 'high' };
+  Object.keys(def).forEach(function (k) { if (!P.getProperty(k)) P.setProperty(k, def[k]); });
+  const yo = Session.getEffectiveUser().getEmail();
+  if (yo && !P.getProperty('OWNER_EMAIL')) P.setProperty('OWNER_EMAIL', yo);
+  if (yo && !P.getProperty('EMAIL_DESTINO')) P.setProperty('EMAIL_DESTINO', yo);
+}
+
+/** Ejecuta UNA vez y pega tu clave de Anthropic entre las comillas; después borra la clave del código. */
+function guardarClaveAnthropic() {
+  const clave = '';   // ← pega aquí tu clave nueva, ejecuta, y vuelve a dejar las comillas vacías
+  if (!clave) return 'Pega la clave entre las comillas y vuelve a ejecutar';
+  props_().setProperty('ANTHROPIC_API_KEY', clave);
+  return 'Clave guardada en Script Properties. Ahora borra la clave de este archivo.';
+}
+
+/** Ejecuta UNA vez cuando tengas el ID de cliente web de Google Cloud. */
+function guardarClientId() {
+  const id = '';      // ← pega aquí el ID de cliente web (termina en .apps.googleusercontent.com)
+  if (!id) return 'Pega el ID entre las comillas y vuelve a ejecutar';
+  props_().setProperty('GOOGLE_CLIENT_ID', id);
+  return 'ID de cliente guardado';
+}
+
 function ss_() {
   const id = props_().getProperty('SHEET_ID');
   if (!id) throw new Error('Falta SHEET_ID en Script Properties.');

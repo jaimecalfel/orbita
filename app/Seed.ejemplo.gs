@@ -4,6 +4,7 @@
  */
 
 function setup() {
+  inicializarPropiedades_();
   ensureSheets_();
   try { syncPastillas(); } catch (e) {}
   if (readTab(TABS.CTA).length) return 'Ya estaba sembrado';

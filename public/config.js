@@ -6,5 +6,5 @@
  */
 window.APP_CONFIG = {
   GOOGLE_CLIENT_ID: '',
-  API_URL: ''
+  API_URL: 'https://script.google.com/macros/s/AKfycbwC1OFAXTCQD1_6w405xNlFv9vhlBixJde8fNPBvC21_0Xe8kki7XTyjc7phS5iEB-A/exec'
 };
