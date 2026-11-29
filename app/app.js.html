@@ -588,6 +588,7 @@ function send(text){
 }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null;
 function dictar(){
+  if (window.AndroidApp && AndroidApp.dictar){ $('#micBtn').classList.add('rec'); window.__androidLlamar('dictar').then(t=>{ t = String(t||'').trim(); if (t) send(t); }).catch(()=>{}).finally(()=>$('#micBtn').classList.remove('rec')); return; }
   if (!SR){ toast('Usa el micrófono de tu teclado (Gboard) para dictar', true); $('#chatIn').focus(); return; }
   if (rec){ rec.stop(); return; }
   rec = new SR(); rec.lang='es-MX'; rec.interimResults=true; rec.continuous=false;
@@ -692,8 +693,10 @@ paintIcons();
 $('#fFecha').value = iso(new Date());
 /** Rutas desde el widget o los atajos del ícono: gasto, pendiente, dia, asistente, inicio. */
 window.irRuta = function (r){
-  r = String(r||'').replace('#','');
+  r = String(r||''); if (r[0]==='#') r = r.slice(1);
   if (r==='gasto'){ setTipo(2); openSheet('sheet'); }
+  else if (r==='texto'){ go('asistente'); setTimeout(()=>$('#chatIn').focus(), 300); }
+  else if (r.indexOf('dicho:')===0){ go('asistente'); let t = r.slice(6); try { t = decodeURIComponent(t); } catch(e){} t = t.trim(); if (t) setTimeout(()=>send(t), 300); }
   else if (r==='pendiente'){ go('asistente'); const i=$('#chatIn'); i.value='Pendiente: '; i.focus(); }
   else if (['dia','asistente','agenda','salud','super','ideas','ajustes','inicio'].includes(r)) go(r);
 };
