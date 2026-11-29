@@ -93,7 +93,7 @@ function quitarPastillasDeCalendario_() {
  * Anthropic no permite leer el saldo prepagado con la clave normal; por eso es una estimación.
  */
 function consumoIA_() {
-  const cfg = JSON.parse(getState('cfg_credito') || '{}');
+  const cfg = Object.assign({}, (typeof PERFIL !== 'undefined' && PERFIL.creditoIA) || {}, JSON.parse(getState('cfg_credito') || '{}'));
   const precioIn = Number(cfg.precioIn) || 1, precioOut = Number(cfg.precioOut) || 5;
   const desde = cfg.desde ? new Date(cfg.desde + 'T00:00:00') : new Date(0);
   let tin = 0, tout = 0, llamadas = 0, mes = 0, busq = 0;

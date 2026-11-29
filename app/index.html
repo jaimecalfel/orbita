@@ -187,6 +187,10 @@
       </div>
 
       <div class="grid">
+        <article class="card glass span-all inbox" id="comprasCard" hidden>
+          <h2><span><svg data-i="mail" width="18"></svg> Compras en tu correo <span class="count" id="comprasN"></span></span></h2>
+          <div class="list" id="compras"></div>
+        </article>
         <article class="card glass span-all inbox" id="inboxCard" hidden>
           <h2><span><svg data-i="mail" width="18"></svg> Por confirmar <span class="count" id="inboxN"></span></span><button class="btn ghost sm" id="readMail">Leer correos</button></h2>
           <div class="list" id="inbox"></div>
@@ -455,10 +459,14 @@
           <div class="row2" style="margin-top:12px">
             <div class="field"><label for="ajCred">Crédito cargado (USD)</label><input id="ajCred" inputmode="decimal" placeholder="10"></div>
             <div class="field"><label for="ajCredDesde">Fecha de la carga</label><input id="ajCredDesde" type="date"></div>
-            <div class="field"><label for="ajPIn">USD por millón de tokens de entrada</label><input id="ajPIn" inputmode="decimal"></div>
-            <div class="field"><label for="ajPOut">USD por millón de tokens de salida</label><input id="ajPOut" inputmode="decimal"></div>
           </div>
-          <p class="muted small">Anthropic no deja leer tu saldo con la clave de la app, así que se calcula con los tokens que la app registra. Revisa los precios vigentes de tu modelo en console.anthropic.com y ajústalos aquí. Cada búsqueda web suma $0.01.</p>
+          <p class="muted small">Calculado con lo que la app gasta (Anthropic no comparte el saldo real). Cuando recargues, cambia el crédito y la fecha.</p>
+          <details class="avz"><summary class="muted small">Avanzado: precios por token</summary>
+            <div class="row2">
+              <div class="field"><label for="ajPIn">USD / millón tokens entrada</label><input id="ajPIn" inputmode="decimal"></div>
+              <div class="field"><label for="ajPOut">USD / millón tokens salida</label><input id="ajPOut" inputmode="decimal"></div>
+            </div>
+          </details>
         </article>
 
         <article class="card glass">

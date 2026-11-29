@@ -121,7 +121,19 @@ function guardStrip(g){
 }
 
 // ---------- Render Inicio ----------
-function renderHome(){
+function renderBandeja(){
+  const b = H.bandeja || {items:[], compras:0}; let el = $('#bandejaCard');
+  if (!el){ const ref = $('#oneLiner'); const sec = ref && ref.closest('section'); const g = sec && sec.querySelector('.grid'); if (!g) return; el = document.createElement('article'); el.id='bandejaCard'; el.className='card glass span-all'; g.prepend(el); }
+  el.hidden = !b.items.length && !b.compras;
+  const TX = {tarea:'Tarea', evento:'Evento', aviso:'Aviso'};
+  el.innerHTML = `<h2><span>De tu correo <span class="count">${b.items.length + b.compras}</span></span><button class="btn ghost sm" data-bandeja-leer>Revisar ahora</button></h2>` +
+    b.items.map(x=>`<div class="prop"><div class="x"><span class="muted small">${TX[x.tipo]||'Aviso'} · ${esc(x.de)}${x.fecha?' · '+dShort(x.fecha)+(x.hora?' '+esc(x.hora):''):''}</span><b>${esc(x.titulo)}</b>${x.detalle?`<span class="muted small">${esc(x.detalle)}</span>`:''}</div><div class="prop-acc">` +
+      (x.tipo==='tarea' ? `<button class="btn sm" data-prop="${x.id}" data-acc="agenda">A mi agenda</button><button class="btn ghost sm" data-prop="${x.id}" data-acc="hecha">Ya la hice</button><button class="btn ghost sm" data-prop="${x.id}" data-acc="planear">Planear en Mi día</button>`
+       : x.tipo==='evento' ? `<button class="btn sm" data-prop="${x.id}" data-acc="agenda">Agendar</button>` : `<button class="btn ghost sm" data-prop="${x.id}" data-acc="tarea">Hacer tarea</button>`) +
+      `<button class="btn ghost sm" data-prop="${x.id}" data-acc="descartar">Descartar</button></div></div>`).join('') +
+    (b.compras ? `<p class="muted small" style="margin-top:8px">Tienes ${b.compras} compra${b.compras>1?'s':''} por revisar en Dinero.</p>` : '');
+}
+function renderHome(){ try { renderBandeja(); } catch(e){}
   if (!H) return;
   const now = new Date(); const h = now.getHours();
   $('#h-inicio').textContent = (h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches') + (P.nombre ? ', ' + P.nombre : '');
@@ -227,6 +239,9 @@ function renderDinero(){
   $('#mbIn').textContent = mx(d.ingresos); $('#mbOut').textContent = mx(d.gastos);
 
   // Por confirmar
+  const cc = d.comprasCorreo||[]; $('#comprasCard').hidden = !cc.length; $('#comprasN').textContent = cc.length;
+  const opts = (sel)=>(d.cuentas||[]).concat(d.tarjetas||[]).filter((c,i,a)=>c && a.findIndex(z=>z.id===c.id)===i).map(c=>`<option value="${c.id}" ${String(c.id)===String(sel)?'selected':''}>${esc(c.nombre)}</option>`).join('');
+  $('#compras').innerHTML = cc.map(x=>`<div class="row prop"><div class="x"><b>${esc(x.comercio||x.titulo)}</b><span class="muted small">${dShort(x.fecha)} · ${esc(x.de)}</span></div><b class="num">${mx(x.monto)}</b><select data-pcta="${x.id}" aria-label="Tarjeta o cuenta"><option value="">¿Con qué tarjeta?</option>${opts(x.ctaSugerida)}</select><button class="btn sm" data-prop="${x.id}" data-acc="gasto">Agregar gasto</button><button class="icon-btn" data-prop="${x.id}" data-acc="descartar" aria-label="Descartar"><svg data-i="x" width="18"></svg></button></div>`).join('');
   $('#inboxCard').hidden = !d.porConfirmar.length;
   $('#inboxN').textContent = d.porConfirmar.length;
   $('#inbox').innerHTML = d.porConfirmar.map(x=>`<div class="row"><div class="cat-ic" style="background:${CATCOL[x.catId%CATCOL.length]}">${esc(x.cat[0])}</div><div class="x"><b>${esc(String(x.nota).replace(/\s*\[m:\w+\]/,''))}</b><span class="muted small">${dShort(x.fecha)} · ${esc(x.cat)} · ${esc(x.cta)}</span></div><b class="num">${mx(x.monto)}</b><button class="icon-btn" data-ok="${x.id}" aria-label="Confirmar"><svg data-i="check" width="18"></svg></button><button class="icon-btn" data-no="${x.id}" aria-label="Descartar"><svg data-i="x" width="18"></svg></button></div>`).join('');
@@ -496,7 +511,7 @@ function renderAjustes(){
   const ia = a.ia || { apartados:{}, elegido:{} };
   $('#geminiEstado').textContent = ia.geminiListo ? '● Gemini conectado' : '○ Falta la clave de Gemini';
   $('#geminiEstado').style.color = ia.geminiListo ? 'var(--ok-ink)' : 'var(--warn-ink)';
-  $('#ajIA').innerHTML = Object.entries(ia.apartados).map(([k,v])=>`<div class="aj-cal"><label for="ia-${k}">${esc(v.nombre)}</label><select id="ia-${k}" data-ia="${k}"><option value="gemini" ${ia.elegido[k]==='gemini'?'selected':''}>Gemini (gratis)</option><option value="claude" ${ia.elegido[k]==='claude'?'selected':''}>Claude</option></select></div>`).join('');
+  $('#ajIA').innerHTML = Object.entries(ia.apartados).map(([k,v])=>`<div class="aj-cal"><label for="ia-${k}">${esc(v.nombre)}</label><select id="ia-${k}" data-ia="${k}">${v.def==='auto'?`<option value="auto" ${(ia.elegido[k]||'auto')==='auto'?'selected':''}>Automático</option>`:''}<option value="gemini" ${ia.elegido[k]==='gemini'?'selected':''}>Gemini (gratis)</option><option value="claude" ${ia.elegido[k]==='claude'?'selected':''}>Claude</option></select></div>`).join('');
   $('#ajKcal').value = a.metas.kcal; $('#ajProt').value = a.metas.prot; $('#ajPeso').value = a.metas.peso; $('#ajAgua').value = a.metas.agua; $('#ajPasos').value = a.metaPasos;
   paintIcons();
 }
@@ -577,6 +592,11 @@ document.addEventListener('click', e=>{
   const fill = T.closest('[data-ask-fill]'); if (fill){ const i=$('#chatIn'); i.value=fill.dataset.askFill; i.focus(); i.setSelectionRange(i.value.length,i.value.length); return; }
   const t = T.closest('#tipoSeg button'); if (t){ setTipo(+t.dataset.t); return; }
   const f = T.closest('#movFilter button'); if (f){ movF=+f.dataset.f; $$('#movFilter button').forEach(b=>b.classList.toggle('on',b===f)); renderMovs(); paintIcons(); return; }
+  const pr = T.closest('[data-prop]'); if (pr && pr.tagName==='BUTTON'){ const id = pr.dataset.prop, acc = pr.dataset.acc; const extra = {};
+    if (acc==='gasto'){ const s = document.querySelector(`[data-pcta="${id}"]`); if (!s.value){ toast('Elige con qué tarjeta o cuenta', true); s.focus(); return; } extra.cta = +s.value; }
+    pr.disabled = true; const run = (x)=>call('resolverPropuesta', id, acc, x).then(r=>{ if (r.duplicado){ if (confirm('Parece que ya estaba registrado. ¿Agregarlo de todos modos?')) return run(Object.assign({}, x, {forzar:true})); pr.disabled=false; return; } toast(r.texto); loadHome(true); if (acc==='gasto') loadDinero(); }).catch(err=>{ pr.disabled=false; toast('Error: '+(err.message||err), true); });
+    run(extra); return; }
+  if (T.closest('[data-bandeja-leer]')){ toast('Revisando tu correo…'); call('bandejaInteligente').then(r=>{ toast(r.texto); loadHome(true); }).catch(err=>toast('Error: '+(err.message||err),true)); return; }
   const ok = T.closest('[data-ok]'); if (ok){ call('confirmarMovimiento', +ok.dataset.ok).then(r=>{ toast(r.texto); loadDinero(); loadHome(); }); return; }
   const no = T.closest('[data-no]'); if (no){ call('descartarMovimiento', +no.dataset.no).then(r=>{ toast(r.texto); loadDinero(); loadHome(); }); return; }
   const io = T.closest('[data-idea-ok]'); if (io){ call('aceptarIdea', +io.dataset.ideaOk).then(r=>{ toast(r.texto); loadIdeas(); loadHome(); }); return; }
@@ -654,7 +674,7 @@ window.irRuta = function (r){
   else if (r==='pendiente'){ go('asistente'); const i=$('#chatIn'); i.value='Pendiente: '; i.focus(); }
   else if (['dia','asistente','agenda','salud','super','ideas','ajustes','inicio'].includes(r)) go(r);
 };
-function arrancar(){ if (location.hash) window.irRuta(location.hash); loadPerfil(); call('dict').then(d=>{ D=d; fillSelects(); }); loadHome(); loadSemana(); }
+function arrancar(){ if (location.hash) window.irRuta(location.hash); loadPerfil(); try { const dc = JSON.parse(localStorage.getItem('dict:ultimo')||'null'); if (dc){ D=dc; fillSelects(); } } catch(e){} loadHome(); setTimeout(()=>call('dict').then(d=>{ D=d; try{localStorage.setItem('dict:ultimo', JSON.stringify(d));}catch(e){} fillSelects(); }), 400); loadSemana(); }
 if (REMOTE) window.AUTH.ready(()=> (window.LOCK ? LOCK.gate() : Promise.resolve()).then(arrancar)); else arrancar();
 if (window.AndroidApp){
   $('#healthBtn').hidden = false; $('#healthSync').hidden = false;

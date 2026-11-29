@@ -9,11 +9,18 @@ function instalarTriggers() {
   ScriptApp.newTrigger('revisionSemanal').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(9).inTimezone(tz_()).create();
   ScriptApp.newTrigger('corteMensual').timeBased().onMonthDay(1).atHour(7).inTimezone(tz_()).create();
   ScriptApp.newTrigger('cicloCorreos').timeBased().everyMinutes(30).create();
+  ScriptApp.newTrigger('precalentar').timeBased().everyMinutes(10).create();
   ScriptApp.newTrigger('ideasDiarias').timeBased().atHour(19).everyDays(1).inTimezone(tz_()).create();
   return 'Triggers instalados';
 }
 
-function cicloCorreos() { try { leerCorreosBancarios(); } catch (e) { logAgent('gmail-error', 0, 0, e.message); } }
+function cicloCorreos() {
+  try { leerCorreosBancarios(); } catch (e) { logAgent('gmail-error', 0, 0, e.message); }
+  try { bandejaInteligente(); } catch (e) { logAgent('bandeja-error', 0, 0, e.message); }
+  precalentar();
+}
+/** Mantiene Inicio precalculado para que la app abra al instante. */
+function precalentar() { try { inicio(true); } catch (e) {} }
 function ideasDiarias() { try { syncGuardias(false); generarIdeas(); } catch (e) { logAgent('ideas-error', 0, 0, e.message); } }
 
 function destino_() { return props_().getProperty('EMAIL_DESTINO') || Session.getEffectiveUser().getEmail(); }

@@ -17,7 +17,7 @@ function include(name) { return HtmlService.createHtmlOutputFromFile(name).getCo
 // ===== API pública para el front (lista blanca) =====
 function api(fn, args) {
   const allowed = {
-    exportarMesPDF: exportarMesPDF, leerPestana: leerPestana, escribirFila: escribirFila, organizarDia: organizarDia, planDia: planDia, marcarBloque: marcarBloque, planSalud: planSalud, buscarPrecios: buscarPrecios, sugerenciasGemini: sugerenciasGemini, transferir: transferir, conciliar: conciliar, agregarFaltantes: agregarFaltantes, buscarRecetas: buscarRecetas, ajustes: ajustes, guardarAjustes: guardarAjustes, perfil: perfilPublico, registrarDispositivo: registrarDispositivo, inicio: inicio, dinero: dinero, resumen: resumen, dict: dict, chat: chat,
+    exportarMesPDF: exportarMesPDF, leerPestana: leerPestana, escribirFila: escribirFila, organizarDia: organizarDia, planDia: planDia, marcarBloque: marcarBloque, planSalud: planSalud, buscarPrecios: buscarPrecios, sugerenciasGemini: sugerenciasGemini, transferir: transferir, conciliar: conciliar, agregarFaltantes: agregarFaltantes, buscarRecetas: buscarRecetas, ajustes: ajustes, guardarAjustes: guardarAjustes, bandejaInteligente: bandejaInteligente, resolverPropuesta: resolverPropuesta, guardarPlanSalud: guardarPlanSalud, perfil: perfilPublico, registrarDispositivo: registrarDispositivo, inicio: inicio, dinero: dinero, resumen: resumen, dict: dict, chat: chat,
     registrarMovimiento: registrarMovimiento, confirmarMovimiento: confirmarMovimiento, descartarMovimiento: descartarMovimiento,
     actualizarSaldo: actualizarSaldo, editarMeta: editarMeta,
     agregarEventoAgenda: agregarEventoAgenda, agendaDias: agendaDias,

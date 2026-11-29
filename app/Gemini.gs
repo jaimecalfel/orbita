@@ -21,13 +21,15 @@ const IA_APARTADOS = {
   salud:       { nombre: 'Comidas por foto, dieta y ejercicio', def: 'gemini' },
   organizador: { nombre: 'Organizador del día', def: 'gemini' },
   sugerencias: { nombre: 'Ideas de qué comprar y qué hacer', def: 'gemini' },
-  correos:     { nombre: 'Lectura de correos bancarios (tienen montos)', def: 'claude' },
+  adjuntos:    { nombre: 'Fotos y PDF del chat (automático: Gemini transcribe a JSON y Claude decide; tickets y estados de cuenta van directo a Claude)', def: 'auto' },
+  correos:     { nombre: 'Lectura de correos (automático: montos → Claude, lo demás → Gemini)', def: 'auto' },
   ideas:       { nombre: 'Ideas proactivas y planes (incluyen finanzas)', def: 'claude' }
 };
 function iaCfg_() { try { return JSON.parse(getState('cfg_ia') || '{}'); } catch (e) { return {}; } }
 /** 'gemini' o 'claude' para un apartado (Gemini solo si hay clave). */
 function ia_(apartado) {
   const v = iaCfg_()[apartado] || (IA_APARTADOS[apartado] || {}).def || 'claude';
+  if (v === 'auto') return geminiDisponible_() ? 'auto' : 'claude';
   return v === 'gemini' && geminiDisponible_() ? 'gemini' : 'claude';
 }
 

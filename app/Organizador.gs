@@ -90,3 +90,12 @@ function planSalud(regenerar) {
   setState('plan_salud', JSON.stringify(plan));
   return plan;
 }
+
+
+/** Guarda un plan de alimentación/ejercicio hecho desde fuera (Claude Code u otro chat). Mismo formato que planSalud. */
+function guardarPlanSalud(plan) {
+  if (typeof plan === 'string') plan = JSON.parse(plan);
+  plan.generado = plan.generado || fmtDate_(new Date());
+  setState('plan_salud', JSON.stringify(plan)); invalidarInicio_();
+  return { ok: true, texto: 'Plan de salud guardado' };
+}
