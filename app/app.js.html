@@ -3,6 +3,7 @@
 'use strict';
 // ---------- Íconos (trazos estilo Lucide, inline) ----------
 const I = {
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
   home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',
   wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13h2M3 9h15a3 3 0 0 0-3-3H6"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>',
@@ -104,6 +105,7 @@ function go2(name){
   window.scrollTo({top:0});
   if (name==='dinero' && !M) loadDinero();
   if (name==='ideas') loadIdeas();
+  if (name==='tu') loadTu();
   if (name==='asistente') loadBitacora();
   if (name==='salud') loadSalud();
   if (name==='super') loadSuper();
@@ -121,6 +123,16 @@ function guardStrip(g){
 }
 
 // ---------- Render Inicio ----------
+function renderDiarioHome(){
+  let el = $('#diarioCard'); const g = $('#bandejaCard')?.parentElement || document.querySelector('#s-inicio .grid'); if (!g) return;
+  if (!el){ el = document.createElement('article'); el.id='diarioCard'; el.className='card glass'; g.appendChild(el); }
+  const hora = new Date().getHours(), d = H.diarioHoy;
+  el.hidden = !!d || hora < 18;
+  if (el.hidden) return;
+  const esc5 = (k)=>[1,2,3,4,5].map(n=>`<button type="button" class="dot5" data-d${k}="${n}" aria-label="${k==='a'?'Ánimo':'Energía'} ${n}">${n}</button>`).join('');
+  el.innerHTML = `<h2><span>¿Cómo estuvo tu día?</span></h2><div class="d5"><span class="muted small">Ánimo</span><div class="d5r">${esc5('a')}</div></div><div class="d5"><span class="muted small">Energía</span><div class="d5r">${esc5('e')}</div></div><label class="sr-only" for="dNota">Nota</label><input id="dNota" placeholder="Una línea (opcional)" maxlength="280"><button class="btn sm" id="dGuardar" style="margin-top:8px">Guardar</button>`;
+}
+function climaTxt(){ const c = H && H.clima; if (!c) return ''; const m = c.dias && c.dias[1]; return ` · ${c.ahora}° ${c.cielo.toLowerCase()}` + (m && m.lluvia >= 50 ? ` · mañana ${m.lluvia}% lluvia` : ''); }
 function renderBandeja(){
   const b = H.bandeja || {items:[], compras:0}; let el = $('#bandejaCard');
   if (!el){ const ref = $('#oneLiner'); const sec = ref && ref.closest('section'); const g = sec && sec.querySelector('.grid'); if (!g) return; el = document.createElement('article'); el.id='bandejaCard'; el.className='card glass span-all'; g.prepend(el); }
@@ -133,7 +145,7 @@ function renderBandeja(){
       `<button class="btn ghost sm" data-prop="${x.id}" data-acc="descartar">Descartar</button></div></div>`).join('') +
     (b.compras ? `<p class="muted small" style="margin-top:8px">Tienes ${b.compras} compra${b.compras>1?'s':''} por revisar en Dinero.</p>` : '');
 }
-function renderHome(){ try { renderBandeja(); } catch(e){}
+function renderHome(){ try { renderBandeja(); renderDiarioHome(); } catch(e){}
   if (!H) return;
   const now = new Date(); const h = now.getHours();
   $('#h-inicio').textContent = (h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches') + (P.nombre ? ', ' + P.nombre : '');
@@ -142,7 +154,7 @@ function renderHome(){ try { renderBandeja(); } catch(e){}
   const nT = H.tareas.filter(t=>t.hoy||t.vencida).length;
   const p0 = H.pagos[0];
   const gl = g.hoy==='guardia' ? 'Hoy estás de guardia' : g.hoy==='posguardia' ? 'Hoy es posguardia: descansa' : g.hoy ? 'Hoy estás libre de guardia' : 'Configura tu rol de guardias';
-  $('#oneLiner').textContent = gl + ' · ' + nEv + (nEv===1?' evento':' eventos') + ', ' + nT + (nT===1?' pendiente para hoy':' pendientes para hoy') + (p0 ? ' · ' + p0.desc + (p0.dias===0?' vence hoy.':' en '+p0.dias+' d.') : '.');
+  $('#oneLiner').textContent = gl + ' · ' + nEv + (nEv===1?' evento':' eventos') + ', ' + nT + (nT===1?' pendiente para hoy':' pendientes para hoy') + (p0 ? ' · ' + p0.desc + (p0.dias===0?' vence hoy.':' en '+p0.dias+' d.') : '.') + climaTxt();
 
   const chip = $('#chipGuardia'); chip.className = 'chip glass guard-chip ' + (g.hoy==='guardia'?'g':g.hoy==='posguardia'?'p':'');
   chip.querySelector('span').textContent = g.hoy ? GTXT[g.hoy] + (g.letra?' · rol '+g.letra:'') : 'Guardia: configurar';
@@ -248,6 +260,7 @@ function renderDinero(){
 
   // Cuentas
   CUENTAS = d.cuentas;
+  const pj = d.proyeccion; $('#proy').innerHTML = pj ? `<b>Proyección a fin de mes</b><p class="small">Al ritmo actual (${mx(pj.ritmoDiario)}/día) gastarás ~<b class="num">${mx(pj.gastoFin)}</b> de ${mx(pj.presupuesto)} presupuestado · ${pj.sobra>=0?'te sobrarían':'te pasarías por'} <b class="num">${mx(Math.abs(pj.sobra))}</b>. Pagos programados que faltan este mes: <b class="num">${mx(pj.pagosRestantes)}</b>.</p>` : '';
   $('#mbCuentas').innerHTML = d.cuentas.map((c,ix)=>{ const st = TU[c.id]||{}; const ef = c.nombre.toLowerCase().includes('efectivo');
     return `<button class="cc" data-acc="${ix}" aria-label="Ver detalle de ${esc(c.nombre)}" style="background:${st.fondo||(ef?'linear-gradient(135deg,#0f5132,#2e8b57)':'linear-gradient(135deg,#3b3631,#6b625a)')}"><div class="top"><span>${esc(c.nombre)}</span><span>${c.u4?'··'+esc(c.u4):'💵'}</span></div><div><div class="small" style="opacity:.85">${ef?'En tu cartera':'Disponible'}</div><div class="amt num">${mx(c.saldo)}</div></div></button>`; }).join('');
 
@@ -399,7 +412,7 @@ function loadBitacora(){ call('bitacora').then(arr=>{ $('#bitacora').innerHTML =
 function loadHome(forzar){
   if (!H){ try { const c = JSON.parse(localStorage.getItem('inicio:ultimo')||'null'); if (c){ H = c; renderHome(); $('#oneLiner').dataset.cache = '1'; } } catch(e){} }
   return call('inicio', !!forzar).then(h=>{ H=h; try { localStorage.setItem('inicio:ultimo', JSON.stringify(h)); } catch(e){} renderHome(); (h.avisos||[]).forEach(a=>toast(a,true)); })
-    .catch(err=>toast('Error: '+(err.message||err), true));
+    .catch(err=>{ toast('Error: '+(err.message||err), true); if (!H){ const o = $('#oneLiner'); o.innerHTML = 'No pude conectar: ' + esc(err.message||String(err)) + ' <button class="btn sm" data-reintentar>Reintentar</button>'; } });
 }
 function reloadAll(){ loadHome(true); loadSemana(); if (M) loadDinero(); }
 
@@ -597,6 +610,13 @@ document.addEventListener('click', e=>{
     pr.disabled = true; const run = (x)=>call('resolverPropuesta', id, acc, x).then(r=>{ if (r.duplicado){ if (confirm('Parece que ya estaba registrado. ¿Agregarlo de todos modos?')) return run(Object.assign({}, x, {forzar:true})); pr.disabled=false; return; } toast(r.texto); loadHome(true); if (acc==='gasto') loadDinero(); }).catch(err=>{ pr.disabled=false; toast('Error: '+(err.message||err), true); });
     run(extra); return; }
   if (T.closest('[data-bandeja-leer]')){ toast('Revisando tu correo…'); call('bandejaInteligente').then(r=>{ toast(r.texto); loadHome(true); }).catch(err=>toast('Error: '+(err.message||err),true)); return; }
+  const da = T.closest('[data-da],[data-de]'); if (da){ const k = da.dataset.da ? 'da' : 'de'; da.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===da)); da.parentElement.dataset.v = da.dataset[k]; return; }
+  if (T.closest('#dGuardar')){ const a = document.querySelector('[data-da].on'), e = document.querySelector('[data-de].on'); if (!a || !e){ toast('Elige ánimo y energía', true); return; }
+    call('registrarDiario', {animo:+a.dataset.da, energia:+e.dataset.de, nota:$('#dNota').value}).then(r=>{ toast(r.texto); loadHome(true); }); return; }
+  if (T.closest('#revBtn')){ toast('Analizando tu semana…'); T.closest('#revBtn').disabled = true; call('revisionSemanalIA').then(r=>{ toast(r.texto); loadTu(); }).catch(err=>toast('Error: '+(err.message||err),true)); return; }
+  const mo = T.closest('[data-olvidar]'); if (mo){ call('olvidar', mo.dataset.olvidar).then(()=>loadTu()); return; }
+  if (T.closest('#notifBancoBtn')){ window.AndroidApp && AndroidApp.abrirAccesoNotificaciones(); toast('Activa “Asistente” en Acceso a notificaciones'); return; }
+  if (T.closest('[data-reintentar]')){ $('#oneLiner').textContent = 'Cargando tu día…'; loadHome(true); return; }
   const ok = T.closest('[data-ok]'); if (ok){ call('confirmarMovimiento', +ok.dataset.ok).then(r=>{ toast(r.texto); loadDinero(); loadHome(); }); return; }
   const no = T.closest('[data-no]'); if (no){ call('descartarMovimiento', +no.dataset.no).then(r=>{ toast(r.texto); loadDinero(); loadHome(); }); return; }
   const io = T.closest('[data-idea-ok]'); if (io){ call('aceptarIdea', +io.dataset.ideaOk).then(r=>{ toast(r.texto); loadIdeas(); loadHome(); }); return; }
@@ -674,7 +694,20 @@ window.irRuta = function (r){
   else if (r==='pendiente'){ go('asistente'); const i=$('#chatIn'); i.value='Pendiente: '; i.focus(); }
   else if (['dia','asistente','agenda','salud','super','ideas','ajustes','inicio'].includes(r)) go(r);
 };
-function arrancar(){ if (location.hash) window.irRuta(location.hash); loadPerfil(); try { const dc = JSON.parse(localStorage.getItem('dict:ultimo')||'null'); if (dc){ D=dc; fillSelects(); } } catch(e){} loadHome(); setTimeout(()=>call('dict').then(d=>{ D=d; try{localStorage.setItem('dict:ultimo', JSON.stringify(d));}catch(e){} fillSelects(); }), 400); loadSemana(); }
+function loadTu(){
+  call('muse').then(m=>{
+    const r = m.revision;
+    $('#revBody').innerHTML = r ? `<p class="muted small">${dShort(r.fecha)}</p><b>${esc(r.titulo||'')}</b><ul class="rev">${(r.hallazgos||[]).map(h=>`<li>${esc(h)}</li>`).join('')}</ul><p><b>Esta semana:</b> ${esc(r.accion||'')}</p>` : 'Todavía no hay revisión. Se genera sola cada domingo.';
+    $('#habList').innerHTML = (m.habitos||[]).map(h=>`<div class="hab"><div class="hab-t"><b>${esc(h.nombre)}</b><span class="muted small">${h.racha ? '🔥 '+h.racha+' días seguidos' : 'sin racha'} · ${h.mes}/30</span></div><div class="hab-d" aria-label="${h.mes} de 30 días">${h.dias.map(x=>`<i class="${x?'on':''}"></i>`).join('')}</div>${h.alerta?`<p class="small warn-t">${esc(h.alerta)}</p>`:''}</div>`).join('');
+    const d = m.diario||[];
+    $('#diarioHist').innerHTML = d.length ? `<div class="dh">${d.slice(-14).map(x=>`<div class="dh-c" title="${x.fecha}: ánimo ${x.animo}, energía ${x.energia}"><i style="height:${x.animo*18}%" class="a"></i><i style="height:${x.energia*18}%" class="e"></i><span>${x.fecha.slice(8)}</span></div>`).join('')}</div><p class="small"><span class="lg a"></span> Ánimo <span class="lg e"></span> Energía</p>` : 'Sin registros todavía. En la tarde te pregunto en Inicio.';
+    const mem = m.memoria||[]; $('#memN').textContent = mem.length ? mem.length+' datos' : '';
+    $('#memList').innerHTML = mem.length ? mem.map(x=>`<div class="row"><div class="x"><span>${esc(x.texto)}</span><span class="muted small">${dShort(x.fecha)} · ${esc(x.fuente||'')}</span></div><button class="icon-btn" data-olvidar="${x.id}" aria-label="Olvidar este dato"><svg data-i="x" width="18"></svg></button></div>`).join('') : '<p class="muted small">Aún no sé nada de ti. Cuéntale cosas al asistente o escríbelas aquí.</p>';
+    paintIcons($('#s-tu'));
+  }).catch(err=>toast('Error: '+(err.message||err), true));
+}
+document.addEventListener('submit', e=>{ if (e.target.id==='memForm'){ e.preventDefault(); const v = $('#memIn').value.trim(); if (!v) return; call('recordar', v, 'manual').then(r=>{ toast(r.texto); $('#memIn').value=''; loadTu(); }); } });
+function arrancar(){ if (window.AndroidApp && $('#notifBancoBtn')) $('#notifBancoBtn').hidden = false; if (location.hash) window.irRuta(location.hash); loadPerfil(); try { const dc = JSON.parse(localStorage.getItem('dict:ultimo')||'null'); if (dc){ D=dc; fillSelects(); } } catch(e){} loadHome(); setTimeout(()=>call('dict').then(d=>{ D=d; try{localStorage.setItem('dict:ultimo', JSON.stringify(d));}catch(e){} fillSelects(); }), 400); loadSemana(); }
 if (REMOTE) window.AUTH.ready(()=> (window.LOCK ? LOCK.gate() : Promise.resolve()).then(arrancar)); else arrancar();
 if (window.AndroidApp){
   $('#healthBtn').hidden = false; $('#healthSync').hidden = false;

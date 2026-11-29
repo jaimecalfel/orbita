@@ -178,7 +178,7 @@ function inicioCalc_() {
     // Solo qué y cuándo: sin montos, saldos ni deudas (eso se ve en Dinero tras huella / Windows Hello)
     pagos: r.pagos.map(function (p) { return { fecha: p.fecha, dias: p.dias, desc: nombrePago_(p.desc) }; }),
     eventos: r.eventos.map(function (e) { return { id: e.id, fecha: e.fecha, dias: e.dias, tipo: e.tipo, tipoId: e.tipoId, desc: e.desc }; }),
-    porConfirmar: porConfirmar, bandeja: bandejaInicio_(),
+    porConfirmar: porConfirmar, bandeja: bandejaInicio_(), diarioHoy: diarioHoy_(), clima: clima_(), revision: revision(), enGuardia: enGuardia_(),
     pastillas: estadoPastillas(), rutinas: rutinas(), comida: ideasComida(), planDia: planDia(), gemini: geminiDisponible_(),
     sheetUrl: ss_().getUrl(), avisos: err
   };
@@ -229,7 +229,7 @@ function dinero(ym) {
     }),
     movimientos: lista.filter(function (x) { return x.estado === 1; }),
     suscripciones: detectarSuscripciones(), pagos: r.pagos, sheetUrl: ss_().getUrl(),
-    comprasCorreo: bandejaCompras_(),
+    comprasCorreo: bandejaCompras_(), proyeccion: proyeccionMes_(),
     ideasFinanzas: readTab(TABS.IDE).filter(function (i) { return Number(i.estado) === 1 && esIdeaFinanciera_(i); }).slice(-4).reverse()
       .map(function (i) { return { id: i.id, tipo: TIPO_IDEA[i.tipo], tipoId: Number(i.tipo), titulo: i.titulo, detalle: i.detalle, accion: i.accion }; })
   };

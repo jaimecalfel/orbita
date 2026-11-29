@@ -46,6 +46,8 @@ const TOOLS = [
   { name: 'tomar_pastillas', description: 'Registra que el usuario ya tomó sus medicamentos de hoy.', input_schema: { type: 'object', properties: {} } },
   { name: 'rutina_hecha', description: 'Marca una rutina como hecha hoy. id: ver Rutinas en el contexto.', input_schema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
   { name: 'plan_de_accion', description: 'Convierte una meta en un plan de 3-5 pasos con fechas en Google Tasks.', input_schema: { type: 'object', properties: { meta: { type: 'string' } }, required: ['meta'] } },
+  { name: 'recordar', description: 'Guarda un dato duradero sobre el usuario (preferencia, rutina, restricción, gusto) cuando lo mencione. No guardes montos.', input_schema: { type: 'object', properties: { texto: { type: 'string' } }, required: ['texto'] } },
+  { name: 'registrar_diario', description: 'Registra cómo le fue hoy: ánimo y energía 1-5 y una nota.', input_schema: { type: 'object', properties: { animo: { type: 'integer' }, energia: { type: 'integer' }, nota: { type: 'string' } } } },
   { name: 'guardar_idea', description: 'Guarda una idea, nueva meta o propuesta para revisar después.', input_schema: { type: 'object', properties: { titulo: { type: 'string' }, detalle: { type: 'string' }, tipo: { type: 'integer', description: '1 idea, 2 meta, 3 alerta, 4 ahorro, 5 salud, 6 familia' } }, required: ['titulo'] } },
   { name: 'agregar_a_lista_super', description: 'Agrega un producto a la lista del súper.', input_schema: { type: 'object', properties: { prod: { type: 'string' }, cant: { type: 'number' }, tienda: { type: 'integer', description: 'Código de tienda (ver Tiendas en el contexto)' }, seccion: { type: 'integer', description: '1 lácteos, 2 carnes, 3 frutas/congelados, 4 pan/tortillas, 5 despensa, 6 bebidas, 7 higiene, 8 suplementos' } }, required: ['prod'] } }
 ];
@@ -66,6 +68,8 @@ function runTool_(name, input) {
     case 'ver_agenda': return agendaDias(input.fecha ? new Date(input.fecha + 'T12:00:00') : new Date(), input.dias || 1);
     case 'configurar_guardia': return configurarGuardia(input);
     case 'guardar_idea': return agregarIdea(input);
+    case 'recordar': return recordar(input.texto, 'chat');
+    case 'registrar_diario': return registrarDiario(input);
     case 'registrar_salud': return registrarSalud(input);
     case 'registrar_comida': return registrarComida(input);
     case 'ver_actividad': return actividad_();
@@ -95,7 +99,7 @@ function contextoBreve_() {
     ', gastado mes $' + Math.round(r.gastoMes) + ' de $' + Math.round(r.presTotal) + ' presupuestado.\n' +
     'Metas: ' + r.metas.map(function (m) { return m.prio + '. ' + m.desc; }).join(' | ') + '\n' +
     'Próximos pagos: ' + r.pagos.slice(0, 6).map(function (p) { return p.fecha + ' ' + p.desc + ' $' + p.monto; }).join(' | ') + '\n' +
-    'Memoria: ' + (getState('memoria') || '');
+    'Lo que sé del usuario (memoria):' + String.fromCharCode(10) + memoriaTexto_() + String.fromCharCode(10) + 'Si menciona un dato duradero nuevo sobre sí mismo, usa recordar.';
 }
 
 /** Punto de entrada del chat. history = [{role, content}] (solo texto). */

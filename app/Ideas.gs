@@ -15,10 +15,11 @@ function generarIdeas() {
     pagos: r.pagos.slice(0, 5), eventos: r.eventos.slice(0, 6), suscripciones: detectarSuscripciones(),
     agenda7d: agenda.slice(0, 20), tareas: tareas.slice(0, 15), asuntosCorreo: correosRecientes_(12), yaPropuestas: previas
   };
+  try { const mu = contextoMuse_(); ctx.clima = mu.clima; ctx.diario7d = mu.diario7d; ctx.habitos = mu.habitos; ctx.memoria = mu.memoria; ctx.salud = mu.salud; } catch (e) {}
   const res = anthropicAdapter_({
     model: props_().getProperty('AI_MODEL') || 'claude-haiku-5-5', effort: props_().getProperty('AI_EFFORT') || 'high', tools: [],
     system: [{ type: 'text', text: systemBase_(), cache_control: { type: 'ephemeral' } },
-      { type: 'text', text: 'Eres proactivo. Con el contexto JSON propone de 2 a 4 ideas NUEVAS (no repitas yaPropuestas), concretas y accionables. Tipos: 1 idea, 2 nueva meta, 3 alerta, 4 ahorro, 5 salud, 6 familia. Considera guardias/posguardias para sugerir tiempos realistas y protege su ocio. Responde SOLO un JSON array: [{"tipo":n,"titulo":"≤60 caracteres","detalle":"≤240 caracteres con métrica y fecha de revisión","accion":"tarea|meta|evento|ninguna","fuente":"finanzas|agenda|correo|salud"}]' }],
+      { type: 'text', text: 'Eres proactivo. Con el contexto JSON propone de 2 a 4 ideas NUEVAS (no repitas yaPropuestas), concretas y accionables. Tipos: 1 idea, 2 nueva meta, 3 alerta, 4 ahorro, 5 salud, 6 familia. Considera guardias/posguardias, energía y ánimo del diario, clima, hábitos con alerta y lo que sabes de él (memoria) para sugerir cosas realistas y personales; protege su ocio. Responde SOLO un JSON array: [{"tipo":n,"titulo":"≤60 caracteres","detalle":"≤240 caracteres con métrica y fecha de revisión","accion":"tarea|meta|evento|ninguna","fuente":"finanzas|agenda|correo|salud"}]' }],
     messages: [{ role: 'user', content: JSON.stringify(ctx) }]
   });
   logAgent('ideas', res.usage.in, res.usage.out, '');

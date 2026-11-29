@@ -15,7 +15,10 @@ window.__androidLlamar = window.__androidLlamar || function (fn) { const args = 
 if (window.AndroidApp) {
   window.AUTH = {
     ready: function (cb) { cb(); },
-    token: function () { return window.__androidLlamar('pedirToken'); },
+    token: function () {
+      return Promise.race([window.__androidLlamar('pedirToken'),
+        new Promise(function (_, rej) { setTimeout(function () { rej(new Error('Google no respondió al iniciar sesión. Revisa tu conexión y toca Reintentar.')); }, 25000); })]);
+    },
     reset: function (msg) { if (msg) console.warn(msg); },
     signOut: function () { window.AndroidApp.cerrarSesion(); }
   };

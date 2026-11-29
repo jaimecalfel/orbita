@@ -25,7 +25,7 @@ function doPost(e) {
         out = { ok: true, data: api(body.fn, body.args || []) };
         return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
       }
-      const fns = { hcIngest: function (p) { return recibirPayloadSalud_(p || {}); }, notificaciones: notificaciones, widget: widget };
+      const fns = { hcIngest: function (p) { return recibirPayloadSalud_(p || {}); }, notificaciones: notificaciones, widget: widget, tomarPastillas: tomarPastillas, notifBanco: notifBanco };
       if (!fns[body.fn]) throw new Error('Función no permitida');
       out = { ok: true, data: fns[body.fn].apply(null, body.args || []) };
       return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);

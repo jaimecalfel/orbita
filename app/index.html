@@ -20,6 +20,7 @@
     <button data-go="asistente" aria-label="Asistente IA" class="ai-btn"><svg data-i="spark"></svg></button>
     <button data-go="dinero" aria-label="Dinero"><svg data-i="wallet"></svg></button>
     <button data-go="ideas" aria-label="Ideas"><svg data-i="bulb"></svg></button>
+    <button data-go="tu" aria-label="Tú: memoria, hábitos y revisión"><svg data-i="user"></svg></button>
     <button data-go="salud" aria-label="Salud"><svg data-i="heart"></svg></button>
     <button data-go="super" aria-label="Súper"><svg data-i="cart"></svg></button>
     <button data-go="ajustes" aria-label="Ajustes"><svg data-i="gear"></svg></button>
@@ -199,6 +200,7 @@
         <article class="card glass">
           <h2>Cuentas</h2>
           <div class="acc-list" id="mbCuentas"></div>
+          <div id="proy" class="proy"></div>
         </article>
 
         <article class="card glass span2-md">
@@ -252,6 +254,29 @@
     </section>
 
     <!-- ===== IDEAS ===== -->
+    <section class="screen" id="s-tu" aria-labelledby="h-tu">
+      <div class="hello"><h1 id="h-tu">Tú</h1><p>Lo que tu asistente sabe de ti, tus hábitos y cómo te ha ido.</p></div>
+      <div class="grid">
+        <article class="card glass span-all" id="tuRevision">
+          <h2><span>Revisión semanal</span><button class="btn ghost sm" id="revBtn">Generar ahora</button></h2>
+          <div id="revBody" class="muted">Todavía no hay revisión. Se genera sola cada domingo.</div>
+        </article>
+        <article class="card glass span-all">
+          <h2><span>Hábitos</span><span class="muted small">últimos 30 días</span></h2>
+          <div id="habList"></div>
+        </article>
+        <article class="card glass">
+          <h2><span>Ánimo y energía</span></h2>
+          <div id="diarioHist" class="muted small">Sin registros todavía.</div>
+        </article>
+        <article class="card glass">
+          <h2><span>Memoria</span><span class="muted small" id="memN"></span></h2>
+          <form id="memForm" class="mem-form"><label class="sr-only" for="memIn">Algo que deba recordar</label><input id="memIn" placeholder="Ej. Prefiero entrenar en la mañana" maxlength="240"><button class="btn sm">Guardar</button></form>
+          <div id="memList" class="list"></div>
+        </article>
+      </div>
+    </section>
+
     <section class="screen" id="s-ideas" aria-labelledby="h-ideas">
       <div class="hello"><h1 id="h-ideas">Ideas y metas</h1><p>Lo que tu asistente detecta en tus finanzas, agenda, guardias y correos. Acepta para convertirlo en tarea o meta.</p></div>
       <div class="row-actions"><button class="btn pri sm" id="genIdeas"><svg data-i="spark" width="18"></svg> Generar ideas ahora</button> <button class="btn ghost sm" id="sugBtn"><svg data-i="search" width="18"></svg> Qué comprar y qué hacer</button></div>
@@ -540,6 +565,8 @@
   <div class="mas-grid">
     <button data-go="dia"><svg data-i="clock"></svg>Mi día</button>
     <button data-go="ideas"><svg data-i="bulb"></svg>Ideas</button>
+    <button data-go="tu"><svg data-i="user"></svg>Tú</button>
+    <button id="notifBancoBtn" hidden><svg data-i="mail"></svg>Gastos por notificación</button>
     <button data-go="salud"><svg data-i="heart"></svg>Salud</button>
     <button data-go="super"><svg data-i="cart"></svg>Súper</button>
     <button data-go="ajustes"><svg data-i="gear"></svg>Ajustes</button>

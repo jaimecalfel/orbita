@@ -21,7 +21,7 @@ function cicloCorreos() {
 }
 /** Mantiene Inicio precalculado para que la app abra al instante. */
 function precalentar() { try { inicio(true); } catch (e) {} }
-function ideasDiarias() { try { syncGuardias(false); generarIdeas(); } catch (e) { logAgent('ideas-error', 0, 0, e.message); } }
+function ideasDiarias() { try { syncGuardias(false); if (!enGuardia_()) generarIdeas(); } catch (e) { logAgent('ideas-error', 0, 0, e.message); } }
 
 function destino_() { return props_().getProperty('EMAIL_DESTINO') || Session.getEffectiveUser().getEmail(); }
 function $_(n) { return '$' + Math.round(n).toLocaleString('es-MX'); }
@@ -50,6 +50,7 @@ function revisionSemanal() {
   const lineas = r.presupuesto.map(function (p) { return p.nombre + ': ' + $_(p.gastado) + ' / ' + $_(p.limite); }).join('<br>');
   MailApp.sendEmail({ to: destino_(), subject: 'Revisión semanal ' + PERFIL.app, htmlBody: '<h3>Presupuesto</h3>' + lineas + '<h3>Metas</h3>' + r.metas.map(function (m) { return m.prio + '. ' + m.desc + (m.saldo !== null ? ' — saldo ' + $_(m.saldo) : ''); }).join('<br>') });
   logAgent('semanal', 0, 0, 'enviado');
+  try { revisionSemanalIA(); } catch (e) { logAgent('revision-error', 0, 0, e.message); }
 }
 
 function corteMensual() {
