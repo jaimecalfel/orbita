@@ -49,7 +49,8 @@ function gemini_(prompt, op) {
     contents: [{ role: 'user', parts: partes }],
     generationConfig: { temperature: op.temperatura || 0.6 }
   };
-  if (op.sistema) body.systemInstruction = { parts: [{ text: op.sistema }] };
+  let quien = ''; try { quien = 'Contexto del usuario (úsalo para personalizar):' + String.fromCharCode(10) + memoriaSinMontos_(); } catch (e) {}
+  if (op.sistema || quien) body.systemInstruction = { parts: [{ text: [op.sistema || '', quien].join(String.fromCharCode(10, 10)) }] };
   if (op.buscar) body.tools = [{ google_search: {} }];
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelo) + ':generateContent';
   const r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,

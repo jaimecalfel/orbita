@@ -8,7 +8,10 @@
 function memoria_() {
   try { const m = JSON.parse(getState('memoria_v2') || 'null'); if (m) return m; } catch (e) {}
   const viejo = getState('memoria');                         // migra el texto antiguo
-  return viejo ? [{ id: 'm0', texto: String(viejo).slice(0, 300), fecha: fmtDate_(new Date()), fuente: 'antes' }] : [];
+  const base = (typeof MEMORIA_INICIAL !== 'undefined' ? MEMORIA_INICIAL : []).map(function (t, i) { return { id: 'i' + i, texto: t, fecha: fmtDate_(new Date()), fuente: 'perfil' }; });
+  if (viejo) base.push({ id: 'm0', texto: String(viejo).slice(0, 300), fecha: fmtDate_(new Date()), fuente: 'antes' });
+  if (base.length) setState('memoria_v2', JSON.stringify(base));
+  return base;
 }
 function memoriaTexto_() { return memoria_().map(function (m) { return '- ' + m.texto; }).join('\n'); }
 
@@ -155,3 +158,10 @@ function notifBanco(items) {
 
 /** ¿Hoy está de guardia? Se usa para silenciar ideas y sugerencias. */
 function enGuardia_() { const g = String(estadoGuardia(new Date()) || '').toLowerCase(); return g.indexOf('guardia') === 0; }
+
+
+/** Memoria sin nada de dinero, para Gemini. */
+function memoriaSinMontos_() {
+  return memoria_().filter(function (m) { return !/\$|deuda|saldo|tarjeta|cr[eé]dito|pago|renta de \d/i.test(m.texto); })
+    .map(function (m) { return '- ' + m.texto; }).join(String.fromCharCode(10));
+}

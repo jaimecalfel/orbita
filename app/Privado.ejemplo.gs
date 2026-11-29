@@ -65,3 +65,7 @@ const FRECUENTES = [
   { prod: 'Leche 1 L', tienda: 1, seccion: 1, precio: 30 },
   { prod: 'Huevo 18 pzas', tienda: 1, seccion: 5, precio: 70 }
 ];
+
+const MEMORIA_INICIAL = [
+  'Ejemplo: prefiere entrenar en la mañana.'
+];

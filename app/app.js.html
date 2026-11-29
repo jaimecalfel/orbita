@@ -48,7 +48,10 @@ function call(fn, ...args){
   return Promise.resolve(window.MOCK_API ? window.MOCK_API(fn, args) : null);
 }
 let P = { nombre:'', iniciales:'·', tarjetas:{} };
-function loadPerfil(){ return call('perfil').then(p=>{ if(!p) return; P = p; $$('[data-ini]').forEach(e=>e.textContent=p.iniciales); document.title = p.app || document.title; if (H) renderHome(); }); }
+function pintarFoto(){ let f = ''; try { f = localStorage.getItem('foto') || ''; } catch(e){}
+  if (f) $$('[data-ini]').forEach(e=>{ e.innerHTML = `<img src="${f.replace(/"/g,'')}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">`; e.classList.add('con-foto'); }); }
+function tomarFoto(){ try { const t = window.AUTH && AUTH.token && AUTH.token(); if (t && t.then) t.then(tok=>{ try { const p = JSON.parse(decodeURIComponent(escape(atob(tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))))); if (p.picture){ localStorage.setItem('foto', p.picture); pintarFoto(); } } catch(e){} }).catch(()=>{}); } catch(e){} }
+function loadPerfil(){ pintarFoto(); setTimeout(tomarFoto, 1500); return call('perfil').then(p=>{ if(!p) return; P = p; $$('[data-ini]').forEach(e=>{ if (!e.classList.contains('con-foto')) e.textContent=p.iniciales; }); document.title = p.app || document.title; if (H) renderHome(); }); }
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
