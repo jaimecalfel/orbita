@@ -1,0 +1,20 @@
+# ===== Datos personales: NUNCA a GitHub =====
+/0*_*.md
+/1*_*.md
+CLAUDE.md
+PROMPT_INICIO_CLAUDE_CODE.md
+modelo_flujo.py
+app/Privado.gs
+app/Seed.gs
+preview/
+scripts/privacy_terms.txt
+design-system/
+.superpowers/
+.taste-skill/
+.claude/
+.impeccable/
+
+# Llaves y app Android (repositorio privado aparte)
+llaves/
+android/
+12_*.md
