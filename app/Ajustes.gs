@@ -9,6 +9,11 @@ const SECCIONES_CAL = {
   citas: 'Citas que crea el asistente',
   guardias: 'Guardias y posguardias'
 };
+// Nombre (prefijo) de los eventos por apartado; los de guardias son el título completo
+const TITULOS_DEF = { eventos: '', citas: '', guardias: '🩺 Guardia', posguardias: '😴 Posguardia' };
+
+function titulosCfg_() { try { return JSON.parse(getState('cfg_titulos') || '{}'); } catch (e) { return {}; } }
+function tituloDe_(sec, def) { const t = titulosCfg_()[sec]; return t === undefined || t === null ? def : String(t); }
 
 function rutinasCfg_() {
   try { const r = JSON.parse(getState('cfg_rutinas') || 'null'); if (r && r.length) return r; } catch (e) {}
@@ -31,10 +36,13 @@ function calDe_(seccion) {
 }
 
 function ajustes() {
-  const cals = CalendarApp.getAllCalendars().filter(function (c) { return c.isOwnedByMe(); })
-    .map(function (c) { return { id: c.getId(), nombre: c.getName(), color: c.getColor() }; });
+  // Todos tus calendarios: propios y compartidos contigo (los de solo lectura no aceptarán eventos)
+  const cals = CalendarApp.getAllCalendars().filter(function (c) { return !c.isHidden(); })
+    .map(function (c) { return { id: c.getId(), nombre: c.getName(), color: c.getColor(), propio: c.isOwnedByMe() }; })
+    .sort(function (a, b) { return (b.propio ? 1 : 0) - (a.propio ? 1 : 0) || a.nombre.localeCompare(b.nombre); });
   return {
     calendarios: cals, secciones: SECCIONES_CAL, calMap: calMap_(),
+    titulos: Object.assign({}, TITULOS_DEF, { eventos: PERFIL.prefijo + ' · ' }, titulosCfg_()),
     rutinas: rutinasCfg_(), pastillas: pastillasCfg_(), metas: metasSalud_(),
     metaPasos: Number(getState('meta_pasos')) || 8000,
     consumo: consumoIA_()
@@ -42,7 +50,15 @@ function ajustes() {
 }
 
 function guardarAjustes(a) {
+  const calGuardAntes = calMap_().guardias || '';
   if (a.calMap) setState('cfg_calendarios', JSON.stringify(a.calMap));
+  if (a.titulos) {
+    const antes = JSON.stringify(titulosCfg_());
+    const t = {}; Object.keys(TITULOS_DEF).forEach(function (k) { if (a.titulos[k] !== undefined) t[k] = String(a.titulos[k]).slice(0, 40); });
+    setState('cfg_titulos', JSON.stringify(t));
+    // Si cambió el nombre o el calendario de las guardias, se rehacen con el nuevo nombre
+    if (antes !== JSON.stringify(t) || (a.calMap && (a.calMap.guardias || '') !== calGuardAntes)) { try { syncGuardias(true); } catch (e) {} }
+  }
   if (a.rutinas) {
     const limpias = a.rutinas.filter(function (r) { return r.nombre && Number(r.cada) > 0; }).map(function (r, i) {
       return { id: r.id || ('r' + Date.now().toString(36) + i), nombre: String(r.nombre).slice(0, 40), cada: Number(r.cada),

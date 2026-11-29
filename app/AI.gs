@@ -19,12 +19,16 @@ function systemBase_() {
 }
 
 const TOOLS = [
-  { name: 'registrar_movimiento', description: 'Registra un gasto, ingreso, pago de deuda o transferencia.',
+  { name: 'registrar_movimiento', description: 'Registra un gasto, ingreso, pago de deuda o transferencia. Para retirar efectivo o mover dinero usa tipo 4 con cta (origen) y ctaDestino (103 = Efectivo). Gastos pagados en efectivo: cta 103.',
     input_schema: { type: 'object', properties: {
       tipo: { type: 'integer', description: '1 ingreso, 2 gasto, 3 pago deuda, 4 transferencia' },
       monto: { type: 'number' }, cat: { type: 'integer', description: 'Código de categoría (ver diccionario)' },
       cta: { type: 'integer', description: 'Código de cuenta (ver Cuentas en el contexto); 101 por defecto' },
+      ctaDestino: { type: 'integer', description: 'Solo transferencias: cuenta destino (103 = Efectivo)' },
+      forzar: { type: 'boolean', description: 'true solo si el usuario confirmó que NO es un cargo repetido' },
       nota: { type: 'string' }, fecha: { type: 'string', description: 'YYYY-MM-DD, opcional' } }, required: ['tipo', 'monto'] } },
+  { name: 'conciliar_cargos', description: 'Compara una lista de cargos (de un ticket, estado de cuenta, foto o PDF) con lo ya registrado. Devuelve cuáles ya estaban y cuáles faltan. NO agrega nada.', input_schema: { type: 'object', properties: { cargos: { type: 'array', items: { type: 'object', properties: { fecha: { type: 'string' }, monto: { type: 'number' }, desc: { type: 'string' }, tipo: { type: 'integer' } }, required: ['fecha', 'monto', 'desc'] } }, cta: { type: 'integer' } }, required: ['cargos'] } },
+  { name: 'agregar_faltantes', description: 'Agrega los cargos que faltaban, SOLO después de que el usuario lo confirme.', input_schema: { type: 'object', properties: { cargos: { type: 'array', items: { type: 'object' } }, cta: { type: 'integer' } }, required: ['cargos'] } },
   { name: 'consultar_resumen', description: 'Devuelve el resumen financiero actualizado del mes.', input_schema: { type: 'object', properties: {} } },
   { name: 'listar_pagos_proximos', description: 'Pagos y fechas límite próximos.', input_schema: { type: 'object', properties: { dias: { type: 'integer' } } } },
   { name: 'actualizar_saldo_cuenta', description: 'Actualiza el saldo de una cuenta o deuda.', input_schema: { type: 'object', properties: { cta: { type: 'integer' }, saldo: { type: 'number' } }, required: ['cta', 'saldo'] } },
@@ -48,6 +52,8 @@ const TOOLS = [
 function runTool_(name, input) {
   switch (name) {
     case 'registrar_movimiento': return registrarMovimiento(Object.assign({ origen: 3 }, input));
+    case 'conciliar_cargos': return conciliar(input.cargos, input.cta);
+    case 'agregar_faltantes': return agregarFaltantes(input.cargos, input.cta);
     case 'consultar_resumen': { const r = resumen(); delete r.movimientos; return r; }
     case 'listar_pagos_proximos': return proximosPagos(input.dias || 30);
     case 'actualizar_saldo_cuenta': return actualizarSaldo(input.cta, input.saldo);
@@ -110,7 +116,7 @@ function chat(message, history, deep, adjunto) {
       ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: adjunto.b64 } }
       : { type: 'image', source: { type: 'base64', media_type: adjunto.mime || 'image/jpeg', data: adjunto.b64 } };
     msgs.push({ role: 'user', content: [bloque, { type: 'text', text: (String(message || '').trim() || 'Revisa este archivo.') +
-      ' (Archivo adjunto: ' + (adjunto.nombre || (esPdf ? 'PDF' : 'imagen')) + '. Si es un ticket o comprobante, registra el gasto; si es una cita, receta u oficio, crea el evento o la tarea; confirma en una línea qué registraste.)' }] });
+      ' (Archivo adjunto: ' + (adjunto.nombre || (esPdf ? 'PDF' : 'imagen')) + '. Si es un ticket o comprobante, registra el gasto (si responde que ya estaba, avísame y no lo dupliques); si es un estado de cuenta, extrae todos los cargos y usa conciliar_cargos, dime cuáles ya estaban y cuáles faltan, y pregunta antes de agregar_faltantes; si es una cita, receta u oficio, crea el evento o la tarea; confirma en una línea qué registraste.)' }] });
   } else {
     msgs.push({ role: 'user', content: String(message) });
   }

@@ -7,12 +7,51 @@ function registrarMovimiento(p) {
   if (!monto) throw new Error('Monto inválido');
   const tipo = Number(p.tipo) || 2;
   const cat = Number(p.cat) || (tipo === 1 ? 20 : guessCat(p.nota));
+  const cta = Number(p.cta) || 101;
+  if (tipo === 4) return transferir(cta, Number(p.ctaDestino) || CTA_EFECTIVO, monto, p.nota, p.fecha);
+  // Evita duplicados: si ya hay uno igual (monto y fecha ±3 días), avisa en vez de registrar
+  if (!p.forzar) {
+    const iguales = buscarParecidos_({ monto: monto, fecha: p.fecha, nota: p.nota });
+    if (iguales.length) return { ok: false, duplicado: true, parecidos: iguales,
+      texto: 'Parece que ya estaba: ' + iguales.map(function (m) { return m.fecha + ' · ' + m.nota + ' · $' + m.monto.toLocaleString('es-MX') + ' (' + m.cta + ')'; }).join('; ') + '. Si es otro cargo distinto, confírmalo y lo registro.' };
+  }
   const mov = appendRow(TABS.MOV, {
     fecha: p.fecha ? new Date(p.fecha) : new Date(),
-    tipo: tipo, cat: cat, cta: Number(p.cta) || 101, monto: monto,
+    tipo: tipo, cat: cat, cta: cta, monto: monto,
     origen: Number(p.origen) || 1, estado: 1, nota: p.nota || ''
   });
-  return { ok: true, id: mov.id, texto: TIPO_MOV[tipo] + ' de $' + monto.toLocaleString('es-MX') + ' en ' + catName(cat) };
+  // El efectivo no tiene banco que avise: su saldo se lleva aquí
+  if (cta === CTA_EFECTIVO) ajustarSaldo_(CTA_EFECTIVO, tipo === 1 ? monto : -monto);
+  return { ok: true, id: mov.id, texto: TIPO_MOV[tipo] + ' de $' + monto.toLocaleString('es-MX') + ' en ' + catName(cat) + (cta === CTA_EFECTIVO ? ' (efectivo)' : '') };
+}
+
+const CTA_EFECTIVO = 103;
+
+function asegurarEfectivo_() {
+  if (!readTab(TABS.CTA).some(function (c) { return Number(c.id) === CTA_EFECTIVO; })) {
+    appendRow(TABS.CTA, { id: CTA_EFECTIVO, tipo: 1, saldo: 0, linea: '', tasa: '', corte: '', limite: '', minimo: '', u4: '' });
+  }
+}
+
+function ajustarSaldo_(cta, delta) {
+  asegurarEfectivo_();
+  const c = readTab(TABS.CTA).find(function (x) { return Number(x.id) === Number(cta); });
+  if (!c) return;
+  // En tarjetas de crédito el "saldo" es deuda: un pago la reduce, un cargo la aumenta
+  const credito = Number(c.tipo) !== 1;
+  updateRow(TABS.CTA, c.id, { saldo: Math.round(((Number(c.saldo) || 0) + (credito ? -delta : delta)) * 100) / 100 });
+}
+
+/** Mueve dinero entre cuentas (ej. cuenta de débito → Efectivo) y actualiza los dos saldos. */
+function transferir(origen, destino, monto, nota, fecha) {
+  monto = Math.abs(Number(monto));
+  if (!monto || Number(origen) === Number(destino)) throw new Error('Revisa el monto y las cuentas');
+  asegurarEfectivo_();
+  appendRow(TABS.MOV, { fecha: fecha ? new Date(fecha) : new Date(), tipo: 4, cat: 99, cta: Number(origen), monto: monto, origen: 1, estado: 1,
+    nota: (nota || (Number(destino) === CTA_EFECTIVO ? 'Retiro a efectivo' : 'Transferencia')) + ' → ' + ctaName(destino) });
+  ajustarSaldo_(origen, -monto);
+  ajustarSaldo_(destino, monto);
+  return { ok: true, texto: 'Transferencia de $' + monto.toLocaleString('es-MX') + ': ' + ctaName(origen) + ' → ' + ctaName(destino) };
 }
 
 function movimientosMes_(y, m) {
@@ -114,26 +153,42 @@ function resumen() {
 }
 
 /** Pantalla de Inicio: agenda del día, guardia, tareas, pagos, próximos y presupuesto resumido. */
-function inicio() {
+function inicio(forzar) {
+  const cache = CacheService.getScriptCache();
+  if (!forzar) { const c = cache.get('inicio_v1'); if (c) return JSON.parse(c); }
+  const out = inicioCalc_();
+  try { cache.put('inicio_v1', JSON.stringify(out), 120); } catch (e) {}
+  return out;
+}
+
+function inicioCalc_() {
   try { limpiarCalendario_(); } catch (e) {}
   const r = resumen();
   const hoy = new Date(); const man = new Date(hoy); man.setDate(man.getDate() + 1);
   let agendaHoy = [], agendaMan = [], tareas = [], err = [];
   try { agendaHoy = agendaDias(hoy, 1); agendaMan = agendaDias(man, 1); } catch (e) { err.push('Calendar: ' + e.message); }
   try { tareas = listarTareas(); } catch (e) { err.push('Tasks: ' + e.message); tareas = r.pendientes.map(function (p) { return { id: 't9-' + p.id, titulo: p.desc, due: '' }; }); }
-  const ideas = readTab(TABS.IDE).filter(function (i) { return Number(i.estado) === 1; }).slice(-3).reverse()
+  // Fuera de Dinero no viajan montos: ideas financieras solo en Dinero
+  const ideas = readTab(TABS.IDE).filter(function (i) { return Number(i.estado) === 1 && !esIdeaFinanciera_(i); }).slice(-3).reverse()
     .map(function (i) { return { id: i.id, tipo: TIPO_IDEA[i.tipo], tipoId: Number(i.tipo), titulo: i.titulo, detalle: i.detalle, accion: i.accion }; });
   const porConfirmar = readTab(TABS.MOV).filter(function (m) { return Number(m.estado) === 2; }).length;
   return {
     hoy: r.hoy, guardia: { hoy: estadoGuardia(hoy), manana: estadoGuardia(man), letra: getState('guardia_letra') || '', proximas: proximasGuardias(14) },
-    agendaHoy: agendaHoy, agendaManana: agendaMan, tareas: tareas, pagos: r.pagos, eventos: r.eventos, ideas: ideas,
-    dinero: { gastoHoy: r.gastoHoy, gastoMes: r.gastoMes, presTotal: r.presTotal, restanteMes: r.restanteMes, presupuesto: r.presupuesto, score: r.score, porConfirmar: porConfirmar },
+    agendaHoy: agendaHoy, agendaManana: agendaMan, tareas: tareas, ideas: ideas,
+    // Solo qué y cuándo: sin montos, saldos ni deudas (eso se ve en Dinero tras huella / Windows Hello)
+    pagos: r.pagos.map(function (p) { return { fecha: p.fecha, dias: p.dias, desc: nombrePago_(p.desc) }; }),
+    eventos: r.eventos.map(function (e) { return { id: e.id, fecha: e.fecha, dias: e.dias, tipo: e.tipo, tipoId: e.tipoId, desc: e.desc }; }),
+    porConfirmar: porConfirmar,
     pastillas: estadoPastillas(), rutinas: rutinas(), comida: ideasComida(),
     sheetUrl: ss_().getUrl(), avisos: err
   };
 }
 
 /** Pantalla Dinero (estilo Mobills) para un mes 'YYYY-MM'. */
+function esIdeaFinanciera_(i) { return String(i.fuente) === 'finanzas' || Number(i.tipo) === 4 || /\$\s?\d/.test(String(i.titulo) + ' ' + String(i.detalle)); }
+/** "Límite Banco" → "Pago tarjeta Banco"; "Crédito nómina" → "Pago crédito nómina". */
+function nombrePago_(d) { d = String(d || '').replace(/^Límite\s+/, ''); return /^pago/i.test(d) ? d : (/cr[eé]dito/i.test(d) ? 'Pago ' + d.charAt(0).toLowerCase() + d.slice(1) : 'Pago tarjeta ' + d); }
+
 function dinero(ym) {
   const now = new Date();
   const y = ym ? Number(ym.slice(0, 4)) : now.getFullYear();
@@ -167,9 +222,15 @@ function dinero(ym) {
     tarjetas: r.cuentas.filter(function (c) { return c.tipo !== 'Débito'; }),
     porCategoria: Object.keys(porCat).map(function (k) { return { cat: Number(k), nombre: catName(k), monto: porCat[k] }; }).sort(function (a, b) { return b.monto - a.monto; }),
     presupuesto: pres, apartados: r.apartados, metas: r.metas, tendencia: tendencia,
-    porConfirmar: lista.filter(function (x) { return x.estado === 2; }),
+    porConfirmar: lista.filter(function (x) { return x.estado === 2; }).map(function (x) {
+      const dup = buscarParecidos_({ monto: x.monto, fecha: x.fecha, nota: x.nota }, all, x.id).filter(function (m) { return m.estado === 1; })[0];
+      if (dup) x.duplicadoDe = dup.fecha + ' · ' + dup.nota;
+      return x;
+    }),
     movimientos: lista.filter(function (x) { return x.estado === 1; }),
-    suscripciones: detectarSuscripciones(), pagos: r.pagos, sheetUrl: ss_().getUrl()
+    suscripciones: detectarSuscripciones(), pagos: r.pagos, sheetUrl: ss_().getUrl(),
+    ideasFinanzas: readTab(TABS.IDE).filter(function (i) { return Number(i.estado) === 1 && esIdeaFinanciera_(i); }).slice(-4).reverse()
+      .map(function (i) { return { id: i.id, tipo: TIPO_IDEA[i.tipo], tipoId: Number(i.tipo), titulo: i.titulo, detalle: i.detalle, accion: i.accion }; })
   };
 }
 

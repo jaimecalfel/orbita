@@ -14,6 +14,7 @@ function inicializarPropiedades_() {
   }
   const def = { TZ: 'America/Mexico_City', AI_PROVIDER: 'anthropic', AI_MODEL: 'claude-haiku-5-5', AI_MODEL_DEEP: 'claude-sonnet-5-5', AI_EFFORT: 'high' };
   Object.keys(def).forEach(function (k) { if (!P.getProperty(k)) P.setProperty(k, def[k]); });
+  try { asegurarEfectivo_(); } catch (e) {}
   const yo = Session.getEffectiveUser().getEmail();
   if (yo && !P.getProperty('OWNER_EMAIL')) P.setProperty('OWNER_EMAIL', yo);
   if (yo && !P.getProperty('EMAIL_DESTINO')) P.setProperty('EMAIL_DESTINO', yo);
@@ -35,10 +36,14 @@ function guardarClientId() {
   return 'ID de cliente guardado';
 }
 
+let _ss = null;
+const _tabs = {};   // cada pestaña se lee una sola vez por llamada
 function ss_() {
+  if (_ss) return _ss;
   const id = props_().getProperty('SHEET_ID');
   if (!id) throw new Error('Falta SHEET_ID en Script Properties.');
-  return SpreadsheetApp.openById(id);
+  _ss = SpreadsheetApp.openById(id);
+  return _ss;
 }
 
 /** Crea las pestañas T1..T11 con encabezados c1..cn si no existen. */
@@ -59,18 +64,22 @@ function ensureSheets_() {
 
 /** Lee una pestaña como arreglo de objetos con claves legibles (solo en memoria). */
 function readTab(tab) {
+  if (_tabs[tab]) return _tabs[tab].map(function (o) { return Object.assign({}, o); });
   const sh = ss_().getSheetByName(tab);
   if (!sh || sh.getLastRow() < 2) return [];
   const cols = COLS[tab];
   const vals = sh.getRange(2, 1, sh.getLastRow() - 1, cols.length).getValues();
-  return vals.map(function (r, i) {
+  const filas = vals.map(function (r, i) {
     const o = { _row: i + 2 };
     cols.forEach(function (c, j) { o[c] = r[j]; });
     return o;
   }).filter(function (o) { return o[cols[0]] !== '' && o[cols[0]] !== null; });
+  _tabs[tab] = filas;
+  return filas.map(function (o) { return Object.assign({}, o); });
 }
 
 function appendRow(tab, obj) {
+  delete _tabs[tab]; invalidarInicio_();
   const sh = ss_().getSheetByName(tab);
   const cols = COLS[tab];
   if (cols[0] === 'id' && !obj.id) obj.id = nextId_(tab);
@@ -79,6 +88,7 @@ function appendRow(tab, obj) {
 }
 
 function updateRow(tab, id, patch) {
+  delete _tabs[tab]; invalidarInicio_();
   const rows = readTab(tab);
   const row = rows.find(function (r) { return String(r.id) === String(id); });
   if (!row) throw new Error('No encontré ' + id + ' en ' + tab);
@@ -104,6 +114,7 @@ function getState(key) {
 }
 
 function setState(key, value) {
+  delete _tabs[TABS.EST];
   const sh = ss_().getSheetByName(TABS.EST);
   const r = readTab(TABS.EST).find(function (x) { return x.clave === key; });
   if (r) sh.getRange(r._row, 2).setValue(value);
@@ -117,3 +128,6 @@ function logAgent(accion, tin, tout, detalle) {
 }
 
 function fmtDate_(d) { return Utilities.formatDate(new Date(d), tz_(), 'yyyy-MM-dd'); }
+
+/** Caché de la pantalla de Inicio (2 min). Cualquier cambio en el Sheet la invalida. */
+function invalidarInicio_() { try { CacheService.getScriptCache().remove('inicio_v1'); } catch (e) {} }

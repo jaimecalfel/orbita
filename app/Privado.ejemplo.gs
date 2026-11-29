@@ -40,7 +40,7 @@ const CATS = {
   99: { n: 'Imprevistos', k: [] }
 };
 
-const CTAS = { 101: 'Banco A débito', 201: 'Banco B crédito', 301: 'Préstamo' };
+const CTAS = { 101: 'Banco A débito', 103: 'Efectivo', 201: 'Banco B crédito', 301: 'Préstamo' };
 
 const TIENDAS = { 1: 'Súper cercano', 2: 'Club de precios', 3: 'Tienda de barrio', 4: 'Otro' };
 

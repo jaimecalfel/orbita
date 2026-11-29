@@ -53,24 +53,28 @@ function syncGuardias(force) {
   const cal = calGuardias_();
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   const fin = new Date(hoy); fin.setDate(fin.getDate() + 60);
+  // Se reconocen por su marca en la descripción (o por el ícono, en las creadas antes)
+  const tipoDe = function (e) { const d = e.getDescription() || '', t = e.getTitle();
+    return d.indexOf('#orbita-guardia') >= 0 || /^🩺/.test(t) ? 'G' : d.indexOf('#orbita-posguardia') >= 0 || /^😴/.test(t) ? 'P' : ''; };
   cal.getEvents(hoy, fin).forEach(function (e) {
-    // force: rehace todo; además elimina guardias viejas con horario (ahora son de todo el día)
-    if (/^(🩺|😴)/.test(e.getTitle()) && (force || !e.isAllDayEvent())) e.deleteEvent();
+    // force: rehace todo (p. ej. al cambiar el nombre); además quita guardias viejas con horario
+    if (tipoDe(e) && (force || !e.isAllDayEvent())) e.deleteEvent();
   });
   const existentes = {};
-  cal.getEvents(hoy, fin).forEach(function (e) { existentes[fmtDate_(e.getStartTime()) + e.getTitle().slice(0, 2)] = 1; });
+  cal.getEvents(hoy, fin).forEach(function (e) { const t = tipoDe(e); if (t) existentes[fmtDate_(e.getStartTime()) + t] = 1; });
+  const nombreG = tituloDe_('guardias', '🩺 Guardia'), nombreP = tituloDe_('posguardias', '😴 Posguardia');
   const letra = getState('guardia_letra') || '';
   let n = 0;
   for (let i = 0; i < 60; i++) {
     const d = new Date(hoy); d.setDate(d.getDate() + i);
     const e = estadoGuardia(d); const key = fmtDate_(d);
-    if (e === 'guardia' && !existentes[key + '🩺']) {
+    if (e === 'guardia' && !existentes[key + 'G']) {
       // Guardia = evento de TODO EL DÍA el día que te toca; aviso la noche anterior (20:00)
-      const ev = cal.createAllDayEvent('🩺 Guardia' + (letra ? ' (rol ' + letra + ')' : ''), d, { description: 'Generado por ' + PERFIL.app });
+      const ev = cal.createAllDayEvent(nombreG + (letra ? ' (rol ' + letra + ')' : ''), d, { description: 'Generado por ' + PERFIL.app + ' #orbita-guardia' });
       ev.removeAllReminders(); ev.addPopupReminder(4 * 60); n++;
     }
-    if (e === 'posguardia' && !existentes[key + '😴']) {
-      cal.createAllDayEvent('😴 Posguardia', d, { description: 'Día libre tras guardia. Protege tu descanso.' }); n++;
+    if (e === 'posguardia' && !existentes[key + 'P']) {
+      cal.createAllDayEvent(nombreP, d, { description: 'Día libre tras guardia. Protege tu descanso. #orbita-posguardia' }); n++;
     }
   }
   return { ok: true, texto: n + ' guardias/posguardias en Calendar' };
@@ -80,7 +84,8 @@ function syncGuardias(force) {
 function agendaDias(desde, dias) {
   const ini = new Date(desde || new Date()); ini.setHours(0, 0, 0, 0);
   const fin = new Date(ini); fin.setDate(fin.getDate() + (dias || 1));
-  const cals = CalendarApp.getAllCalendars().filter(function (c) { return c.isSelected(); });
+  const elegidos = Object.keys(calMap_()).map(function (k) { return calMap_()[k]; });
+  const cals = CalendarApp.getAllCalendars().filter(function (c) { return !c.isHidden() && (c.isOwnedByMe() || elegidos.indexOf(c.getId()) >= 0); });
   const out = [];
   cals.forEach(function (c) {
     c.getEvents(ini, fin).forEach(function (e) {
@@ -101,7 +106,7 @@ function agregarEventoAgenda(p) {
   if (!p.hora) return agregarEvento(p);
   const ini = new Date(p.fecha + 'T' + p.hora + ':00');
   const fin = new Date(ini.getTime() + (Number(p.duracion) || 60) * 60000);
-  const ev = cal_('citas').createEvent(p.desc, ini, fin, { location: p.lugar || '' });
+  const ev = cal_('citas').createEvent(tituloDe_('citas', '') + p.desc, ini, fin, { location: p.lugar || '' });
   ev.removeAllReminders(); ev.addPopupReminder(Number(p.avisoMin) || 30);
   appendRow(TABS.EVE, { fecha: ini, tipo: Number(p.tipo) || 7, desc: p.desc, monto: p.monto || '', aviso: 0, calId: ev.getId() });
   return { ok: true, texto: 'Evento: ' + p.desc + ' · ' + p.fecha + ' ' + p.hora };

@@ -93,7 +93,7 @@
         </article>
 
         <article class="card glass">
-          <h2>Pagos próximos <button class="link" data-go="dinero">Dinero</button></h2>
+          <h2>Pagos próximos <span class="muted small">detalles en Dinero 🔒</span></h2>
           <div class="tl" id="pagosHome"></div>
         </article>
 
@@ -102,15 +102,11 @@
           <div class="tl" id="eventosHome"></div>
         </article>
 
-        <article class="card glass money-mini span-all">
-          <h2>Dinero del mes <button class="link" data-go="dinero">Abrir finanzas</button></h2>
-          <div class="mm-row">
-            <div><div class="muted small">Gastado</div><div class="big num" id="mmGasto">–</div><div class="muted small">de <span class="num" id="mmPres">–</span></div></div>
-            <div class="mm-bar"><div class="meter thick"><i id="mmBar"></i></div><div class="muted small" id="mmTxt">–</div></div>
-            <div class="rings" id="ringsHome"></div>
-          </div>
-          <button class="confirm-pill" id="mmConfirm" data-go="dinero" hidden></button>
-        </article>
+        <button class="card glass money-lock span-all" data-go="dinero" aria-label="Abrir finanzas protegidas">
+          <span class="ml-ic"><svg data-i="lock" width="26"></svg></span>
+          <span class="ml-x"><b>Finanzas protegidas</b><span class="muted small" id="mlTxt">Saldos, deudas, presupuesto y movimientos. Se abren con Windows Hello o tu huella.</span></span>
+          <span class="ml-go"><svg data-i="right" width="22"></svg></span>
+        </button>
       </div>
     </section>
 
@@ -177,6 +173,7 @@
           <button data-add="2"><span class="qa red"><svg data-i="minus"></svg></span>Gasto</button>
           <button data-add="1"><span class="qa green"><svg data-i="plus"></svg></span>Ingreso</button>
           <button data-add="4"><span class="qa blue"><svg data-i="swap"></svg></span>Transferir</button>
+          <button data-efectivo><span class="qa cash"><svg data-i="cash"></svg></span>Retirar efectivo</button>
           <button data-add="3"><span class="qa ink"><svg data-i="card"></svg></span>Pagar tarjeta</button>
         </div>
       </div>
@@ -189,12 +186,17 @@
 
         <article class="card glass">
           <h2>Cuentas</h2>
-          <div class="list" id="mbCuentas"></div>
+          <div class="acc-list" id="mbCuentas"></div>
         </article>
 
         <article class="card glass span2-md">
           <h2>Tarjetas de crédito <span class="muted" id="mbDisp"></span></h2>
           <div class="cc-list" id="mbTarjetas"></div>
+        </article>
+
+        <article class="card glass ai-card span-all" id="ideasFinCard" hidden>
+          <h2><span class="ai-title"><svg data-i="spark" width="18"></svg> Sugerencias para tus finanzas</span></h2>
+          <div id="ideasFin"></div>
         </article>
 
         <article class="card glass">
@@ -335,7 +337,7 @@
         <article class="card glass span-all super-head">
           <div class="sh-row">
             <div><div class="muted small">Total estimado</div><div class="big num" id="supTotal">–</div><div class="muted small" id="supPend"></div></div>
-            <div class="sh-bar"><div class="small" style="display:flex;justify-content:space-between"><span>Súper del mes</span><span class="num" id="supPres">–</span></div><div class="meter thick"><i id="supBar"></i></div></div>
+            <div class="sh-bar"><div class="small muted" id="supPres">–</div></div>
           </div>
           <div class="seg store-seg" id="storeSeg" role="tablist" aria-label="Tienda"></div>
           <form class="inline-add" id="superForm">
@@ -451,7 +453,8 @@
   <div class="field"><label for="fMonto">Monto</label><input id="fMonto" class="amount num" inputmode="decimal" placeholder="$0.00" required></div>
   <div class="row2">
     <div class="field"><label for="fCat">Categoría</label><select id="fCat"></select></div>
-    <div class="field"><label for="fCta">Cuenta</label><select id="fCta"></select></div>
+    <div class="field"><label for="fCta" id="fCtaLbl">Cuenta</label><select id="fCta"></select></div>
+    <div class="field" id="fDestWrap" hidden><label for="fDest">Hacia</label><select id="fDest"></select></div>
   </div>
   <div class="row2">
     <div class="field"><label for="fFecha">Fecha</label><input id="fFecha" type="date"></div>
@@ -459,6 +462,14 @@
   </div>
   <button class="btn pri full">Guardar</button>
 </form>
+
+<!-- Detalle de tarjeta -->
+<div class="sheet-bg" id="detBg"></div>
+<div class="sheet glass det-sheet" id="detalle" role="dialog" aria-labelledby="detalleT">
+  <h2 id="detalleT" style="display:flex;justify-content:space-between;align-items:center">Tarjeta</h2>
+  <button class="icon-btn det-x" id="detCerrar" aria-label="Cerrar"><svg data-i="x" width="18"></svg></button>
+  <div id="detBody"></div>
+</div>
 
 <!-- Menú "Más" -->
 <div class="sheet-bg" id="masBg"></div>

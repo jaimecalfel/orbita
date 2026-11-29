@@ -31,7 +31,7 @@ function generarIdeas() {
 }
 
 function listarIdeas() {
-  return readTab(TABS.IDE).filter(function (i) { return Number(i.estado) !== 3; }).reverse().slice(0, 30).map(function (i) {
+  return readTab(TABS.IDE).filter(function (i) { return Number(i.estado) !== 3 && !esIdeaFinanciera_(i); }).reverse().slice(0, 30).map(function (i) {
     return { id: i.id, fecha: fmtDate_(i.fecha), tipo: TIPO_IDEA[i.tipo], tipoId: Number(i.tipo), titulo: i.titulo, detalle: i.detalle, accion: i.accion, estado: ESTADO_IDEA[i.estado], fuente: i.fuente };
   });
 }

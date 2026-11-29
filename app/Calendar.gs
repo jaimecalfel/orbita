@@ -13,7 +13,7 @@ function agregarEvento(p) {
     appendRow(TABS.EVE, { fecha: fecha, tipo: tipo, desc: p.desc, monto: p.monto || '', aviso: aviso, calId: 'app' });
     return { ok: true, texto: 'Recordatorio de pago guardado en la app: ' + p.desc };
   }
-  const ev = cal_('eventos').createAllDayEvent(PERFIL.prefijo + ' · ' + p.desc, fecha);
+  const ev = cal_('eventos').createAllDayEvent(tituloDe_('eventos', PERFIL.prefijo + ' · ') + p.desc, fecha);
   ev.removeAllReminders();
   ev.addPopupReminder(Math.min(aviso * 1440 + 540, 40320)); // máx 4 semanas
   ev.addEmailReminder(Math.min(aviso * 1440 + 540, 40320));
@@ -32,7 +32,7 @@ function syncCalendar() {
   readTab(TABS.EVE).forEach(function (e) {
     const tipo = Number(e.tipo);
     if (e.calId || new Date(e.fecha) < hoy || tipo === 1 || tipo === 8) return;   // 1 pago, 8 corte: solo en la app
-    const ev = cal_('eventos').createAllDayEvent(PERFIL.prefijo + ' · ' + e.desc, new Date(e.fecha));
+    const ev = cal_('eventos').createAllDayEvent(tituloDe_('eventos', PERFIL.prefijo + ' · ') + e.desc, new Date(e.fecha));
     const av = Number(e.aviso) || (tipo === 2 ? 14 : 3);
     ev.removeAllReminders(); ev.addPopupReminder(Math.min(av * 1440 - 540, 40320));
     updateRow(TABS.EVE, e.id, { calId: ev.getId() });

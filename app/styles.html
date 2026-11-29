@@ -415,6 +415,25 @@ button{cursor:pointer}
 .field input:not(.tog),.field select{width:100%;min-width:0}
 .field .tog{width:46px;flex:none}
 @media (max-width:480px){.row2{grid-template-columns:1fr}}
+/* Tarjeta de finanzas protegidas (Inicio) */
+.money-lock{display:flex;align-items:center;gap:16px;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%;transition:transform .15s}
+.money-lock:hover{transform:translateY(-2px)} .money-lock:active{transform:scale(.99)}
+.ml-ic{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:var(--accent);color:#fff;flex:none}
+.ml-x{flex:1;min-width:0} .ml-x b{display:block;font-size:18px;font-weight:600;margin-bottom:2px}
+.ml-go{color:var(--ink-2)}
+/* Cuentas como tarjetas */
+.acc-list{display:grid;gap:10px}
+.acc-list .cc{min-height:118px}
+.qa.cash{background:#2e8b57}
+/* Tarjetas clicables y detalle */
+button.cc{border:0;text-align:left;width:100%;font:inherit;cursor:pointer;transition:transform .15s,box-shadow .2s}
+button.cc:hover{transform:translateY(-2px);box-shadow:0 12px 26px -12px rgba(0,0,0,.4)}
+button.cc:active{transform:scale(.98)}
+.det-sheet{max-height:88dvh;overflow-y:auto}
+.det-x{position:absolute;top:14px;right:14px}
+.det-cc{min-height:150px;margin-bottom:12px}
+.det-grid .kv b{font-weight:600;text-align:right}
+@media (min-width:1100px){.det-sheet{max-width:620px}}
 /* Saldo de IA */
 .ia-saldo{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 16px;margin-bottom:10px}
 .ia-saldo b{display:block;font-size:22px;font-weight:600}
@@ -426,7 +445,8 @@ button{cursor:pointer}
 .aj-cal{display:grid;grid-template-columns:1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
 .aj-cal:last-child{border-bottom:0}
 @media (min-width:600px){.aj-cal{grid-template-columns:1fr 1.2fr;align-items:center}}
-.aj-cal select,.aj-rut input{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--glass-strong);padding:0 12px;min-width:0;width:100%}
+.aj-cal-c{display:grid;gap:6px}
+.aj-cal input,.aj-cal select,.aj-rut input{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--glass-strong);padding:0 12px;min-width:0;width:100%}
 .aj-rut{display:grid;grid-template-columns:1fr 84px 44px;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
 .aj-rut .kw{grid-column:1/3}
 .aj-rut:last-child{border-bottom:0}

@@ -11,6 +11,7 @@ if (window.AndroidApp) {
     activo: function () { return window.AndroidApp.bloqueoActivo(); },
     soportado: function () { return Promise.resolve(window.AndroidApp.huellaDisponible()); },
     gate: function () { return Promise.resolve(); },
+    confirmar: function () { return window.__androidLlamar('verificar'); },
     activar: function () { return window.__androidLlamar('cambiarBloqueo', true); },
     desactivar: function () { return window.__androidLlamar('cambiarBloqueo', false); }
   };
@@ -58,6 +59,11 @@ window.LOCK = (function () {
 
   return {
     activo: function () { return !!cred(); },
+    /** Pide huella / Windows Hello en el momento (para entrar a Dinero). */
+    confirmar: function () {
+      const id = cred(); if (!id) return Promise.resolve();
+      return navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: 'public-key', id: unb64(id) }], userVerification: 'required', timeout: 60000, rpId: location.hostname } });
+    },
     soportado: soportado,
     /** Se llama al abrir: resuelve cuando el usuario se verificó (o si el bloqueo no está activo). */
     gate: function () {

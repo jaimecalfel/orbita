@@ -32,7 +32,7 @@ function superLista() {
     tiendas: TIENDAS, items: items,
     total: items.reduce(function (s, i) { return s + i.precio * i.cant; }, 0),
     pendiente: items.filter(function (i) { return !i.hecho; }).reduce(function (s, i) { return s + i.precio * i.cant; }, 0),
-    presupuesto: presSuper.limite, gastadoMes: presSuper.gastado,
+    cabe: (presSuper.limite - presSuper.gastado) >= 0 && items.filter(function (i) { return !i.hecho; }).reduce(function (s, i) { return s + i.precio * i.cant; }, 0) <= Math.max(0, presSuper.limite - presSuper.gastado),
     frecuentes: FRECUENTES.filter(function (f) { return enLista.indexOf(f.prod.toLowerCase()) < 0; }).slice(0, 10)
   };
 }
