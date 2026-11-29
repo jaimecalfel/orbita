@@ -19,8 +19,13 @@ function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (body.deviceToken) {   // app Android en segundo plano
-      if (!verificarDispositivo_(body.deviceToken)) throw new Error('AUTH: dispositivo no registrado');
-      const fns = { hcIngest: function (p) { return recibirPayloadSalud_(p || {}); }, notificaciones: notificaciones };
+      const disp = verificarDispositivo_(body.deviceToken);
+      if (!disp) throw new Error('AUTH: dispositivo no registrado');
+      if (disp.admin) {   // Claude Code en tu PC: acceso a toda la API
+        out = { ok: true, data: api(body.fn, body.args || []) };
+        return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+      }
+      const fns = { hcIngest: function (p) { return recibirPayloadSalud_(p || {}); }, notificaciones: notificaciones, widget: widget };
       if (!fns[body.fn]) throw new Error('Función no permitida');
       out = { ok: true, data: fns[body.fn].apply(null, body.args || []) };
       return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);

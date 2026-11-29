@@ -29,6 +29,7 @@ const TOOLS = [
       nota: { type: 'string' }, fecha: { type: 'string', description: 'YYYY-MM-DD, opcional' } }, required: ['tipo', 'monto'] } },
   { name: 'conciliar_cargos', description: 'Compara una lista de cargos (de un ticket, estado de cuenta, foto o PDF) con lo ya registrado. Devuelve cuáles ya estaban y cuáles faltan. NO agrega nada.', input_schema: { type: 'object', properties: { cargos: { type: 'array', items: { type: 'object', properties: { fecha: { type: 'string' }, monto: { type: 'number' }, desc: { type: 'string' }, tipo: { type: 'integer' } }, required: ['fecha', 'monto', 'desc'] } }, cta: { type: 'integer' } }, required: ['cargos'] } },
   { name: 'agregar_faltantes', description: 'Agrega los cargos que faltaban, SOLO después de que el usuario lo confirme.', input_schema: { type: 'object', properties: { cargos: { type: 'array', items: { type: 'object' } }, cta: { type: 'integer' } }, required: ['cargos'] } },
+  { name: 'organizar_dia', description: 'Arma u ajusta el organizador de tiempo del día (bloques de descanso, trabajo, comida, ocio, ejercicio). Úsalo cuando el usuario describa cómo quiere distribuir su día.', input_schema: { type: 'object', properties: { texto: { type: 'string' }, fecha: { type: 'string' } }, required: ['texto'] } },
   { name: 'consultar_resumen', description: 'Devuelve el resumen financiero actualizado del mes.', input_schema: { type: 'object', properties: {} } },
   { name: 'listar_pagos_proximos', description: 'Pagos y fechas límite próximos.', input_schema: { type: 'object', properties: { dias: { type: 'integer' } } } },
   { name: 'actualizar_saldo_cuenta', description: 'Actualiza el saldo de una cuenta o deuda.', input_schema: { type: 'object', properties: { cta: { type: 'integer' }, saldo: { type: 'number' } }, required: ['cta', 'saldo'] } },
@@ -52,6 +53,7 @@ const TOOLS = [
 function runTool_(name, input) {
   switch (name) {
     case 'registrar_movimiento': return registrarMovimiento(Object.assign({ origen: 3 }, input));
+    case 'organizar_dia': { const pl = organizarDia(input.texto, input.fecha); return { ok: true, texto: 'Organizador listo: ' + pl.resumen, bloques: pl.bloques.length }; }
     case 'conciliar_cargos': return conciliar(input.cargos, input.cta);
     case 'agregar_faltantes': return agregarFaltantes(input.cargos, input.cta);
     case 'consultar_resumen': { const r = resumen(); delete r.movimientos; return r; }

@@ -179,7 +179,7 @@ function inicioCalc_() {
     pagos: r.pagos.map(function (p) { return { fecha: p.fecha, dias: p.dias, desc: nombrePago_(p.desc) }; }),
     eventos: r.eventos.map(function (e) { return { id: e.id, fecha: e.fecha, dias: e.dias, tipo: e.tipo, tipoId: e.tipoId, desc: e.desc }; }),
     porConfirmar: porConfirmar,
-    pastillas: estadoPastillas(), rutinas: rutinas(), comida: ideasComida(),
+    pastillas: estadoPastillas(), rutinas: rutinas(), comida: ideasComida(), planDia: planDia(), gemini: geminiDisponible_(),
     sheetUrl: ss_().getUrl(), avisos: err
   };
 }

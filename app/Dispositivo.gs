@@ -26,7 +26,21 @@ function registrarDispositivo(nombre) {
 function verificarDispositivo_(token) {
   if (!token) return false;
   const h = sha256_(String(token));
-  return dispositivos_().some(function (d) { return d.h === h; });
+  return dispositivos_().find(function (d) { return d.h === h; }) || false;
+}
+
+/**
+ * Ejecuta UNA vez desde el editor: crea la llave de administración para Claude Code (en tu PC).
+ * Con ella, desde la carpeta del proyecto se puede leer y editar todo (metas, pagos, movimientos).
+ * Copia la llave del Registro de ejecución a llaves/admin.txt (esa carpeta nunca se sube).
+ */
+function crearLlaveAdmin() {
+  const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  const lista = dispositivos_().filter(function (d) { return !d.admin; });
+  lista.push({ h: sha256_(token), nombre: 'Claude Code (PC)', admin: true, alta: new Date().toISOString() });
+  props_().setProperty('DEVICE_TOKENS', JSON.stringify(lista));
+  Logger.log('LLAVE ADMIN (cópiala a llaves/admin.txt y no la compartas): ' + token);
+  return 'Revisa el Registro de ejecución';
 }
 
 /** Ejecuta desde el editor si pierdes el teléfono: invalida todos los dispositivos. */
@@ -54,4 +68,25 @@ function notificaciones() {
     }
   });
   return out;
+}
+
+/** Datos del widget de la pantalla de inicio (sin montos ni saldos). */
+function widget() {
+  const hoy = new Date(); const man = new Date(); man.setDate(man.getDate() + 1);
+  let eventos = [];
+  try {
+    eventos = agendaDias(hoy, 3).filter(function (e) { return e.todoDia || new Date(e.fin) > new Date(); }).slice(0, 4).map(function (e) {
+      const dia = e.fecha === fmtDate_(hoy) ? 'Hoy' : e.fecha === fmtDate_(man) ? 'Mañana' : Utilities.formatDate(new Date(e.fecha + 'T12:00:00'), tz_(), 'EEE d');
+      return { titulo: sinMontos_(e.titulo), cuando: dia + (e.hora ? ' ' + e.hora : '') };
+    });
+  } catch (e) {}
+  const plan = planDia(); let ahora = '';
+  if (plan && plan.fecha === fmtDate_(hoy)) {
+    const m = hoy.getHours() * 60 + hoy.getMinutes();
+    const b = plan.bloques.find(function (x) { const a = x.inicio.split(':'), f = x.fin.split(':'); return a[0] * 60 + +a[1] <= m && m < f[0] * 60 + +f[1]; });
+    if (b) ahora = b.titulo + ' · hasta ' + b.fin;
+  }
+  let pend = 0; try { pend = listarTareas().filter(function (t) { return t.hoy || t.vencida; }).length; } catch (e) {}
+  const g = estadoGuardia(hoy);
+  return { guardia: g ? { guardia: 'Guardia', posguardia: 'Posguardia', libre: 'Libre' }[g] : '', eventos: eventos, ahora: ahora, pendientesHoy: pend, hora: Utilities.formatDate(hoy, tz_(), 'HH:mm') };
 }

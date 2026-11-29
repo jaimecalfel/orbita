@@ -41,11 +41,15 @@ function superLista() {
 function generarMenuSemanal() {
   const m = metasSalud_();
   const guardias = proximasGuardias(7).map(function (g) { return g.fecha + ' ' + g.estado; }).join(', ');
-  const r = anthropicAdapter_({ model: props_().getProperty('AI_MODEL') || 'claude-haiku-5-5', effort: props_().getProperty('AI_EFFORT') || 'high', tools: [],
+  const usarGemini = ia_('recetas') === 'gemini';
+  const r = usarGemini ? null : anthropicAdapter_({ model: props_().getProperty('AI_MODEL') || 'claude-haiku-5-5', effort: props_().getProperty('AI_EFFORT') || 'high', tools: [],
     system: [{ type: 'text', text: PERFIL_COMIDA }],
     messages: [{ role: 'user', content: 'Hoy ' + fmtDate_(new Date()) + '. Guardias: ' + (guardias || 'sin dato') + '. Meta diaria ~' + m.kcal + ' kcal y ' + m.prot + ' g proteína. Presupuesto súper ~$3,000/mes. Diseña un menú sencillo y repetible de 7 días (desayuno, comida, cena), en días de guardia opciones para llevar. Responde SOLO JSON {"dias":[{"fecha":"YYYY-MM-DD","desayuno":"","comida":"","cena":"","kcal":n}],"lista":[{"prod":"","cant":n,"seccion":1-8,"tienda":1|2}]}' }] });
-  logAgent('menu', r.usage.in, r.usage.out, '');
-  let j = null; try { j = JSON.parse((r.text.match(/\{[\s\S]*\}/) || ['null'])[0]); } catch (e) {}
+  let texto;
+  if (usarGemini) {
+    texto = gemini_(PERFIL_COMIDA + '\nHoy ' + fmtDate_(new Date()) + '. Guardias: ' + (guardias || 'sin dato') + '. Meta diaria ~' + m.kcal + ' kcal y ' + m.prot + ' g proteína. Presupuesto súper moderado. Diseña un menú sencillo y repetible de 7 días (desayuno, comida, cena), en días de guardia opciones para llevar. Responde SOLO JSON {"dias":[{"fecha":"YYYY-MM-DD","desayuno":"","comida":"","cena":"","kcal":n}],"lista":[{"prod":"","cant":n,"seccion":1-8,"tienda":1|2}]}', { etiqueta: 'menu', temperatura: 0.5 }).text;
+  } else { logAgent('menu', r.usage.in, r.usage.out, ''); texto = r.text; }
+  let j = jsonDe_(texto, null);
   if (!j || !j.dias) return { ok: false, texto: 'No pude generar el menú; intenta de nuevo' };
   setState('menu_semana', JSON.stringify(j));
   return { ok: true, texto: 'Menú de 7 días listo', menu: j };

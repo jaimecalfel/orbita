@@ -45,12 +45,14 @@ function ajustes() {
     titulos: Object.assign({}, TITULOS_DEF, { eventos: PERFIL.prefijo + ' · ' }, titulosCfg_()),
     rutinas: rutinasCfg_(), pastillas: pastillasCfg_(), metas: metasSalud_(),
     metaPasos: Number(getState('meta_pasos')) || 8000,
-    consumo: consumoIA_()
+    consumo: consumoIA_(),
+    ia: { apartados: IA_APARTADOS, elegido: (function () { const c = iaCfg_(); const o = {}; Object.keys(IA_APARTADOS).forEach(function (k) { o[k] = c[k] || IA_APARTADOS[k].def; }); return o; })(), geminiListo: geminiDisponible_() }
   };
 }
 
 function guardarAjustes(a) {
   const calGuardAntes = calMap_().guardias || '';
+  if (a.ia) setState('cfg_ia', JSON.stringify(a.ia));
   if (a.calMap) setState('cfg_calendarios', JSON.stringify(a.calMap));
   if (a.titulos) {
     const antes = JSON.stringify(titulosCfg_());

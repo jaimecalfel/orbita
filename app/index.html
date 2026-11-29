@@ -16,6 +16,7 @@
     <div class="logo" aria-hidden="true" data-ini>·</div>
     <button data-go="inicio" aria-label="Inicio" class="on"><svg data-i="home"></svg></button>
     <button data-go="agenda" aria-label="Agenda"><svg data-i="calendar"></svg></button>
+    <button data-go="dia" aria-label="Mi día"><svg data-i="clock"></svg></button>
     <button data-go="asistente" aria-label="Asistente IA" class="ai-btn"><svg data-i="spark"></svg></button>
     <button data-go="dinero" aria-label="Dinero"><svg data-i="wallet"></svg></button>
     <button data-go="ideas" aria-label="Ideas"><svg data-i="bulb"></svg></button>
@@ -51,6 +52,13 @@
           <div class="guard-strip" id="guardStrip" aria-label="Próximos 14 días"></div>
           <div class="legend"><span><i class="lg g"></i>Guardia (todo el día)</span><span><i class="lg p"></i>Posguardia</span><span><i class="lg l"></i>Libre</span></div>
         </article>
+
+        <button class="card glass dia-card" data-go="dia" aria-label="Abrir Mi día">
+          <span class="ttl"><svg data-i="clock" width="18"></svg> Mi día</span>
+          <span class="dia-now" id="diaNow">Toca para organizar tu día</span>
+          <span class="dia-next muted small" id="diaNext"></span>
+          <span class="meter"><i id="diaBar" style="width:0%"></i></span>
+        </button>
 
         <article class="card glass pill-card" id="pillCard">
           <h2><span class="ttl"><svg data-i="pill" width="18"></svg> <span id="pillTitle">Medicamentos</span></span><span class="streak" id="pillStreak"></span></h2>
@@ -242,7 +250,8 @@
     <!-- ===== IDEAS ===== -->
     <section class="screen" id="s-ideas" aria-labelledby="h-ideas">
       <div class="hello"><h1 id="h-ideas">Ideas y metas</h1><p>Lo que tu asistente detecta en tus finanzas, agenda, guardias y correos. Acepta para convertirlo en tarea o meta.</p></div>
-      <div class="row-actions"><button class="btn pri sm" id="genIdeas"><svg data-i="spark" width="18"></svg> Generar ideas ahora</button></div>
+      <div class="row-actions"><button class="btn pri sm" id="genIdeas"><svg data-i="spark" width="18"></svg> Generar ideas ahora</button> <button class="btn ghost sm" id="sugBtn"><svg data-i="search" width="18"></svg> Qué comprar y qué hacer</button></div>
+      <div class="grid" id="sugAll" style="margin-bottom:14px"></div>
       <div class="grid" id="ideasAll"></div>
     </section>
 
@@ -324,6 +333,14 @@
         </article>
 
         <article class="card glass span-all">
+          <h2><span class="ttl"><svg data-i="spark" width="18"></svg> Tu plan de la semana</span><button class="btn ghost sm" id="coachBtn">Generar plan</button></h2>
+          <p class="muted" id="coachConsejo">Plan de comidas y ejercicio que se adapta a tus guardias, metas y gustos.</p>
+          <div class="chips-row" id="coachMacros"></div>
+          <div class="seg coach-days" id="coachDias" role="tablist" aria-label="Día"></div>
+          <div class="coach-day" id="coachDia"></div>
+        </article>
+
+        <article class="card glass span-all">
           <h2><span class="ttl"><svg data-i="calendar" width="18"></svg> Menú de la semana</span><span><button class="btn ghost sm" id="menuGen">Generar con IA</button> <button class="btn pri sm" id="menuSuper">Ingredientes al súper</button></span></h2>
           <div class="menu-grid" id="menuBox"><div class="muted">Genera un menú de 7 días con lo que te gusta, tus metas y tus guardias.</div></div>
         </article>
@@ -343,6 +360,7 @@
           <form class="inline-add" id="superForm">
             <label class="sr" for="superIn">Agregar producto</label>
             <input id="superIn" placeholder="Agregar: ej. 2 yogur griego">
+            <label class="icon-btn photo" aria-label="Foto de un producto para agregarlo"><svg data-i="cart" width="20"></svg><input type="file" accept="image/*" capture="environment" data-foto="producto" hidden></label>
             <label class="icon-btn photo" aria-label="Foto de refri o ticket"><svg data-i="camera" width="20"></svg><input type="file" accept="image/*" capture="environment" data-foto="despensa" hidden></label>
             <button class="send" aria-label="Agregar"><svg data-i="plus" width="20"></svg></button>
           </form>
@@ -352,8 +370,38 @@
           <div id="supList"></div>
         </article>
         <article class="card glass">
-          <h2>Frecuentes <span class="muted">toca para agregar</span></h2>
+          <h2>Precios en línea</h2>
+          <button class="btn ghost full" id="preciosBtn"><svg data-i="search" width="18"></svg> Buscar precios de mi lista</button>
+          <div class="list compact" id="preciosList"></div>
+          <button class="btn pri full" id="preciosGuardar" hidden>Usar estos precios en mi lista</button>
+          <h2 style="margin-top:18px">Frecuentes <span class="muted">toca para agregar</span></h2>
           <div class="freq" id="supFreq"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== MI DÍA (organizador) ===== -->
+    <section class="screen" id="s-dia" aria-labelledby="h-dia">
+      <div class="hello"><h1 id="h-dia">Mi día</h1><p id="diaResumen">Cuéntame cómo va tu día y lo acomodo en bloques, con tiempo para descansar y para tu ocio.</p></div>
+      <div class="grid">
+        <article class="card glass span-all">
+          <form id="diaForm" class="dia-form">
+            <label for="diaIn" class="sr">Describe tu día</label>
+            <textarea id="diaIn" rows="3" placeholder="Ej. Salí de posguardia a las 9, necesito dormir 3 h, preparar la clase 2 h, comer y quiero jugar un rato en la noche."></textarea>
+            <div class="dia-acts">
+              <div class="quick dia-quick">
+                <button type="button" data-dia="Hoy estoy de posguardia, prioriza descanso y ocio">😴 Posguardia</button>
+                <button type="button" data-dia="Tengo más tiempo libre del que pensaba, agrega ocio">🎮 Más ocio</button>
+                <button type="button" data-dia="Voy atrasado, reacomoda lo que falta desde ahora">⏱️ Voy tarde</button>
+                <button type="button" data-dia="Agrega 30 minutos de ejercicio">🏃 Ejercicio</button>
+              </div>
+              <button class="btn pri" id="diaBtn" style="width:auto">Organizar</button>
+            </div>
+          </form>
+        </article>
+        <article class="card glass span-all">
+          <h2><span class="ttl"><svg data-i="clock" width="18"></svg> Bloques de hoy</span><span class="muted small" id="diaAvance"></span></h2>
+          <div class="dia-tl" id="diaTl"><div class="empty">Aún no hay plan para hoy.</div></div>
         </article>
       </div>
     </section>
@@ -387,6 +435,12 @@
           <h2><span class="ttl"><svg data-i="repeat" width="18"></svg> Rutinas</span><button class="btn ghost sm" id="ajRutAdd">+ Agregar</button></h2>
           <div id="ajRutinas"></div>
           <p class="muted small">“Palabras” sirve para detectar la rutina sola en tus gastos (ej. lavandería, barber).</p>
+        </article>
+
+        <article class="card glass span2-md">
+          <h2><span class="ttl"><svg data-i="spark" width="18"></svg> IA por apartado</span><span class="small" id="geminiEstado"></span></h2>
+          <div id="ajIA"></div>
+          <p class="muted small">Gemini es gratis, pero en su nivel gratuito Google puede usar lo que le envías para mejorar sus productos. Por eso lo de dinero queda en Claude, aunque puedes cambiarlo.</p>
         </article>
 
         <article class="card glass span2-md">
@@ -476,6 +530,7 @@
 <div class="sheet glass" id="mas" role="dialog" aria-labelledby="masT">
   <h2 id="masT">Más</h2>
   <div class="mas-grid">
+    <button data-go="dia"><svg data-i="clock"></svg>Mi día</button>
     <button data-go="ideas"><svg data-i="bulb"></svg>Ideas</button>
     <button data-go="salud"><svg data-i="heart"></svg>Salud</button>
     <button data-go="super"><svg data-i="cart"></svg>Súper</button>

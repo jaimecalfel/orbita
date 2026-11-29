@@ -17,7 +17,7 @@ function include(name) { return HtmlService.createHtmlOutputFromFile(name).getCo
 // ===== API pública para el front (lista blanca) =====
 function api(fn, args) {
   const allowed = {
-    exportarMesPDF: exportarMesPDF, transferir: transferir, conciliar: conciliar, agregarFaltantes: agregarFaltantes, buscarRecetas: buscarRecetas, ajustes: ajustes, guardarAjustes: guardarAjustes, perfil: perfilPublico, registrarDispositivo: registrarDispositivo, inicio: inicio, dinero: dinero, resumen: resumen, dict: dict, chat: chat,
+    exportarMesPDF: exportarMesPDF, leerPestana: leerPestana, escribirFila: escribirFila, organizarDia: organizarDia, planDia: planDia, marcarBloque: marcarBloque, planSalud: planSalud, buscarPrecios: buscarPrecios, sugerenciasGemini: sugerenciasGemini, transferir: transferir, conciliar: conciliar, agregarFaltantes: agregarFaltantes, buscarRecetas: buscarRecetas, ajustes: ajustes, guardarAjustes: guardarAjustes, perfil: perfilPublico, registrarDispositivo: registrarDispositivo, inicio: inicio, dinero: dinero, resumen: resumen, dict: dict, chat: chat,
     registrarMovimiento: registrarMovimiento, confirmarMovimiento: confirmarMovimiento, descartarMovimiento: descartarMovimiento,
     actualizarSaldo: actualizarSaldo, editarMeta: editarMeta,
     agregarEventoAgenda: agregarEventoAgenda, agendaDias: agendaDias,
@@ -43,4 +43,16 @@ function bitacora() {
 /** Datos de presentación que el frente pide al abrir (nada de esto vive en GitHub). */
 function perfilPublico() {
   return { nombre: PERFIL.nombre, iniciales: PERFIL.iniciales, app: PERFIL.app, tarjetas: TARJETAS_UI };
+}
+
+/** Solo para administración (Claude Code): lee una pestaña completa con nombres de columna. */
+function leerPestana(tab) {
+  if (!COLS[tab]) throw new Error('Pestaña desconocida');
+  return readTab(tab).map(function (r) { delete r._row; return r; });
+}
+/** Solo para administración: agrega (sin id) o actualiza (con id) una fila de cualquier pestaña. */
+function escribirFila(tab, fila) {
+  if (!COLS[tab]) throw new Error('Pestaña desconocida');
+  if (fila.id && readTab(tab).some(function (r) { return String(r.id) === String(fila.id); })) { updateRow(tab, fila.id, fila); return { ok: true, texto: 'Actualizado ' + tab + ' #' + fila.id }; }
+  const o = appendRow(tab, fila); return { ok: true, texto: 'Agregado ' + tab + ' #' + o.id };
 }

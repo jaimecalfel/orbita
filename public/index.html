@@ -443,6 +443,29 @@ button{cursor:pointer}
 .acc-list{display:grid;gap:10px}
 .acc-list .cc{min-height:118px}
 .qa.cash{background:#2e8b57}
+/* Mi día */
+.dia-card{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%;border:1px solid var(--line)}
+.dia-card .ttl{display:flex;align-items:center;gap:8px;font-weight:600}
+.dia-now{font-size:20px;font-weight:600;line-height:1.25}
+.dia-card .meter{display:block}
+.dia-form textarea{width:100%;border-radius:16px;border:1px solid var(--line);background:var(--glass-strong);padding:12px 14px;font:inherit;resize:vertical;min-height:88px}
+.dia-acts{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px}
+.dia-quick{margin:0;padding:0;flex:1;min-width:0}
+.dia-tl{display:flex;flex-direction:column;gap:8px;position:relative}
+.blq{display:grid;grid-template-columns:58px 1fr auto;gap:12px;align-items:center;padding:12px;border-radius:16px;background:var(--glass-strong);border-left:5px solid var(--c,var(--accent));transition:opacity .2s,transform .2s}
+.blq.now{box-shadow:0 0 0 2px var(--c,var(--accent)) inset;transform:scale(1.01)}
+.blq.done{opacity:.55} .blq.done b{text-decoration:line-through}
+.blq .h{font-size:13px;font-weight:600;line-height:1.3}
+.blq .x b{display:block;font-weight:600}
+.blq .prog{grid-column:1/-1;height:4px;border-radius:4px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.blq .prog i{display:block;height:100%;background:var(--c,var(--accent))}
+.coach-days{display:flex;overflow-x:auto;scrollbar-width:none;max-width:100%;margin:12px 0}
+.coach-days button{flex:none;text-transform:capitalize}
+.coach-day{display:grid;gap:10px}
+@media (min-width:600px){.coach-day{grid-template-columns:1fr 1fr}}
+.coach-box{padding:14px;border-radius:16px;background:var(--glass-strong)}
+.coach-box p{margin:6px 0 0;font-size:14px} .coach-box p .muted{display:block;font-size:12px}
+.precio{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
 /* Tarjetas clicables y detalle */
 button.cc{border:0;text-align:left;width:100%;font:inherit;cursor:pointer;transition:transform .15s,box-shadow .2s}
 button.cc:hover{transform:translateY(-2px);box-shadow:0 12px 26px -12px rgba(0,0,0,.4)}
@@ -541,6 +564,7 @@ button.cc:active{transform:scale(.98)}
     <div class="logo" aria-hidden="true" data-ini>·</div>
     <button data-go="inicio" aria-label="Inicio" class="on"><svg data-i="home"></svg></button>
     <button data-go="agenda" aria-label="Agenda"><svg data-i="calendar"></svg></button>
+    <button data-go="dia" aria-label="Mi día"><svg data-i="clock"></svg></button>
     <button data-go="asistente" aria-label="Asistente IA" class="ai-btn"><svg data-i="spark"></svg></button>
     <button data-go="dinero" aria-label="Dinero"><svg data-i="wallet"></svg></button>
     <button data-go="ideas" aria-label="Ideas"><svg data-i="bulb"></svg></button>
@@ -576,6 +600,13 @@ button.cc:active{transform:scale(.98)}
           <div class="guard-strip" id="guardStrip" aria-label="Próximos 14 días"></div>
           <div class="legend"><span><i class="lg g"></i>Guardia (todo el día)</span><span><i class="lg p"></i>Posguardia</span><span><i class="lg l"></i>Libre</span></div>
         </article>
+
+        <button class="card glass dia-card" data-go="dia" aria-label="Abrir Mi día">
+          <span class="ttl"><svg data-i="clock" width="18"></svg> Mi día</span>
+          <span class="dia-now" id="diaNow">Toca para organizar tu día</span>
+          <span class="dia-next muted small" id="diaNext"></span>
+          <span class="meter"><i id="diaBar" style="width:0%"></i></span>
+        </button>
 
         <article class="card glass pill-card" id="pillCard">
           <h2><span class="ttl"><svg data-i="pill" width="18"></svg> <span id="pillTitle">Medicamentos</span></span><span class="streak" id="pillStreak"></span></h2>
@@ -767,7 +798,8 @@ button.cc:active{transform:scale(.98)}
     <!-- ===== IDEAS ===== -->
     <section class="screen" id="s-ideas" aria-labelledby="h-ideas">
       <div class="hello"><h1 id="h-ideas">Ideas y metas</h1><p>Lo que tu asistente detecta en tus finanzas, agenda, guardias y correos. Acepta para convertirlo en tarea o meta.</p></div>
-      <div class="row-actions"><button class="btn pri sm" id="genIdeas"><svg data-i="spark" width="18"></svg> Generar ideas ahora</button></div>
+      <div class="row-actions"><button class="btn pri sm" id="genIdeas"><svg data-i="spark" width="18"></svg> Generar ideas ahora</button> <button class="btn ghost sm" id="sugBtn"><svg data-i="search" width="18"></svg> Qué comprar y qué hacer</button></div>
+      <div class="grid" id="sugAll" style="margin-bottom:14px"></div>
       <div class="grid" id="ideasAll"></div>
     </section>
 
@@ -849,6 +881,14 @@ button.cc:active{transform:scale(.98)}
         </article>
 
         <article class="card glass span-all">
+          <h2><span class="ttl"><svg data-i="spark" width="18"></svg> Tu plan de la semana</span><button class="btn ghost sm" id="coachBtn">Generar plan</button></h2>
+          <p class="muted" id="coachConsejo">Plan de comidas y ejercicio que se adapta a tus guardias, metas y gustos.</p>
+          <div class="chips-row" id="coachMacros"></div>
+          <div class="seg coach-days" id="coachDias" role="tablist" aria-label="Día"></div>
+          <div class="coach-day" id="coachDia"></div>
+        </article>
+
+        <article class="card glass span-all">
           <h2><span class="ttl"><svg data-i="calendar" width="18"></svg> Menú de la semana</span><span><button class="btn ghost sm" id="menuGen">Generar con IA</button> <button class="btn pri sm" id="menuSuper">Ingredientes al súper</button></span></h2>
           <div class="menu-grid" id="menuBox"><div class="muted">Genera un menú de 7 días con lo que te gusta, tus metas y tus guardias.</div></div>
         </article>
@@ -868,6 +908,7 @@ button.cc:active{transform:scale(.98)}
           <form class="inline-add" id="superForm">
             <label class="sr" for="superIn">Agregar producto</label>
             <input id="superIn" placeholder="Agregar: ej. 2 yogur griego">
+            <label class="icon-btn photo" aria-label="Foto de un producto para agregarlo"><svg data-i="cart" width="20"></svg><input type="file" accept="image/*" capture="environment" data-foto="producto" hidden></label>
             <label class="icon-btn photo" aria-label="Foto de refri o ticket"><svg data-i="camera" width="20"></svg><input type="file" accept="image/*" capture="environment" data-foto="despensa" hidden></label>
             <button class="send" aria-label="Agregar"><svg data-i="plus" width="20"></svg></button>
           </form>
@@ -877,8 +918,38 @@ button.cc:active{transform:scale(.98)}
           <div id="supList"></div>
         </article>
         <article class="card glass">
-          <h2>Frecuentes <span class="muted">toca para agregar</span></h2>
+          <h2>Precios en línea</h2>
+          <button class="btn ghost full" id="preciosBtn"><svg data-i="search" width="18"></svg> Buscar precios de mi lista</button>
+          <div class="list compact" id="preciosList"></div>
+          <button class="btn pri full" id="preciosGuardar" hidden>Usar estos precios en mi lista</button>
+          <h2 style="margin-top:18px">Frecuentes <span class="muted">toca para agregar</span></h2>
           <div class="freq" id="supFreq"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== MI DÍA (organizador) ===== -->
+    <section class="screen" id="s-dia" aria-labelledby="h-dia">
+      <div class="hello"><h1 id="h-dia">Mi día</h1><p id="diaResumen">Cuéntame cómo va tu día y lo acomodo en bloques, con tiempo para descansar y para tu ocio.</p></div>
+      <div class="grid">
+        <article class="card glass span-all">
+          <form id="diaForm" class="dia-form">
+            <label for="diaIn" class="sr">Describe tu día</label>
+            <textarea id="diaIn" rows="3" placeholder="Ej. Salí de posguardia a las 9, necesito dormir 3 h, preparar la clase 2 h, comer y quiero jugar un rato en la noche."></textarea>
+            <div class="dia-acts">
+              <div class="quick dia-quick">
+                <button type="button" data-dia="Hoy estoy de posguardia, prioriza descanso y ocio">😴 Posguardia</button>
+                <button type="button" data-dia="Tengo más tiempo libre del que pensaba, agrega ocio">🎮 Más ocio</button>
+                <button type="button" data-dia="Voy atrasado, reacomoda lo que falta desde ahora">⏱️ Voy tarde</button>
+                <button type="button" data-dia="Agrega 30 minutos de ejercicio">🏃 Ejercicio</button>
+              </div>
+              <button class="btn pri" id="diaBtn" style="width:auto">Organizar</button>
+            </div>
+          </form>
+        </article>
+        <article class="card glass span-all">
+          <h2><span class="ttl"><svg data-i="clock" width="18"></svg> Bloques de hoy</span><span class="muted small" id="diaAvance"></span></h2>
+          <div class="dia-tl" id="diaTl"><div class="empty">Aún no hay plan para hoy.</div></div>
         </article>
       </div>
     </section>
@@ -912,6 +983,12 @@ button.cc:active{transform:scale(.98)}
           <h2><span class="ttl"><svg data-i="repeat" width="18"></svg> Rutinas</span><button class="btn ghost sm" id="ajRutAdd">+ Agregar</button></h2>
           <div id="ajRutinas"></div>
           <p class="muted small">“Palabras” sirve para detectar la rutina sola en tus gastos (ej. lavandería, barber).</p>
+        </article>
+
+        <article class="card glass span2-md">
+          <h2><span class="ttl"><svg data-i="spark" width="18"></svg> IA por apartado</span><span class="small" id="geminiEstado"></span></h2>
+          <div id="ajIA"></div>
+          <p class="muted small">Gemini es gratis, pero en su nivel gratuito Google puede usar lo que le envías para mejorar sus productos. Por eso lo de dinero queda en Claude, aunque puedes cambiarlo.</p>
         </article>
 
         <article class="card glass span2-md">
@@ -1001,6 +1078,7 @@ button.cc:active{transform:scale(.98)}
 <div class="sheet glass" id="mas" role="dialog" aria-labelledby="masT">
   <h2 id="masT">Más</h2>
   <div class="mas-grid">
+    <button data-go="dia"><svg data-i="clock"></svg>Mi día</button>
     <button data-go="ideas"><svg data-i="bulb"></svg>Ideas</button>
     <button data-go="salud"><svg data-i="heart"></svg>Salud</button>
     <button data-go="super"><svg data-i="cart"></svg>Súper</button>
@@ -1082,7 +1160,7 @@ const CATCOL = ['#2f80ed','#d6453d','#1f9d63','#e08a3c','#8a6d4a','#0e9fa8','#c2
 const GTXT = {guardia:'Guardia', posguardia:'Posguardia', libre:'Libre'};
 const GCLS = {guardia:'g', posguardia:'p', libre:'l'};
 
-let foodIdx = 0, CUENTAS = [], TARJ = [], H = null, M = null, D = null, tipoSel = 2, ym = iso(new Date()).slice(0,7), movF = 0; const history = [];
+let foodIdx = 0, PRECIOS = [], CUENTAS = [], TARJ = [], H = null, M = null, D = null, tipoSel = 2, ym = iso(new Date()).slice(0,7), movF = 0; const history = [];
 
 // ---------- Tema ----------
 try { const t = localStorage.getItem('app-theme'); if (t) document.documentElement.dataset.theme = t; } catch(e){}
@@ -1125,6 +1203,7 @@ function go2(name){
   if (name==='salud') loadSalud();
   if (name==='super') loadSuper();
   if (name==='ajustes') loadAjustes();
+  if (name==='dia') loadDia();
 }
 
 // ---------- Guardias ----------
@@ -1177,6 +1256,8 @@ function renderHome(){
   // Ideas
   $('#ideasHome').innerHTML = H.ideas.map(i=>`<div class="idea"><span class="tp t${i.tipoId||1}">${esc(i.tipo)}</span><div class="x"><b>${esc(sinMonto(i.titulo))}</b>${i.detalle?`<p>${esc(sinMonto(i.detalle))}</p>`:''}<div class="idea-acts"><button class="btn pri sm" data-idea-ok="${i.id}">${i.accion==='meta'?'Crear plan':i.accion==='tarea'?'Hacerlo tarea':'Aceptar'}</button><button class="btn ghost sm" data-idea-no="${i.id}">Ahora no</button></div></div></div>`).join('') || '<div class="muted">Aún no hay sugerencias. Cada noche reviso tus datos, agenda y correos para proponerte ideas.</div>';
 
+  // Mi día
+  renderDiaCard();
   // Pastillas
   renderPill();
   // Comida
@@ -1287,6 +1368,49 @@ function renderMovs(){
     return `<div class="dgroup"><b>${d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})} <span class="num" style="float:right">${mx(sum)}</span></b><div class="list">${by[k].map(x=>`<div class="row"><div class="cat-ic" style="background:${x.tipo===1?'var(--ok)':CATCOL[x.catId%CATCOL.length]}">${esc(x.cat[0])}</div><div class="x"><b>${esc(String(x.nota||x.cat).replace(/\s*\[m:\w+\]/,''))}</b><span class="muted small">${esc(x.cat)} · ${esc(x.cta)}${x.origen===2?' · correo':x.origen===3?' · asistente':''}</span></div><b class="num ${x.tipo===1?'amt-pos':''}">${x.tipo===1?'+':'−'}${mx(x.monto)}</b></div>`).join('')}</div></div>`; }).join('') || '<div class="empty">Sin movimientos en este mes. Toca + o dile al asistente “hoy gasté…”.</div>';
 }
 
+// ---------- Mi día ----------
+const COLB = {descanso:'#7c8ce0', 'sueño':'#5b6bc7', trabajo:'#1f6fd6', estudio:'#0e9fa8', comida:'#e08a3c', ocio:'#c2417a', ejercicio:'#17804f', traslado:'#6b7280', pendiente:'#b08a00', rutina:'#8a6d4a', personal:'#9a8f83'};
+let PLAN_DIA = null;
+const minDe = h => { const [a,b] = String(h).split(':').map(Number); return a*60+b; };
+function bloqueActual(p){ if(!p||!p.bloques) return {}; const n = new Date(); const m = n.getHours()*60+n.getMinutes(); const i = p.bloques.findIndex(b=>minDe(b.inicio)<=m && m<minDe(b.fin)); const sig = p.bloques.find(b=>minDe(b.inicio)>m && !b.hecho); return { i, ahora: p.bloques[i], sig }; }
+function renderDiaCard(){
+  const p = H && H.planDia; const hoy = iso(new Date());
+  if (!p || p.fecha !== hoy){ $('#diaNow').textContent = 'Toca para organizar tu día'; $('#diaNext').textContent = 'Dime cómo quieres repartir tu tiempo y lo acomodo.'; $('#diaBar').style.width='0%'; return; }
+  const { ahora, sig } = bloqueActual(p); const hechos = p.bloques.filter(b=>b.hecho).length;
+  $('#diaNow').textContent = ahora ? 'Ahora: ' + ahora.titulo : (sig ? 'Libre hasta las ' + sig.inicio : 'Día completado ✨');
+  $('#diaNext').textContent = sig ? 'Sigue ' + sig.inicio + ' · ' + sig.titulo : '';
+  $('#diaBar').style.width = (p.bloques.length ? hechos/p.bloques.length*100 : 0) + '%';
+}
+function loadDia(){ call('planDia').then(p=>{ PLAN_DIA = p; renderDia(); }); }
+function renderDia(){
+  const p = PLAN_DIA;
+  if (!p || p.fecha !== iso(new Date())){ $('#diaTl').innerHTML = '<div class="empty">Aún no hay plan para hoy. Escríbelo arriba o dímelo en el chat.</div>'; $('#diaAvance').textContent=''; return; }
+  $('#diaResumen').textContent = p.resumen || 'Tu día organizado.';
+  const { i: actual } = bloqueActual(p); const n = new Date(); const m = n.getHours()*60+n.getMinutes();
+  $('#diaTl').innerHTML = p.bloques.map((b,i)=>{ const pr = i===actual ? Math.round((m-minDe(b.inicio))/(minDe(b.fin)-minDe(b.inicio))*100) : 0;
+    return `<div class="blq ${i===actual?'now':''} ${b.hecho?'done':''}" style="--c:${COLB[b.tipo]||'var(--accent)'}"><span class="h num">${b.inicio}<br><span class="muted">${b.fin}</span></span><span class="x"><b>${esc(b.titulo)}</b><span class="muted small">${esc(b.tipo)}${b.nota?' · '+esc(b.nota):''}</span></span><input type="checkbox" class="chk" data-blq="${i}" ${b.hecho?'checked':''} aria-label="Marcar ${esc(b.titulo)} como hecho">${i===actual?`<span class="prog"><i style="width:${pr}%"></i></span>`:''}</div>`; }).join('');
+  const h = p.bloques.filter(b=>b.hecho).length; $('#diaAvance').textContent = h + ' de ' + p.bloques.length + ' hechos';
+}
+function organizar(texto){
+  const b = $('#diaBtn'); b.disabled = true; b.textContent = 'Organizando…';
+  call('organizarDia', texto).then(p=>{ PLAN_DIA = p; if (H) H.planDia = p; renderDia(); renderDiaCard(); $('#diaIn').value=''; toast('Tu día está listo'); })
+    .catch(err=>toast('Error: '+(err.message||err), true)).finally(()=>{ b.disabled=false; b.textContent='Organizar'; });
+}
+$('#diaForm').addEventListener('submit', e=>{ e.preventDefault(); const v = $('#diaIn').value.trim(); if (v) organizar(v); });
+
+// ---------- Plan coach (dieta + ejercicio) ----------
+let COACH = null, coachIx = 0;
+function renderCoach(){
+  const c = COACH; if (!c || !c.dias) return;
+  $('#coachConsejo').textContent = c.consejo || '';
+  $('#coachMacros').innerHTML = c.macros ? `<span class="tagc p">${c.macros.prot} g proteína</span><span class="tagc">${c.macros.carbs} g carbs</span><span class="tagc">${c.macros.grasa} g grasa</span>` : '';
+  $('#coachDias').innerHTML = c.dias.map((d,i)=>`<button class="${i===coachIx?'on':''}" data-coach="${i}">${DIA_S(d.fecha)}${d.estado==='guardia'?' 🩺':d.estado==='posguardia'?' 😴':''}</button>`).join('');
+  const d = c.dias[coachIx] || {}; const co = d.comidas || {}; const ej = d.ejercicio || {};
+  $('#coachDia').innerHTML = `<div class="coach-box"><b>🍽️ Comidas</b>${['desayuno','comida','cena','colacion'].filter(k=>co[k]).map(k=>`<p><span class="muted">${k==='colacion'?'colación':k}</span>${esc(co[k])}</p>`).join('')}</div>
+    <div class="coach-box"><b>🏃 Ejercicio</b><p><span class="muted">${esc(ej.intensidad||'')}${ej.minutos?' · '+ej.minutos+' min':''}</span>${esc(ej.tipo||'Descanso')}</p>${ej.detalle?`<p class="muted small">${esc(ej.detalle)}</p>`:''}</div>`;
+}
+const DIA_S = f => { const d = dObj(f); return DIA[d.getDay()] + ' ' + d.getDate(); };
+
 // ---------- Tarjetas: agrupar por terminación y ver detalle ----------
 function agruparTarjetas(lista){
   const g = {};
@@ -1367,7 +1491,7 @@ function spark(el, vals, lo, hi, col){
   const pts = vals.map((v,i)=>`${vals.length===1?100:i/(vals.length-1)*200},${56-(v-mn)/r*52}`).join(' ');
   el.innerHTML = `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
 }
-function loadSalud(){ return call('salud').then(d=>{ S=d; renderSalud(); }).catch(err=>toast('Error: '+(err.message||err),true)); }
+function loadSalud(){ if (!COACH) call('planSalud', false).then(p=>{ COACH=p; renderCoach(); $('#coachBtn').textContent='Regenerar'; }).catch(()=>{}); return call('salud').then(d=>{ S=d; renderSalud(); }).catch(err=>toast('Error: '+(err.message||err),true)); }
 function renderSalud(){
   const d = S, m = d.metas;
   $('#nutMeta').textContent = 'Meta ' + m.kcal.toLocaleString('es-MX') + ' kcal · ' + m.prot + ' g';
@@ -1464,6 +1588,10 @@ function renderAjustes(){
   $('#iaLlam').textContent = (c.llamadas||0) + (c.busquedas ? ' · ' + c.busquedas + ' búsq.' : '');
   const u = c.credito ? Math.min(1, c.gastado / c.credito) : 0; $('#iaBar').style.width = (u*100) + '%'; $('#iaBar').className = u > .85 ? 'b' : u > .6 ? 'w' : '';
   $('#ajCred').value = c.credito || ''; $('#ajCredDesde').value = c.desde || ''; $('#ajPIn').value = c.precioIn; $('#ajPOut').value = c.precioOut;
+  const ia = a.ia || { apartados:{}, elegido:{} };
+  $('#geminiEstado').textContent = ia.geminiListo ? '● Gemini conectado' : '○ Falta la clave de Gemini';
+  $('#geminiEstado').style.color = ia.geminiListo ? 'var(--ok-ink)' : 'var(--warn-ink)';
+  $('#ajIA').innerHTML = Object.entries(ia.apartados).map(([k,v])=>`<div class="aj-cal"><label for="ia-${k}">${esc(v.nombre)}</label><select id="ia-${k}" data-ia="${k}"><option value="gemini" ${ia.elegido[k]==='gemini'?'selected':''}>Gemini (gratis)</option><option value="claude" ${ia.elegido[k]==='claude'?'selected':''}>Claude</option></select></div>`).join('');
   $('#ajKcal').value = a.metas.kcal; $('#ajProt').value = a.metas.prot; $('#ajPeso').value = a.metas.peso; $('#ajAgua').value = a.metas.agua; $('#ajPasos').value = a.metaPasos;
   paintIcons();
 }
@@ -1559,6 +1687,12 @@ document.addEventListener('click', e=>{
   const ef = T.closest('[data-efectivo]'); if (ef){ closeSheets(); setTipo(4); if (ef.dataset.efectivo) $('#fCta').value = ef.dataset.efectivo; else if (+$('#fCta').value===103) $('#fCta').value = '101'; $('#fDest').value = '103'; openSheet('sheet'); return; }
   const tr = T.closest('[data-transfer]'); if (tr){ closeSheets(); setTipo(4); $('#fCta').value = tr.dataset.transfer; $('#fDest').value = tr.dataset.transfer==='103' ? '101' : '103'; openSheet('sheet'); return; }
   const pg = T.closest('[data-pagar]'); if (pg){ closeSheets(); setTipo(3); $('#fCta').value = pg.dataset.pagar; openSheet('sheet'); return; }
+  const qd = T.closest('[data-dia]'); if (qd){ organizar(qd.dataset.dia); return; }
+  if (T.closest('#coachBtn')){ const b=T.closest('#coachBtn'); b.disabled=true; toast('Armando tu plan…'); call('planSalud', !!COACH).then(p=>{ COACH=p; coachIx=0; renderCoach(); b.textContent='Regenerar'; }).catch(err=>toast('Error: '+(err.message||err),true)).finally(()=>b.disabled=false); return; }
+  const cd = T.closest('[data-coach]'); if (cd){ coachIx = +cd.dataset.coach; renderCoach(); return; }
+  if (T.closest('#preciosBtn')){ const b=T.closest('#preciosBtn'); b.disabled=true; toast('Buscando precios…'); call('buscarPrecios', null, false).then(r=>{ PRECIOS=r.resultados||[]; $('#preciosList').innerHTML = PRECIOS.map(x=>`<a class="precio" ${x.url?`href="${esc(x.url)}" target="_blank" rel="noopener"`:''}><span class="x" style="flex:1;min-width:0"><b>${esc(x.prod)}</b><span class="muted small">${esc(x.tienda||'')}${x.nota?' · '+esc(x.nota):''}</span></span><b class="num">${x.precio?mx(x.precio):'—'}</b></a>`).join('') || '<div class="muted small">No encontré precios.</div>'; $('#preciosGuardar').hidden = !PRECIOS.some(x=>x.precio); }).catch(err=>toast('Error: '+(err.message||err),true)).finally(()=>b.disabled=false); return; }
+  if (T.closest('#preciosGuardar')){ call('buscarPrecios', PRECIOS.map(x=>x.prod), true).then(()=>{ toast('Precios actualizados'); loadSuper(); $('#preciosGuardar').hidden=true; }); return; }
+  if (T.closest('#sugBtn')){ const b=T.closest('#sugBtn'); b.disabled=true; toast('Buscando ideas…'); call('sugerenciasGemini').then(r=>{ $('#sugAll').innerHTML = (r.sugerencias||[]).map(s=>`<article class="card glass"><div class="idea" style="background:none;padding:0"><span class="tp">${esc(s.tipo||'idea')}</span><div class="x"><b>${esc(s.titulo)}</b><p>${esc(s.detalle||'')}</p>${s.url?`<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener">Ver más</a>`:''}</div></div></article>`).join(''); }).catch(err=>toast('Error: '+(err.message||err),true)).finally(()=>b.disabled=false); return; }
   if (T.closest('#recetasBtn')){ const b=T.closest('#recetasBtn'); b.disabled=true; toast('Buscando recetas…'); call('buscarRecetas', H && H.comida ? H.comida.tiempo : null).then(r=>{ b.disabled=false; mostrarRecetas(r); }).catch(err=>{ b.disabled=false; toast('Error: '+(err.message||err), true); }); return; }
   if (T.closest('#notifBtn')){ Notification.requestPermission().then(()=>{ notifEstado(); revisarAvisos(); }); return; }
   if (T.closest('#ajRutAdd')){ AJ.rutinas = leerRutinas(); AJ.rutinas.push({ id:'', nombre:'', cada:7, k:[] }); renderAjustes(); return; }
@@ -1566,7 +1700,8 @@ document.addEventListener('click', e=>{
   if (T.closest('#ajGuardar')){
     const calMap = {}; document.querySelectorAll('[data-sec]').forEach(s=>{ if (s.value) calMap[s.dataset.sec] = s.value; });
     const titulos = {}; document.querySelectorAll('[data-tit]').forEach(i=>{ titulos[i.dataset.tit] = i.value; });
-    const datos = { calMap, titulos, rutinas: leerRutinas(), pastillas: { texto: $('#ajMedTxt').value, hora: $('#ajMedHora').value, activo: $('#ajMedOn').checked },
+    const ia = {}; document.querySelectorAll('[data-ia]').forEach(s=>{ ia[s.dataset.ia] = s.value; });
+    const datos = { calMap, titulos, ia, rutinas: leerRutinas(), pastillas: { texto: $('#ajMedTxt').value, hora: $('#ajMedHora').value, activo: $('#ajMedOn').checked },
       metas: { kcal:+$('#ajKcal').value, prot:+$('#ajProt').value, peso:+$('#ajPeso').value, agua:+$('#ajAgua').value }, metaPasos: +$('#ajPasos').value,
       credito: { credito: +$('#ajCred').value, desde: $('#ajCredDesde').value, precioIn: +$('#ajPIn').value, precioOut: +$('#ajPOut').value } };
     call('guardarAjustes', datos).then(r=>{ toast(r.texto); loadHome(); loadAjustes(); }).catch(err=>toast('Error: '+(err.message||err), true));
@@ -1583,8 +1718,9 @@ document.addEventListener('click', e=>{
   if (T.id==='sheetBg' || T.id==='masBg' || T.id==='detBg' || T.closest('#detCerrar')) closeSheets();
 });
 document.addEventListener('change', e=>{
+  const bq = e.target.dataset && e.target.dataset.blq; if (bq !== undefined && PLAN_DIA){ PLAN_DIA.bloques[+bq].hecho = e.target.checked; renderDia(); if (H) { H.planDia = PLAN_DIA; renderDiaCard(); } call('marcarBloque', PLAN_DIA.fecha, +bq, e.target.checked).then(r=>e.target.checked && toast(r.texto)); return; }
   const sup = e.target.dataset && e.target.dataset.sup; if (sup){ const it = SP.items.find(i=>i.id==sup); it.hecho = e.target.checked; renderSuper(); call('marcarSuper', +sup, e.target.checked); return; }
-  const fm = e.target.dataset && e.target.dataset.foto; if (fm && e.target.files[0]){ toast(fm==='comida'?'Analizando tu comida…':'Revisando tu despensa…'); fotoB64(e.target.files[0]).then(b=>call('analizarFoto', b, 'image/jpeg', fm)).then(r=>{ toast(r.texto, !r.ok); fm==='comida'?loadSalud():loadSuper(); }).catch(err=>toast('Error: '+(err.message||err),true)); e.target.value=''; return; }
+  const fm = e.target.dataset && e.target.dataset.foto; if (fm && e.target.files[0]){ toast(fm==='comida'?'Analizando tu comida…':fm==='producto'?'Reconociendo el producto…':'Revisando tu despensa…'); fotoB64(e.target.files[0]).then(b=>call('analizarFoto', b, 'image/jpeg', fm)).then(r=>{ toast(r.texto, !r.ok); fm==='comida'?loadSalud():loadSuper(); }).catch(err=>toast('Error: '+(err.message||err),true)); e.target.value=''; return; }
   const id = e.target.dataset && e.target.dataset.task; if (id) call('completarTarea', id).then(r=>{ toast(r.texto); loadHome(); }); });
 document.addEventListener('keydown', e=>{ if (e.key==='Escape') closeSheets(); });
 $('#micBtn').addEventListener('click', dictar);
@@ -1606,7 +1742,14 @@ $('#sheet').addEventListener('submit', e=>{
 // ---------- Arranque ----------
 paintIcons();
 $('#fFecha').value = iso(new Date());
-function arrancar(){ if (location.hash==='#asistente') go('asistente'); if (location.hash==='#gasto'){ setTipo(2); openSheet('sheet'); } loadPerfil(); call('dict').then(d=>{ D=d; fillSelects(); }); loadHome(); loadSemana(); }
+/** Rutas desde el widget o los atajos del ícono: gasto, pendiente, dia, asistente, inicio. */
+window.irRuta = function (r){
+  r = String(r||'').replace('#','');
+  if (r==='gasto'){ setTipo(2); openSheet('sheet'); }
+  else if (r==='pendiente'){ go('asistente'); const i=$('#chatIn'); i.value='Pendiente: '; i.focus(); }
+  else if (['dia','asistente','agenda','salud','super','ideas','ajustes','inicio'].includes(r)) go(r);
+};
+function arrancar(){ if (location.hash) window.irRuta(location.hash); loadPerfil(); call('dict').then(d=>{ D=d; fillSelects(); }); loadHome(); loadSemana(); }
 if (REMOTE) window.AUTH.ready(()=> (window.LOCK ? LOCK.gate() : Promise.resolve()).then(arrancar)); else arrancar();
 if (window.AndroidApp){
   $('#healthBtn').hidden = false; $('#healthSync').hidden = false;

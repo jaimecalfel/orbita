@@ -68,6 +68,16 @@ function buscarRecetas(tiempo, forzar) {
   const clave = 'recetas_' + tiempo + '_' + fmtDate_(new Date());
   if (!forzar) { const c = getState(clave); if (c) try { return JSON.parse(c); } catch (e) {} }
   const g = estadoGuardia(new Date());
+  if (ia_('recetas') === 'gemini') {   // gratis con Gemini + Google Search
+    const rg = gemini_('Busca en internet 3 recetas mexicanas sencillas para ' + tiempo + (g === 'guardia' ? ' (hoy hay guardia: que se puedan llevar)' : '') +
+      ' que respeten estos gustos y restricciones: ' + PERFIL_COMIDA + ' Altas en proteína y bajas en sodio. Responde SOLO un JSON array: [{"titulo":"","url":"https://...","porque":"≤90 caracteres","kcal":n,"minutos":n}] con enlaces reales.',
+      { buscar: true, etiqueta: 'recetas', temperatura: 0.4 });
+    let ag = (jsonDe_(rg.text, []) || []).filter(function (x) { return x && x.titulo; }).slice(0, 3);
+    ag.forEach(function (x, i) { if (!/^https?:\/\//.test(x.url || '') && rg.fuentes[i]) x.url = rg.fuentes[i].url; });
+    ag = ag.filter(function (x) { return /^https?:\/\//.test(x.url || ''); });
+    const og = { tiempo: tiempo, recetas: ag, fuente: 'Gemini' };
+    if (ag.length) { setState(clave, JSON.stringify(og)); return og; }
+  }
   const r = anthropicAdapter_({
     model: props_().getProperty('AI_MODEL') || 'claude-haiku-5-5', effort: 'medium', tools: webSearchTool_(),
     system: [{ type: 'text', text: PERFIL_COMIDA }],

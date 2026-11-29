@@ -4,7 +4,7 @@
  * y reemplaza los valores con los tuyos. Privado.gs NUNCA se sube a GitHub.
  */
 
-const PERFIL = { nombre: 'Usuario', iniciales: 'US', app: 'Mi Asistente', prefijo: 'MA', calGuardias: 'Mis Guardias' };
+const PERFIL = { contextoGemini: 'adulto que trabaja tiempo completo', nombre: 'Usuario', iniciales: 'US', app: 'Mi Asistente', prefijo: 'MA', calGuardias: 'Mis Guardias' };
 
 const BANK_QUERY_BASE = 'from:(alertas@banco-a.example OR avisos@banco-b.example)';
 

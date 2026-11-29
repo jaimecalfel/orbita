@@ -59,6 +59,10 @@ function parseAlerta_(t, from) {
 
 function parseConIA_(t) {
   try {
+    if (ia_('correos') === 'gemini') {
+      const jg = jsonDe_(gemini_('Extrae de esta alerta bancaria mexicana un JSON {"monto":number,"tipo":1|2|3,"comercio":string}. tipo 1 ingreso, 2 gasto, 3 pago de tarjeta. Si no es un movimiento, responde {}. Solo JSON.\n' + t.slice(0, 1500), { etiqueta: 'correo', temperatura: 0 }).text, {}) || {};
+      return jg.monto ? jg : null;
+    }
     const r = anthropicAdapter_({
       model: props_().getProperty('AI_MODEL') || 'claude-haiku-5-5', effort: 'low', tools: [],
       system: [{ type: 'text', text: 'Extrae de una alerta bancaria mexicana un JSON {"monto":number,"tipo":1|2|3,"comercio":string}. tipo 1 ingreso, 2 gasto, 3 pago de tarjeta. Si no es un movimiento, responde {}. Solo JSON.' }],

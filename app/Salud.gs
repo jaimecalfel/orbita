@@ -78,6 +78,10 @@ function tiempoActual_() {
 /** Texto libre → kcal y proteína estimadas por Haiku. */
 function registrarComida(p) {
   let kcal = Number(p.kcal) || 0, prot = Number(p.prot) || 0, desc = p.desc;
+  if (!kcal && ia_('salud') === 'gemini') {
+    const jg = jsonDe_(gemini_('Estima calorías y proteína de esta comida mexicana en porciones típicas: ' + p.desc + '. Responde SOLO JSON {"kcal":n,"prot":n,"desc":"resumen corto"}.', { etiqueta: 'comida', temperatura: 0.2 }).text, {}) || {};
+    kcal = Number(jg.kcal) || 0; prot = Number(jg.prot) || 0; desc = jg.desc || desc;
+  }
   if (!kcal) {
     const r = anthropicAdapter_({ model: props_().getProperty('AI_MODEL') || 'claude-haiku-5-5', effort: 'low', tools: [],
       system: [{ type: 'text', text: 'Estima calorías y proteína de una comida mexicana descrita en porciones típicas. Responde SOLO JSON {"kcal":n,"prot":n,"desc":"resumen corto"}.' }],
@@ -89,23 +93,34 @@ function registrarComida(p) {
   return { ok: true, texto: desc + ' · ' + kcal + ' kcal, ' + prot + ' g proteína' };
 }
 
-/** Foto (base64) → Haiku visión. modo: 'comida' registra la comida; 'despensa' agrega faltantes al súper. */
+/**
+ * Foto → IA (Gemini si está elegido para el apartado; si no, Claude).
+ * modo: 'comida' registra la comida · 'despensa' agrega faltantes · 'producto' agrega ESE producto a la lista.
+ */
 function analizarFoto(b64, mime, modo) {
-  const prompt = modo === 'despensa'
-    ? 'Es una foto de un refrigerador, alacena o ticket. Lista los productos que se ven casi vacíos o que faltan de los habituales del perfil. Responde SOLO JSON [{"prod":"nombre con marca si aplica","cant":1,"seccion":1-8}]. Secciones: 1 lácteos, 2 carnes, 3 frutas/congelados, 4 pan/tortillas, 5 despensa, 6 bebidas, 7 higiene, 8 suplementos.'
-    : 'Es una foto de una comida. Identifícala y estima porciones. Responde SOLO JSON {"desc":"qué es","kcal":n,"prot":n}.';
-  const r = anthropicAdapter_({ model: props_().getProperty('AI_MODEL') || 'claude-haiku-5-5', effort: 'low', tools: [],
-    system: [{ type: 'text', text: PERFIL_COMIDA }],
-    messages: [{ role: 'user', content: [
-      { type: 'image', source: { type: 'base64', media_type: mime || 'image/jpeg', data: b64 } },
-      { type: 'text', text: prompt }] }] });
-  logAgent('foto-' + modo, r.usage.in, r.usage.out, '');
-  if (modo === 'despensa') {
-    let arr = []; try { arr = JSON.parse((r.text.match(/\[[\s\S]*\]/) || ['[]'])[0]); } catch (e) {}
-    arr.slice(0, 15).forEach(function (x) { agregarSuper({ prod: x.prod, cant: x.cant || 1, seccion: x.seccion || 5 }); });
-    return { ok: true, texto: arr.length + ' productos agregados al súper' };
+  const apartado = modo === 'comida' ? 'salud' : 'compras';
+  const prompts = {
+    despensa: 'Es una foto de un refrigerador, alacena o ticket. Lista los productos que se ven casi vacíos o que faltan de los habituales del perfil. Responde SOLO JSON [{"prod":"nombre con marca si aplica","cant":1,"seccion":1-8}]. Secciones: 1 lácteos, 2 carnes, 3 frutas/congelados, 4 pan/tortillas, 5 despensa, 6 bebidas, 7 higiene, 8 suplementos.',
+    producto: 'Es la foto de uno o varios productos que quiero comprar. Identifica cada producto con marca y presentación. Responde SOLO JSON [{"prod":"marca + producto + presentación","cant":1,"seccion":1-8}]. Secciones: 1 lácteos, 2 carnes, 3 frutas/congelados, 4 pan/tortillas, 5 despensa, 6 bebidas, 7 higiene, 8 suplementos.',
+    comida: 'Es una foto de una comida. Identifícala y estima porciones. Responde SOLO JSON {"desc":"qué es","kcal":n,"prot":n}.'
+  };
+  const prompt = prompts[modo] || prompts.comida;
+  let texto;
+  if (ia_(apartado) === 'gemini') {
+    texto = gemini_(PERFIL_COMIDA + '\n' + prompt, { imagen: { b64: b64, mime: mime }, etiqueta: 'foto-' + modo, temperatura: 0.2 }).text;
+  } else {
+    const r = anthropicAdapter_({ model: props_().getProperty('AI_MODEL') || 'claude-haiku-5-5', effort: 'low', tools: [],
+      system: [{ type: 'text', text: PERFIL_COMIDA }],
+      messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: mime || 'image/jpeg', data: b64 } }, { type: 'text', text: prompt }] }] });
+    logAgent('foto-' + modo, r.usage.in, r.usage.out, '');
+    texto = r.text;
   }
-  let j = {}; try { j = JSON.parse((r.text.match(/\{[\s\S]*\}/) || ['{}'])[0]); } catch (e) {}
+  if (modo === 'despensa' || modo === 'producto') {
+    const arr = (jsonDe_(texto, []) || []).filter(function (x) { return x && x.prod; });
+    arr.slice(0, 15).forEach(function (x) { agregarSuper({ prod: x.prod, cant: x.cant || 1, seccion: x.seccion || 5 }); });
+    return { ok: true, texto: arr.length ? 'Agregué: ' + arr.map(function (x) { return x.prod; }).join(', ') : 'No reconocí productos en la foto' };
+  }
+  const j = jsonDe_(texto, {}) || {};
   if (!j.desc) return { ok: false, texto: 'No reconocí la comida; descríbela con texto' };
   return registrarComida({ desc: j.desc, kcal: j.kcal, prot: j.prot, origen: 2 });
 }
