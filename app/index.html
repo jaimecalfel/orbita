@@ -21,6 +21,7 @@
     <button data-go="ideas" aria-label="Ideas"><svg data-i="bulb"></svg></button>
     <button data-go="salud" aria-label="Salud"><svg data-i="heart"></svg></button>
     <button data-go="super" aria-label="Súper"><svg data-i="cart"></svg></button>
+    <button data-go="ajustes" aria-label="Ajustes"><svg data-i="gear"></svg></button>
     <div class="sp"></div>
     <button data-theme-toggle aria-label="Cambiar tema"><svg data-i="moon"></svg></button>
   </nav>
@@ -71,6 +72,8 @@
           <div class="food" id="foodBox"></div>
           <div class="muted small" id="foodNote"></div>
           <div class="food-dots" id="foodDots"></div>
+          <button class="btn ghost full" id="recetasBtn"><svg data-i="search" width="18"></svg> Buscar recetas en internet</button>
+          <div class="list compact" id="recetasList"></div>
         </article>
 
         <article class="card glass">
@@ -353,14 +356,78 @@
       </div>
     </section>
 
+    <!-- ===== AJUSTES ===== -->
+    <section class="screen" id="s-ajustes" aria-labelledby="h-ajustes">
+      <div class="hello"><h1 id="h-ajustes">Ajustes</h1><p>Personaliza dónde se guarda cada cosa, tus rutinas y tus recordatorios.</p></div>
+      <div class="grid">
+        <article class="card glass">
+          <h2><span class="ttl"><svg data-i="bell" width="18"></svg> Notificaciones</span></h2>
+          <div class="kv"><span>Avisos en este dispositivo<br><span class="muted small" id="notifEstado">–</span></span><button class="btn pri sm" id="notifBtn" style="width:auto">Activar</button></div>
+          <p class="muted small">En el Fold los avisos los da la app Android aunque esté cerrada. En la PC aparecen mientras la página o la app instalada estén abiertas.</p>
+        </article>
+
+        <article class="card glass">
+          <h2><span class="ttl"><svg data-i="pill" width="18"></svg> Medicamentos</span></h2>
+          <div class="field"><label for="ajMedTxt">Qué tomas</label><input id="ajMedTxt" placeholder="Ej. Medicamento 1 + Medicamento 2"></div>
+          <div class="row2">
+            <div class="field"><label for="ajMedHora">Hora del recordatorio</label><input id="ajMedHora" type="time"></div>
+            <div class="field"><label for="ajMedOn">Recordatorio</label><label class="kv" style="border:0;padding:0;min-height:48px"><span>Activo</span><input type="checkbox" class="tog" id="ajMedOn"></label></div>
+          </div>
+          <p class="muted small">Solo es un recordatorio de la app: no se agrega a tu Google Calendar ni a Tasks.</p>
+        </article>
+
+        <article class="card glass span2-md">
+          <h2><span class="ttl"><svg data-i="calendar" width="18"></svg> Calendario por apartado</span></h2>
+          <div id="ajCals"></div>
+        </article>
+
+        <article class="card glass span2-md">
+          <h2><span class="ttl"><svg data-i="repeat" width="18"></svg> Rutinas</span><button class="btn ghost sm" id="ajRutAdd">+ Agregar</button></h2>
+          <div id="ajRutinas"></div>
+          <p class="muted small">“Palabras” sirve para detectar la rutina sola en tus gastos (ej. lavandería, barber).</p>
+        </article>
+
+        <article class="card glass span2-md">
+          <h2><span class="ttl"><svg data-i="spark" width="18"></svg> Saldo de IA (Anthropic)</span><span class="muted small">estimado</span></h2>
+          <div class="ia-saldo">
+            <div><span class="muted small">Te queda</span><b class="num" id="iaRest">–</b><span class="muted small" id="iaDe"></span></div>
+            <div><span class="muted small">Gastado</span><b class="num" id="iaGast">–</b></div>
+            <div><span class="muted small">Este mes</span><b class="num" id="iaMes">–</b></div>
+            <div><span class="muted small">Llamadas</span><b class="num" id="iaLlam">–</b></div>
+          </div>
+          <div class="meter thick"><i id="iaBar"></i></div>
+          <div class="row2" style="margin-top:12px">
+            <div class="field"><label for="ajCred">Crédito cargado (USD)</label><input id="ajCred" inputmode="decimal" placeholder="10"></div>
+            <div class="field"><label for="ajCredDesde">Fecha de la carga</label><input id="ajCredDesde" type="date"></div>
+            <div class="field"><label for="ajPIn">USD por millón de tokens de entrada</label><input id="ajPIn" inputmode="decimal"></div>
+            <div class="field"><label for="ajPOut">USD por millón de tokens de salida</label><input id="ajPOut" inputmode="decimal"></div>
+          </div>
+          <p class="muted small">Anthropic no deja leer tu saldo con la clave de la app, así que se calcula con los tokens que la app registra. Revisa los precios vigentes de tu modelo en console.anthropic.com y ajústalos aquí. Cada búsqueda web suma $0.01.</p>
+        </article>
+
+        <article class="card glass">
+          <h2><span class="ttl"><svg data-i="heart" width="18"></svg> Metas de salud</span></h2>
+          <div class="row2">
+            <div class="field"><label for="ajKcal">Kcal por día</label><input id="ajKcal" inputmode="numeric"></div>
+            <div class="field"><label for="ajProt">Proteína (g)</label><input id="ajProt" inputmode="numeric"></div>
+            <div class="field"><label for="ajPeso">Peso meta (kg)</label><input id="ajPeso" inputmode="decimal"></div>
+            <div class="field"><label for="ajAgua">Agua (ml)</label><input id="ajAgua" inputmode="numeric"></div>
+            <div class="field"><label for="ajPasos">Pasos por día</label><input id="ajPasos" inputmode="numeric"></div>
+          </div>
+        </article>
+      </div>
+      <div class="save-bar"><button class="btn pri" id="ajGuardar">Guardar ajustes</button></div>
+    </section>
   </main>
 </div>
 
 <!-- Barra del asistente (siempre visible) -->
+<div class="adjunto glass" id="adjChip" hidden><svg data-i="clip" width="16"></svg><span id="adjNombre"></span><button type="button" id="adjQuitar" aria-label="Quitar adjunto"><svg data-i="x" width="16"></svg></button></div>
 <form class="chatbar glass" id="chatForm" autocomplete="off">
   <span class="cb-ic" aria-hidden="true"><svg data-i="spark" width="20"></svg></span>
   <label for="chatIn" class="sr">Mensaje al asistente</label>
-  <input id="chatIn" placeholder="Escribe o dicta: “hoy gasté 120 en Uber”" enterkeyhint="send">
+  <input id="chatIn" placeholder="Escribe, dicta o adjunta un ticket" enterkeyhint="send">
+  <label class="mic clip" aria-label="Adjuntar foto o PDF"><svg data-i="clip" width="20"></svg><input type="file" id="chatFile" accept="image/*,application/pdf" hidden></label>
   <button type="button" class="mic" id="micBtn" aria-label="Dictar"><svg data-i="mic" width="20"></svg></button>
   <button class="send" aria-label="Enviar"><svg data-i="send" width="20"></svg></button>
 </form>
@@ -401,6 +468,7 @@
     <button data-go="ideas"><svg data-i="bulb"></svg>Ideas</button>
     <button data-go="salud"><svg data-i="heart"></svg>Salud</button>
     <button data-go="super"><svg data-i="cart"></svg>Súper</button>
+    <button data-go="ajustes"><svg data-i="gear"></svg>Ajustes</button>
     <button data-theme-toggle><svg data-i="moon"></svg>Tema</button>
     <button id="lockToggle" hidden><svg data-i="finger"></svg><span>Bloqueo con huella</span></button>
     <button id="healthBtn" hidden><svg data-i="heart"></svg>Permisos de salud</button>

@@ -21,7 +21,7 @@ function registrarSalud(p) {
   appendRow(TABS.SAL, { fecha: p.fecha ? new Date(p.fecha) : new Date(), tipo: tipo, v1: Number(p.v1), v2: p.v2 ? Number(p.v2) : '', nota: p.nota || '' });
   if (tipo === 2) {
     const e = estadoTA_(Number(p.v1), Number(p.v2));
-    if (e.nivel >= 2) agregarIdea({ tipo: 3, titulo: 'TA ' + p.v1 + '/' + p.v2 + ': ' + e.txt, detalle: 'Repite la toma en 5 min sentado. Si sigue ≥140/90 tres días, ajusta con tu médico. Revisa sal, sueño y si tomaste tus medicamentos (' + PASTILLAS.texto + ').' });
+    if (e.nivel >= 2) agregarIdea({ tipo: 3, titulo: 'TA ' + p.v1 + '/' + p.v2 + ': ' + e.txt, detalle: 'Repite la toma en 5 min sentado. Si sigue ≥140/90 tres días, ajusta con tu médico. Revisa sal, sueño y si tomaste tus medicamentos (' + pastillasCfg_().texto + ').' });
     return { ok: true, texto: 'TA ' + p.v1 + '/' + p.v2 + ' · ' + e.txt };
   }
   const nombre = { 1: 'Peso ' + p.v1 + ' kg', 3: 'Agua +' + p.v1 + ' ml', 4: 'Sueño ' + p.v1 + ' h' }[tipo] || 'Registro';

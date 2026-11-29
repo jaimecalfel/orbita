@@ -29,7 +29,7 @@ const TOOLS = [
   { name: 'listar_pagos_proximos', description: 'Pagos y fechas límite próximos.', input_schema: { type: 'object', properties: { dias: { type: 'integer' } } } },
   { name: 'actualizar_saldo_cuenta', description: 'Actualiza el saldo de una cuenta o deuda.', input_schema: { type: 'object', properties: { cta: { type: 'integer' }, saldo: { type: 'number' } }, required: ['cta', 'saldo'] } },
   { name: 'editar_meta', description: 'Crea o edita una meta (prioridad, descripción, cuenta, objetivo).', input_schema: { type: 'object', properties: { id: { type: 'integer' }, prio: { type: 'integer' }, desc: { type: 'string' }, cta: { type: 'integer' }, objetivo: { type: 'number' }, estado: { type: 'integer' } } } },
-  { name: 'agregar_evento', description: 'Agrega un evento a Google Calendar. Con "hora" crea cita con horario; sin hora, evento de todo el día con aviso en días.', input_schema: { type: 'object', properties: { fecha: { type: 'string', description: 'YYYY-MM-DD (resuelve "mañana", "el sábado", "el fin")' }, hora: { type: 'string', description: 'HH:mm 24h, opcional' }, duracion: { type: 'integer', description: 'minutos' }, lugar: { type: 'string' }, tipo: { type: 'integer' }, desc: { type: 'string' }, monto: { type: 'number' }, aviso: { type: 'integer', description: 'días de anticipación' } }, required: ['fecha', 'desc'] } },
+  { name: 'agregar_evento', description: 'Agrega un evento a Google Calendar. Con "hora" crea cita con horario; sin hora, evento de todo el día con aviso en días. Para pagos usa tipo 1: esos se quedan solo en la app (no en el calendario).', input_schema: { type: 'object', properties: { fecha: { type: 'string', description: 'YYYY-MM-DD (resuelve "mañana", "el sábado", "el fin")' }, hora: { type: 'string', description: 'HH:mm 24h, opcional' }, duracion: { type: 'integer', description: 'minutos' }, lugar: { type: 'string' }, tipo: { type: 'integer' }, desc: { type: 'string' }, monto: { type: 'number' }, aviso: { type: 'integer', description: 'días de anticipación' } }, required: ['fecha', 'desc'] } },
   { name: 'agregar_tarea', description: 'Crea una tarea/pendiente en Google Tasks, opcionalmente con fecha. Úsala para "mañana tengo que…", "recuérdame…", "pendiente:".', input_schema: { type: 'object', properties: { titulo: { type: 'string' }, fecha: { type: 'string', description: 'YYYY-MM-DD' }, notas: { type: 'string' } }, required: ['titulo'] } },
   { name: 'listar_tareas', description: 'Lista tareas abiertas de Google Tasks.', input_schema: { type: 'object', properties: {} } },
   { name: 'ver_agenda', description: 'Eventos de Google Calendar desde una fecha por N días, incluye guardias.', input_schema: { type: 'object', properties: { fecha: { type: 'string' }, dias: { type: 'integer' } } } },
@@ -82,7 +82,7 @@ function contextoBreve_() {
     'Reglas de captura: "hoy gasté X en Y" → registrar_movimiento; "mañana tengo…/el fin haré…" con hora → agregar_evento, sin hora → agregar_tarea con fecha. Confirma en una línea qué registraste.\n' +
     'Categorías: ' + cats + '\nCuentas: ' + ctas + '\n' +
     'Tiendas:' + Object.keys(TIENDAS).map(function (k) { return k + '=' + TIENDAS[k]; }).join(', ') + '\n' +
-    'Rutinas: ' + RUTINAS.map(function (x) { return x.id + '=' + x.nombre; }).join(', ') + '\n' +
+    'Rutinas: ' + rutinasCfg_().map(function (x) { return x.id + '=' + x.nombre; }).join(', ') + '\n' +
     'Estado: efectivo $' + Math.round(r.efectivo) + ', deuda $' + Math.round(r.deuda) + ', crédito disponible $' + Math.round(r.disponible) +
     ', gastado mes $' + Math.round(r.gastoMes) + ' de $' + Math.round(r.presTotal) + ' presupuestado.\n' +
     'Metas: ' + r.metas.map(function (m) { return m.prio + '. ' + m.desc; }).join(' | ') + '\n' +
@@ -91,13 +91,29 @@ function contextoBreve_() {
 }
 
 /** Punto de entrada del chat. history = [{role, content}] (solo texto). */
-function chat(message, history, deep) {
+/** Búsqueda en internet (herramienta del servidor de Anthropic). Se puede apagar con WEB_SEARCH=off. */
+function webSearchTool_() {
+  if (props_().getProperty('WEB_SEARCH') === 'off') return [];
+  return [{ type: props_().getProperty('WEB_SEARCH_TOOL') || 'web_search_20250305', name: 'web_search', max_uses: 3, user_location: { type: 'approximate', country: 'MX', timezone: 'America/Mexico_City' } }];
+}
+
+/** adjunto: { b64, mime, nombre } — foto de ticket, receta médica, cita, PDF de estado de cuenta, etc. */
+function chat(message, history, deep, adjunto) {
   const P = props_();
   const provider = P.getProperty('AI_PROVIDER') || 'anthropic';
   const model = deep ? (P.getProperty('AI_MODEL_DEEP') || 'claude-sonnet-5-5') : (P.getProperty('AI_MODEL') || 'claude-haiku-5-5');
   const effort = P.getProperty('AI_EFFORT') || 'high';
   const msgs = (history || []).slice(-10).map(function (h) { return { role: h.role, content: String(h.content) }; });
-  msgs.push({ role: 'user', content: String(message) });
+  if (adjunto && adjunto.b64) {
+    const esPdf = /pdf/i.test(adjunto.mime || '');
+    const bloque = esPdf
+      ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: adjunto.b64 } }
+      : { type: 'image', source: { type: 'base64', media_type: adjunto.mime || 'image/jpeg', data: adjunto.b64 } };
+    msgs.push({ role: 'user', content: [bloque, { type: 'text', text: (String(message || '').trim() || 'Revisa este archivo.') +
+      ' (Archivo adjunto: ' + (adjunto.nombre || (esPdf ? 'PDF' : 'imagen')) + '. Si es un ticket o comprobante, registra el gasto; si es una cita, receta u oficio, crea el evento o la tarea; confirma en una línea qué registraste.)' }] });
+  } else {
+    msgs.push({ role: 'user', content: String(message) });
+  }
   const system = [
     { type: 'text', text: systemBase_(), cache_control: { type: 'ephemeral' } },
     { type: 'text', text: contextoBreve_() }
@@ -107,6 +123,7 @@ function chat(message, history, deep) {
   for (let i = 0; i < 5; i++) {
     const res = adapter({ model: model, effort: effort, system: system, messages: msgs });
     logAgent('chat:' + model, res.usage.in, res.usage.out, res.stop);
+    if (res.stop === 'pause_turn') { msgs.push({ role: 'assistant', content: res.raw }); continue; }  // búsqueda web larga
     if (res.stop !== 'tool_use') {
       return { texto: res.text || '(sin respuesta)', acciones: acciones };
     }
@@ -127,7 +144,7 @@ function anthropicAdapter_(o) {
   const key = props_().getProperty('ANTHROPIC_API_KEY');
   if (!key) throw new Error('Falta ANTHROPIC_API_KEY en Script Properties.');
   const body = { model: o.model, max_tokens: 4096, system: o.system, messages: o.messages };
-  const tools = o.tools === undefined ? TOOLS : o.tools;
+  const tools = o.tools === undefined ? TOOLS.concat(webSearchTool_()) : o.tools;
   if (tools.length) body.tools = tools;
   // Esfuerzo: parámetro configurable. Verificado contra docs vigentes antes de desplegar.
   if (o.effort && o.effort !== 'none') body.output_config = { effort: o.effort };
@@ -139,6 +156,8 @@ function anthropicAdapter_(o) {
   const code = resp.getResponseCode();
   const j = JSON.parse(resp.getContentText() || '{}');
   if (code >= 300) throw new Error('IA ' + code + ': ' + ((j.error && j.error.message) || 'error'));
+  const busquedas = j.usage && j.usage.server_tool_use ? Number(j.usage.server_tool_use.web_search_requests) || 0 : 0;
+  if (busquedas) logAgent('web_search', 0, 0, String(busquedas));
   const text = (j.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('\n');
   const toolCalls = (j.content || []).filter(function (b) { return b.type === 'tool_use'; });
   return { text: text, toolCalls: toolCalls, stop: j.stop_reason, raw: j.content, usage: { in: (j.usage || {}).input_tokens, out: (j.usage || {}).output_tokens } };

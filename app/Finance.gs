@@ -115,6 +115,7 @@ function resumen() {
 
 /** Pantalla de Inicio: agenda del día, guardia, tareas, pagos, próximos y presupuesto resumido. */
 function inicio() {
+  try { limpiarCalendario_(); } catch (e) {}
   const r = resumen();
   const hoy = new Date(); const man = new Date(hoy); man.setDate(man.getDate() + 1);
   let agendaHoy = [], agendaMan = [], tareas = [], err = [];

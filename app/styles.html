@@ -410,6 +410,37 @@ button{cursor:pointer}
 .hc-badge.off{background:var(--glass-strong);color:var(--ink-2);border:1px solid var(--line)}
 @media (max-width:420px){.act{grid-template-columns:1fr;justify-items:center}.act-side{width:100%}}
 
+/* Campos que no se desbordan */
+.row2>*{min-width:0}
+.field input:not(.tog),.field select{width:100%;min-width:0}
+.field .tog{width:46px;flex:none}
+@media (max-width:480px){.row2{grid-template-columns:1fr}}
+/* Saldo de IA */
+.ia-saldo{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 16px;margin-bottom:10px}
+.ia-saldo b{display:block;font-size:22px;font-weight:600}
+@media (min-width:600px){.ia-saldo{grid-template-columns:repeat(4,1fr)}}
+/* Ajustes, adjuntos y recetas */
+.save-bar{position:sticky;bottom:calc(var(--nav-h) + var(--chat-h) + 30px + var(--safe-b));margin-top:14px;display:flex;justify-content:flex-end;z-index:5}
+.save-bar .btn{width:auto;padding:0 28px}
+@media (min-width:1100px){.save-bar{bottom:96px}}
+.aj-cal{display:grid;grid-template-columns:1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.aj-cal:last-child{border-bottom:0}
+@media (min-width:600px){.aj-cal{grid-template-columns:1fr 1.2fr;align-items:center}}
+.aj-cal select,.aj-rut input{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--glass-strong);padding:0 12px;min-width:0;width:100%}
+.aj-rut{display:grid;grid-template-columns:1fr 84px 44px;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.aj-rut .kw{grid-column:1/3}
+.aj-rut:last-child{border-bottom:0}
+.adjunto{position:fixed;left:16px;right:16px;bottom:calc(var(--nav-h) + var(--chat-h) + 26px + var(--safe-b));z-index:19;max-width:720px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-radius:999px;font-size:14px}
+.adjunto span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adjunto button{border:0;background:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.adjunto[hidden]{display:none}
+@media (min-width:1100px){.adjunto{left:calc(80px + 32px);right:32px;bottom:84px;max-width:none}}
+.mic.clip{cursor:pointer}
+.receta{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.receta:last-child{border-bottom:0}
+.receta b{display:block;font-weight:600}
+.msg img.adj{display:block;max-width:220px;border-radius:12px;margin-bottom:6px}
+
 /* ============ Inicio dinámico ============ */
 .card{transition:transform .2s ease,box-shadow .2s ease}
 @media (hover:hover){.card:hover{transform:translateY(-2px);box-shadow:0 16px 36px -14px rgba(0,0,0,.22)}}

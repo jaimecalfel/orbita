@@ -6,16 +6,8 @@
 
 
 // ================= Pastillas =================
-/** Crea (una vez) el recordatorio diario 22:00 en Google Calendar. */
-function syncPastillas() {
-  if (getState('pastillas_cal')) return { ok: true, texto: 'Recordatorio de pastillas ya existe' };
-  const hoy = new Date(); const ini = new Date(fmtDate_(hoy) + 'T' + PASTILLAS.hora + ':00');
-  const fin = new Date(ini.getTime() + 10 * 60000);
-  const serie = cal_().createEventSeries('💊 ' + PASTILLAS.texto, ini, fin, CalendarApp.newRecurrence().addDailyRule());
-  serie.removeAllReminders(); serie.addPopupReminder(0);
-  setState('pastillas_cal', serie.getId());
-  return { ok: true, texto: 'Recordatorio diario de pastillas a las 22:00' };
-}
+/** Los medicamentos son solo un recordatorio de la app (no van a Google Calendar). */
+function syncPastillas() { quitarPastillasDeCalendario_(); return { ok: true, texto: 'Medicamentos: recordatorio en la app' }; }
 
 function tomarPastillas() {
   appendRow(TABS.SAL, { fecha: new Date(), tipo: 5, v1: 1, v2: '', nota: '' });
@@ -27,18 +19,19 @@ function estadoPastillas() {
   let racha = 0; const d = new Date();
   if (!tomas[fmtDate_(d)]) d.setDate(d.getDate() - 1);
   while (tomas[fmtDate_(d)]) { racha++; d.setDate(d.getDate() - 1); }
-  return { hora: PASTILLAS.hora, texto: PASTILLAS.texto, tomadaHoy: !!tomas[fmtDate_(new Date())], racha: racha };
+  const P = pastillasCfg_();
+  return { hora: P.hora, texto: P.texto, activo: P.activo !== false, tomadaHoy: !!tomas[fmtDate_(new Date())], racha: racha };
 }
 
 // ================= Rutinas =================
 function rutinas() {
   const movs = readTab(TABS.MOV);
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-  return RUTINAS.map(function (r) {
+  return rutinasCfg_().map(function (r) {
     let ultima = getState('rut_' + r.id) ? new Date(String(getState('rut_' + r.id)) + 'T12:00:00') : null;
     movs.forEach(function (m) {
       const nota = String(m.nota || '').toLowerCase();
-      const match = r.k.length ? r.k.some(function (k) { return nota.indexOf(k) >= 0; }) : Number(m.cat) === r.cat;
+      const match = (r.k || []).length ? r.k.some(function (k) { return nota.indexOf(k) >= 0; }) : Number(m.cat) === r.cat;
       if (match && Number(m.estado) === 1) { const f = new Date(m.fecha); if (!ultima || f > ultima) ultima = f; }
     });
     const desde = ultima ? Math.floor((hoy - new Date(fmtDate_(ultima) + 'T00:00:00')) / 864e5) : null;
@@ -49,7 +42,7 @@ function rutinas() {
 
 function hacerRutina(id) {
   setState('rut_' + id, fmtDate_(new Date()));
-  const r = RUTINAS.find(function (x) { return x.id === id; });
+  const r = rutinasCfg_().find(function (x) { return x.id === id; });
   return { ok: true, texto: (r ? r.nombre : 'Rutina') + ' hecha ✓' };
 }
 
@@ -64,4 +57,30 @@ function ideasComida() {
     tiempo: tiempo, nota: g === 'guardia' ? 'Estás de guardia: prioriza opciones para llevar.' : g === 'posguardia' ? 'Posguardia: algo rápido y ligero para descansar.' : 'Meta: proteína alta, porciones sostenibles.',
     opciones: lista
   };
+}
+
+/**
+ * Recetas buscadas en internet según tus gustos (PERFIL_COMIDA en Privado.gs):
+ * Claude usa su búsqueda web y devuelve 3 recetas con enlace. Se guardan 12 h para no gastar de más.
+ */
+function buscarRecetas(tiempo, forzar) {
+  tiempo = tiempo || ideasComida().tiempo;
+  const clave = 'recetas_' + tiempo + '_' + fmtDate_(new Date());
+  if (!forzar) { const c = getState(clave); if (c) try { return JSON.parse(c); } catch (e) {} }
+  const g = estadoGuardia(new Date());
+  const r = anthropicAdapter_({
+    model: props_().getProperty('AI_MODEL') || 'claude-haiku-5-5', effort: 'medium', tools: webSearchTool_(),
+    system: [{ type: 'text', text: PERFIL_COMIDA }],
+    messages: [{ role: 'user', content: 'Busca en internet 3 recetas mexicanas sencillas para ' + tiempo +
+      (g === 'guardia' ? ' (hoy estoy de guardia: que se puedan llevar)' : '') +
+      ' que usen lo que me gusta, que NO lleven nada de lo que no como, altas en proteína y bajas en sodio. ' +
+      'Responde SOLO un JSON array: [{"titulo":"","url":"https://...","porque":"≤90 caracteres","kcal":n,"minutos":n}] con enlaces reales de las páginas que encontraste.' }]
+  });
+  logAgent('recetas', r.usage.in, r.usage.out, tiempo);
+  let arr = [];
+  try { arr = JSON.parse((r.text.match(/\[[\s\S]*\]/) || ['[]'])[0]); } catch (e) {}
+  arr = arr.filter(function (x) { return x.titulo && /^https?:\/\//.test(x.url || ''); }).slice(0, 3);
+  const out = { tiempo: tiempo, recetas: arr };
+  if (arr.length) setState(clave, JSON.stringify(out));
+  return out;
 }

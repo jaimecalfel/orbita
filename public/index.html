@@ -428,6 +428,37 @@ button{cursor:pointer}
 .hc-badge.off{background:var(--glass-strong);color:var(--ink-2);border:1px solid var(--line)}
 @media (max-width:420px){.act{grid-template-columns:1fr;justify-items:center}.act-side{width:100%}}
 
+/* Campos que no se desbordan */
+.row2>*{min-width:0}
+.field input:not(.tog),.field select{width:100%;min-width:0}
+.field .tog{width:46px;flex:none}
+@media (max-width:480px){.row2{grid-template-columns:1fr}}
+/* Saldo de IA */
+.ia-saldo{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 16px;margin-bottom:10px}
+.ia-saldo b{display:block;font-size:22px;font-weight:600}
+@media (min-width:600px){.ia-saldo{grid-template-columns:repeat(4,1fr)}}
+/* Ajustes, adjuntos y recetas */
+.save-bar{position:sticky;bottom:calc(var(--nav-h) + var(--chat-h) + 30px + var(--safe-b));margin-top:14px;display:flex;justify-content:flex-end;z-index:5}
+.save-bar .btn{width:auto;padding:0 28px}
+@media (min-width:1100px){.save-bar{bottom:96px}}
+.aj-cal{display:grid;grid-template-columns:1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.aj-cal:last-child{border-bottom:0}
+@media (min-width:600px){.aj-cal{grid-template-columns:1fr 1.2fr;align-items:center}}
+.aj-cal select,.aj-rut input{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--glass-strong);padding:0 12px;min-width:0;width:100%}
+.aj-rut{display:grid;grid-template-columns:1fr 84px 44px;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.aj-rut .kw{grid-column:1/3}
+.aj-rut:last-child{border-bottom:0}
+.adjunto{position:fixed;left:16px;right:16px;bottom:calc(var(--nav-h) + var(--chat-h) + 26px + var(--safe-b));z-index:19;max-width:720px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-radius:999px;font-size:14px}
+.adjunto span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adjunto button{border:0;background:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.adjunto[hidden]{display:none}
+@media (min-width:1100px){.adjunto{left:calc(80px + 32px);right:32px;bottom:84px;max-width:none}}
+.mic.clip{cursor:pointer}
+.receta{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.receta:last-child{border-bottom:0}
+.receta b{display:block;font-weight:600}
+.msg img.adj{display:block;max-width:220px;border-radius:12px;margin-bottom:6px}
+
 /* ============ Inicio dinámico ============ */
 .card{transition:transform .2s ease,box-shadow .2s ease}
 @media (hover:hover){.card:hover{transform:translateY(-2px);box-shadow:0 16px 36px -14px rgba(0,0,0,.22)}}
@@ -495,6 +526,7 @@ button{cursor:pointer}
     <button data-go="ideas" aria-label="Ideas"><svg data-i="bulb"></svg></button>
     <button data-go="salud" aria-label="Salud"><svg data-i="heart"></svg></button>
     <button data-go="super" aria-label="Súper"><svg data-i="cart"></svg></button>
+    <button data-go="ajustes" aria-label="Ajustes"><svg data-i="gear"></svg></button>
     <div class="sp"></div>
     <button data-theme-toggle aria-label="Cambiar tema"><svg data-i="moon"></svg></button>
   </nav>
@@ -545,6 +577,8 @@ button{cursor:pointer}
           <div class="food" id="foodBox"></div>
           <div class="muted small" id="foodNote"></div>
           <div class="food-dots" id="foodDots"></div>
+          <button class="btn ghost full" id="recetasBtn"><svg data-i="search" width="18"></svg> Buscar recetas en internet</button>
+          <div class="list compact" id="recetasList"></div>
         </article>
 
         <article class="card glass">
@@ -827,14 +861,78 @@ button{cursor:pointer}
       </div>
     </section>
 
+    <!-- ===== AJUSTES ===== -->
+    <section class="screen" id="s-ajustes" aria-labelledby="h-ajustes">
+      <div class="hello"><h1 id="h-ajustes">Ajustes</h1><p>Personaliza dónde se guarda cada cosa, tus rutinas y tus recordatorios.</p></div>
+      <div class="grid">
+        <article class="card glass">
+          <h2><span class="ttl"><svg data-i="bell" width="18"></svg> Notificaciones</span></h2>
+          <div class="kv"><span>Avisos en este dispositivo<br><span class="muted small" id="notifEstado">–</span></span><button class="btn pri sm" id="notifBtn" style="width:auto">Activar</button></div>
+          <p class="muted small">En el Fold los avisos los da la app Android aunque esté cerrada. En la PC aparecen mientras la página o la app instalada estén abiertas.</p>
+        </article>
+
+        <article class="card glass">
+          <h2><span class="ttl"><svg data-i="pill" width="18"></svg> Medicamentos</span></h2>
+          <div class="field"><label for="ajMedTxt">Qué tomas</label><input id="ajMedTxt" placeholder="Ej. Medicamento 1 + Medicamento 2"></div>
+          <div class="row2">
+            <div class="field"><label for="ajMedHora">Hora del recordatorio</label><input id="ajMedHora" type="time"></div>
+            <div class="field"><label for="ajMedOn">Recordatorio</label><label class="kv" style="border:0;padding:0;min-height:48px"><span>Activo</span><input type="checkbox" class="tog" id="ajMedOn"></label></div>
+          </div>
+          <p class="muted small">Solo es un recordatorio de la app: no se agrega a tu Google Calendar ni a Tasks.</p>
+        </article>
+
+        <article class="card glass span2-md">
+          <h2><span class="ttl"><svg data-i="calendar" width="18"></svg> Calendario por apartado</span></h2>
+          <div id="ajCals"></div>
+        </article>
+
+        <article class="card glass span2-md">
+          <h2><span class="ttl"><svg data-i="repeat" width="18"></svg> Rutinas</span><button class="btn ghost sm" id="ajRutAdd">+ Agregar</button></h2>
+          <div id="ajRutinas"></div>
+          <p class="muted small">“Palabras” sirve para detectar la rutina sola en tus gastos (ej. lavandería, barber).</p>
+        </article>
+
+        <article class="card glass span2-md">
+          <h2><span class="ttl"><svg data-i="spark" width="18"></svg> Saldo de IA (Anthropic)</span><span class="muted small">estimado</span></h2>
+          <div class="ia-saldo">
+            <div><span class="muted small">Te queda</span><b class="num" id="iaRest">–</b><span class="muted small" id="iaDe"></span></div>
+            <div><span class="muted small">Gastado</span><b class="num" id="iaGast">–</b></div>
+            <div><span class="muted small">Este mes</span><b class="num" id="iaMes">–</b></div>
+            <div><span class="muted small">Llamadas</span><b class="num" id="iaLlam">–</b></div>
+          </div>
+          <div class="meter thick"><i id="iaBar"></i></div>
+          <div class="row2" style="margin-top:12px">
+            <div class="field"><label for="ajCred">Crédito cargado (USD)</label><input id="ajCred" inputmode="decimal" placeholder="10"></div>
+            <div class="field"><label for="ajCredDesde">Fecha de la carga</label><input id="ajCredDesde" type="date"></div>
+            <div class="field"><label for="ajPIn">USD por millón de tokens de entrada</label><input id="ajPIn" inputmode="decimal"></div>
+            <div class="field"><label for="ajPOut">USD por millón de tokens de salida</label><input id="ajPOut" inputmode="decimal"></div>
+          </div>
+          <p class="muted small">Anthropic no deja leer tu saldo con la clave de la app, así que se calcula con los tokens que la app registra. Revisa los precios vigentes de tu modelo en console.anthropic.com y ajústalos aquí. Cada búsqueda web suma $0.01.</p>
+        </article>
+
+        <article class="card glass">
+          <h2><span class="ttl"><svg data-i="heart" width="18"></svg> Metas de salud</span></h2>
+          <div class="row2">
+            <div class="field"><label for="ajKcal">Kcal por día</label><input id="ajKcal" inputmode="numeric"></div>
+            <div class="field"><label for="ajProt">Proteína (g)</label><input id="ajProt" inputmode="numeric"></div>
+            <div class="field"><label for="ajPeso">Peso meta (kg)</label><input id="ajPeso" inputmode="decimal"></div>
+            <div class="field"><label for="ajAgua">Agua (ml)</label><input id="ajAgua" inputmode="numeric"></div>
+            <div class="field"><label for="ajPasos">Pasos por día</label><input id="ajPasos" inputmode="numeric"></div>
+          </div>
+        </article>
+      </div>
+      <div class="save-bar"><button class="btn pri" id="ajGuardar">Guardar ajustes</button></div>
+    </section>
   </main>
 </div>
 
 <!-- Barra del asistente (siempre visible) -->
+<div class="adjunto glass" id="adjChip" hidden><svg data-i="clip" width="16"></svg><span id="adjNombre"></span><button type="button" id="adjQuitar" aria-label="Quitar adjunto"><svg data-i="x" width="16"></svg></button></div>
 <form class="chatbar glass" id="chatForm" autocomplete="off">
   <span class="cb-ic" aria-hidden="true"><svg data-i="spark" width="20"></svg></span>
   <label for="chatIn" class="sr">Mensaje al asistente</label>
-  <input id="chatIn" placeholder="Escribe o dicta: “hoy gasté 120 en Uber”" enterkeyhint="send">
+  <input id="chatIn" placeholder="Escribe, dicta o adjunta un ticket" enterkeyhint="send">
+  <label class="mic clip" aria-label="Adjuntar foto o PDF"><svg data-i="clip" width="20"></svg><input type="file" id="chatFile" accept="image/*,application/pdf" hidden></label>
   <button type="button" class="mic" id="micBtn" aria-label="Dictar"><svg data-i="mic" width="20"></svg></button>
   <button class="send" aria-label="Enviar"><svg data-i="send" width="20"></svg></button>
 </form>
@@ -875,6 +973,7 @@ button{cursor:pointer}
     <button data-go="ideas"><svg data-i="bulb"></svg>Ideas</button>
     <button data-go="salud"><svg data-i="heart"></svg>Salud</button>
     <button data-go="super"><svg data-i="cart"></svg>Súper</button>
+    <button data-go="ajustes"><svg data-i="gear"></svg>Ajustes</button>
     <button data-theme-toggle><svg data-i="moon"></svg>Tema</button>
     <button id="lockToggle" hidden><svg data-i="finger"></svg><span>Bloqueo con huella</span></button>
     <button id="healthBtn" hidden><svg data-i="heart"></svg>Permisos de salud</button>
@@ -910,6 +1009,9 @@ const I = {
   camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   drop:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
   scale:'<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9a5 5 0 0 1 8 0l-3 3"/>',
+  clip:'<path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.6 8.6a2 2 0 0 1-2.8-2.8L15 7.4"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   pill:'<rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12.5)"/><path d="m9.5 8.5 5 7"/>',
   utensils:'<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1-3 3-3 6v3h3v9"/>',
   shuffle:'<path d="M3 6h4l10 12h4M3 18h4l3-3.6M14 9.6 17 6h4M18 3l3 3-3 3M18 15l3 3-3 3"/>',
@@ -963,6 +1065,7 @@ function go(name){
   if (name==='asistente') loadBitacora();
   if (name==='salud') loadSalud();
   if (name==='super') loadSuper();
+  if (name==='ajustes') loadAjustes();
 }
 
 // ---------- Guardias ----------
@@ -1209,6 +1312,66 @@ function renderSuper(){
 // ---------- Fotos (se reducen a 1024 px antes de enviarlas) ----------
 function fotoB64(file){ return new Promise((res,rej)=>{ const img=new Image(); const u=URL.createObjectURL(file); img.onload=()=>{ const k=Math.min(1,1024/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=img.width*k; c.height=img.height*k; c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg',.8).split(',')[1]); }; img.onerror=rej; img.src=u; }); }
 
+// ---------- Adjuntos del chat ----------
+function archivoB64(file){ return new Promise((res,rej)=>{ const fr = new FileReader(); fr.onload = ()=>res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(file); }); }
+$('#chatFile').addEventListener('change', e=>{
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const esPdf = f.type === 'application/pdf';
+  if (esPdf && f.size > 8*1024*1024){ toast('El PDF pesa más de 8 MB', true); return; }
+  (esPdf ? archivoB64(f) : fotoB64(f)).then(b=>{ ADJ = { b64:b, mime: esPdf ? 'application/pdf' : 'image/jpeg', nombre: f.name }; $('#adjNombre').textContent = (esPdf?'📄 ':'🖼️ ') + f.name; $('#adjChip').hidden = false; $('#chatIn').focus(); }).catch(()=>toast('No pude leer el archivo', true));
+});
+$('#adjQuitar').addEventListener('click', ()=>{ ADJ = null; $('#adjChip').hidden = true; });
+
+// ---------- Recetas ----------
+function mostrarRecetas(r){
+  $('#recetasList').innerHTML = (r.recetas||[]).map(x=>`<a class="receta" href="${esc(x.url)}" target="_blank" rel="noopener"><svg data-i="utensils" width="18"></svg><span><b>${esc(x.titulo)}</b><span class="muted small">${esc(x.porque||'')}${x.minutos?' · '+x.minutos+' min':''}${x.kcal?' · ~'+x.kcal+' kcal':''}</span></span></a>`).join('') || '<div class="muted small">No encontré recetas ahora; intenta de nuevo.</div>';
+  paintIcons();
+}
+
+// ---------- Ajustes ----------
+let AJ = null;
+function loadAjustes(){
+  call('ajustes').then(a=>{ AJ = a; renderAjustes(); notifEstado(); }).catch(err=>toast('Error: '+(err.message||err), true));
+}
+function renderAjustes(){
+  const a = AJ;
+  $('#ajMedTxt').value = a.pastillas.texto || ''; $('#ajMedHora').value = a.pastillas.hora || '22:00'; $('#ajMedOn').checked = a.pastillas.activo !== false;
+  $('#ajCals').innerHTML = Object.entries(a.secciones).map(([k,v])=>`<div class="aj-cal"><label for="cal-${k}">${esc(v)}</label><select id="cal-${k}" data-sec="${k}"><option value="">Calendario principal</option>${a.calendarios.map(c=>`<option value="${esc(c.id)}" ${a.calMap[k]===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></div>`).join('');
+  $('#ajRutinas').innerHTML = a.rutinas.map((r,i)=>`<div class="aj-rut" data-i="${i}" data-id="${esc(r.id)}"><input aria-label="Nombre de la rutina" class="rn" value="${esc(r.nombre)}"><input aria-label="Cada cuántos días" class="rc" inputmode="numeric" value="${r.cada}"><button class="icon-btn" aria-label="Quitar rutina" data-rut-del="${i}"><svg data-i="x" width="18"></svg></button><input aria-label="Palabras para detectarla" class="kw rk" placeholder="Palabras (separadas por coma)" value="${esc((r.k||[]).join(', '))}"></div>`).join('') || '<div class="muted small">Sin rutinas.</div>';
+  const c = a.consumo || {}; const usd = n => '$' + (Number(n)||0).toFixed(2) + ' USD';
+  $('#iaRest').textContent = c.restante == null ? 'Pon tu crédito' : usd(c.restante); $('#iaRest').style.color = c.restante != null && c.restante < 2 ? 'var(--bad-ink)' : '';
+  $('#iaDe').textContent = c.credito ? 'de ' + usd(c.credito) : ''; $('#iaGast').textContent = usd(c.gastado); $('#iaMes').textContent = usd(c.mes);
+  $('#iaLlam').textContent = (c.llamadas||0) + (c.busquedas ? ' · ' + c.busquedas + ' búsq.' : '');
+  const u = c.credito ? Math.min(1, c.gastado / c.credito) : 0; $('#iaBar').style.width = (u*100) + '%'; $('#iaBar').className = u > .85 ? 'b' : u > .6 ? 'w' : '';
+  $('#ajCred').value = c.credito || ''; $('#ajCredDesde').value = c.desde || ''; $('#ajPIn').value = c.precioIn; $('#ajPOut').value = c.precioOut;
+  $('#ajKcal').value = a.metas.kcal; $('#ajProt').value = a.metas.prot; $('#ajPeso').value = a.metas.peso; $('#ajAgua').value = a.metas.agua; $('#ajPasos').value = a.metaPasos;
+  paintIcons();
+}
+function leerRutinas(){ return [...document.querySelectorAll('.aj-rut')].map(el=>({ id: el.dataset.id, nombre: el.querySelector('.rn').value.trim(), cada: +el.querySelector('.rc').value, k: el.querySelector('.rk').value, cat: (AJ.rutinas[+el.dataset.i]||{}).cat||0 })); }
+
+// ---------- Notificaciones (navegador) ----------
+function notifEstado(){
+  const ok = 'Notification' in window; const p = ok ? Notification.permission : 'no';
+  if (window.AndroidApp){ $('#notifEstado').textContent = 'Las da la app Android (nativas).'; $('#notifBtn').hidden = true; return; }
+  $('#notifEstado').textContent = !ok ? 'Este navegador no las permite' : p==='granted' ? 'Activadas' : p==='denied' ? 'Bloqueadas en el navegador' : 'Desactivadas';
+  $('#notifBtn').hidden = !ok || p==='granted';
+}
+const avisados = new Set();
+function avisar(id, titulo, cuerpo){
+  if (avisados.has(id) || !('Notification' in window) || Notification.permission!=='granted') return;
+  avisados.add(id);
+  navigator.serviceWorker && navigator.serviceWorker.ready ? navigator.serviceWorker.ready.then(r=>r.showNotification(titulo,{body:cuerpo, icon:'icons/icon-192.png', tag:id})) : new Notification(titulo,{body:cuerpo});
+}
+function revisarAvisos(){
+  if (!H) return;
+  const ahora = new Date(); const hhmm = ahora.toTimeString().slice(0,5); const hoy = iso(ahora);
+  const p = H.pastillas||{};
+  if (p.activo !== false && !p.tomadaHoy && p.hora && hhmm >= p.hora) avisar('med-'+hoy, 'Medicamentos', p.texto||'Es hora de tus medicamentos');
+  (H.pagos||[]).filter(x=>x.dias===0).forEach(x=> hhmm>='09:00' && avisar('pago-'+x.desc+hoy, 'Pago hoy', x.desc+' · '+mx(x.monto)));
+  if (H.guardia && H.guardia.manana==='guardia' && hhmm>='20:00') avisar('guardia-'+hoy, 'Mañana tienes guardia', 'Prepara lunch y duerme temprano.');
+}
+setInterval(revisarAvisos, 60000);
+
 // ---------- Toast ----------
 let tt; function toast(t, bad){ $('#toastT').textContent=t; $('#toast svg').style.color = bad?'var(--bad)':'var(--ok)'; $('#toast').classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>$('#toast').classList.remove('on'),2800); }
 
@@ -1225,10 +1388,14 @@ function fillSelects(){
 
 // ---------- Asistente: chat + dictado ----------
 function addMsg(role, text, acts){ const d=document.createElement('div'); d.className='msg '+(role==='user'?'me':'ai'); d.textContent=text; if(acts&&acts.length){ const a=document.createElement('div'); a.className='acts'; a.textContent='✓ '+acts.join(' · '); d.appendChild(a);} $('#msgs').appendChild(d); d.scrollIntoView({behavior:'smooth',block:'end'}); return d; }
+let ADJ = null;
 function send(text){
-  if(!text.trim()) return; go('asistente'); addMsg('user', text);
+  if(!text.trim() && !ADJ) return;
+  if(!text.trim()) text = ADJ.mime.includes('pdf') ? 'Revisa este PDF' : 'Revisa esta imagen'; go('asistente'); addMsg('user', text);
   const w = addMsg('ai',''); w.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
-  call('chat', text, history.slice(-10), $('#deep').checked).then(r=>{
+  const adj = ADJ; ADJ = null; $('#adjChip').hidden = true;
+  if (adj && adj.mime.startsWith('image/')) { const last = $('#msgs').lastElementChild; const im = document.createElement('img'); im.className='adj'; im.alt='Imagen adjunta'; im.src='data:'+adj.mime+';base64,'+adj.b64; last.prepend(im); }
+  call('chat', text, history.slice(-10), $('#deep').checked, adj).then(r=>{
     w.remove(); addMsg('ai', r.texto, r.acciones);
     history.push({role:'user',content:text},{role:'assistant',content:r.texto});
     if (r.acciones && r.acciones.length){ toast(r.acciones[0]); reloadAll(); loadBitacora(); }
@@ -1266,6 +1433,18 @@ document.addEventListener('click', e=>{
   if (T.closest('#supClear')){ call('limpiarSuper').then(r=>{ toast(r.texto); loadSuper(); }); return; }
   if (T.closest('#menuGen')){ toast('Armando tu menú…'); call('generarMenuSemanal').then(r=>{ toast(r.texto, !r.ok); if (r.menu) renderMenu(r.menu); }).catch(err=>toast('Error: '+(err.message||err),true)); return; }
   if (T.closest('#menuSuper')){ call('menuASuper').then(r=>toast(r.texto, !r.ok)); return; }
+  if (T.closest('#recetasBtn')){ const b=T.closest('#recetasBtn'); b.disabled=true; toast('Buscando recetas…'); call('buscarRecetas', H && H.comida ? H.comida.tiempo : null).then(r=>{ b.disabled=false; mostrarRecetas(r); }).catch(err=>{ b.disabled=false; toast('Error: '+(err.message||err), true); }); return; }
+  if (T.closest('#notifBtn')){ Notification.requestPermission().then(()=>{ notifEstado(); revisarAvisos(); }); return; }
+  if (T.closest('#ajRutAdd')){ AJ.rutinas = leerRutinas(); AJ.rutinas.push({ id:'', nombre:'', cada:7, k:[] }); renderAjustes(); return; }
+  const rd = T.closest('[data-rut-del]'); if (rd){ AJ.rutinas = leerRutinas(); AJ.rutinas.splice(+rd.dataset.rutDel,1); renderAjustes(); return; }
+  if (T.closest('#ajGuardar')){
+    const calMap = {}; document.querySelectorAll('[data-sec]').forEach(s=>{ if (s.value) calMap[s.dataset.sec] = s.value; });
+    const datos = { calMap, rutinas: leerRutinas(), pastillas: { texto: $('#ajMedTxt').value, hora: $('#ajMedHora').value, activo: $('#ajMedOn').checked },
+      metas: { kcal:+$('#ajKcal').value, prot:+$('#ajProt').value, peso:+$('#ajPeso').value, agua:+$('#ajAgua').value }, metaPasos: +$('#ajPasos').value,
+      credito: { credito: +$('#ajCred').value, desde: $('#ajCredDesde').value, precioIn: +$('#ajPIn').value, precioOut: +$('#ajPOut').value } };
+    call('guardarAjustes', datos).then(r=>{ toast(r.texto); loadHome(); loadAjustes(); }).catch(err=>toast('Error: '+(err.message||err), true));
+    return;
+  }
   if (T.closest('#pillBtn')){ H.pastillas.tomadaHoy = true; H.pastillas.racha = (H.pastillas.racha||0)+1; renderPill(); call('tomarPastillas').then(r=>toast(r.texto)); return; }
   if (T.closest('#foodNext')){ foodIdx++; renderFood(true); return; }
   const rut = T.closest('[data-rut]'); if (rut){ rut.disabled = true; call('hacerRutina', rut.dataset.rut).then(r=>{ toast(r.texto); loadHome(); }); return; }

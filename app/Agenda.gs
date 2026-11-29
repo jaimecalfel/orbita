@@ -38,6 +38,8 @@ function proximasGuardias(dias) {
 
 /** Calendario dedicado de guardias (PERFIL.calGuardias) (se crea si no existe, color rojo). */
 function calGuardias_() {
+  const elegido = calMap_().guardias;
+  if (elegido) { const c = CalendarApp.getCalendarById(elegido); if (c) return c; }
   const name = PERFIL.calGuardias;
   const c = CalendarApp.getCalendarsByName(name)[0];
   if (c) return c;
@@ -99,7 +101,7 @@ function agregarEventoAgenda(p) {
   if (!p.hora) return agregarEvento(p);
   const ini = new Date(p.fecha + 'T' + p.hora + ':00');
   const fin = new Date(ini.getTime() + (Number(p.duracion) || 60) * 60000);
-  const ev = cal_().createEvent(p.desc, ini, fin, { location: p.lugar || '' });
+  const ev = cal_('citas').createEvent(p.desc, ini, fin, { location: p.lugar || '' });
   ev.removeAllReminders(); ev.addPopupReminder(Number(p.avisoMin) || 30);
   appendRow(TABS.EVE, { fecha: ini, tipo: Number(p.tipo) || 7, desc: p.desc, monto: p.monto || '', aviso: 0, calId: ev.getId() });
   return { ok: true, texto: 'Evento: ' + p.desc + ' · ' + p.fecha + ' ' + p.hora };

@@ -36,7 +36,7 @@ function revocarDispositivos() { props_().deleteProperty('DEVICE_TOKENS'); retur
 function notificaciones() {
   const out = [];
   const p = estadoPastillas();
-  out.push({ id: 'pastillas', tipo: 'diaria', hora: p.hora, titulo: 'Medicamentos', texto: p.texto });
+  if (p.activo) out.push({ id: 'pastillas', tipo: 'diaria', hora: p.hora, titulo: 'Medicamentos', texto: p.texto });
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   proximosPagos(7).forEach(function (x) {
     out.push({ id: 'pago-' + x.desc + x.fecha, tipo: 'fecha', fecha: x.fecha, hora: x.dias === 0 ? '09:00' : '20:00', titulo: x.dias <= 0 ? 'Pago hoy' : 'Pago en ' + x.dias + ' días', texto: x.desc + ' · $' + Math.round(x.monto).toLocaleString('es-MX') });

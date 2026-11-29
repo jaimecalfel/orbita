@@ -3,16 +3,17 @@
  * Pagos: 3 días antes + día límite. Cumpleaños: 14 días antes.
  */
 
-function cal_() {
-  const id = props_().getProperty('CALENDAR_ID');
-  return id ? CalendarApp.getCalendarById(id) : CalendarApp.getDefaultCalendar();
-}
+function cal_(seccion) { return calDe_(seccion || 'eventos'); }
 
 function agregarEvento(p) {
   const fecha = new Date(p.fecha + (String(p.fecha).length === 10 ? 'T09:00:00' : ''));
   const tipo = Number(p.tipo) || 7;
   const aviso = p.aviso !== undefined ? Number(p.aviso) : (tipo === 2 ? 14 : 3);
-  const ev = cal_().createAllDayEvent(PERFIL.prefijo + ' · ' + p.desc, fecha);
+  if (tipo === 1 || tipo === 8) {   // pagos y cortes: solo dentro de la app (notificación), no en Google Calendar
+    appendRow(TABS.EVE, { fecha: fecha, tipo: tipo, desc: p.desc, monto: p.monto || '', aviso: aviso, calId: 'app' });
+    return { ok: true, texto: 'Recordatorio de pago guardado en la app: ' + p.desc };
+  }
+  const ev = cal_('eventos').createAllDayEvent(PERFIL.prefijo + ' · ' + p.desc, fecha);
   ev.removeAllReminders();
   ev.addPopupReminder(Math.min(aviso * 1440 + 540, 40320)); // máx 4 semanas
   ev.addEmailReminder(Math.min(aviso * 1440 + 540, 40320));
@@ -20,30 +21,42 @@ function agregarEvento(p) {
   return { ok: true, texto: 'Recordatorio creado: ' + p.desc };
 }
 
-/** Crea (una vez) los recordatorios de pagos de los próximos 2 meses y de eventos sin calId. */
+/**
+ * Pasa a Google Calendar solo eventos de vida (cumpleaños, viajes, rotaciones, vacaciones).
+ * Los PAGOS y los MEDICAMENTOS no van al calendario: los recuerda la app (notificaciones nativas).
+ */
 function syncCalendar() {
-  const hecho = String(getState('cal_sync') || '');
+  limpiarCalendario_();
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-  const marcas = [];
-  readTab(TABS.CTA).forEach(function (c) {
-    if (!c.limite || Number(c.saldo) <= 0 || [2, 4].indexOf(Number(c.tipo)) < 0) return;
-    for (let k = 0; k < 2; k++) {
-      const d = new Date(hoy.getFullYear(), hoy.getMonth() + k, Number(c.limite));
-      if (d < hoy) continue;
-      const tag = c.id + '@' + fmtDate_(d);
-      if (hecho.indexOf(tag) >= 0) continue;
-      const ev = cal_().createAllDayEvent(PERFIL.prefijo + ' · Pago ' + ctaName(c.id) + ' (mín $' + Number(c.minimo).toLocaleString('es-MX') + ')', d);
-      ev.removeAllReminders(); ev.addPopupReminder(3 * 1440 - 540); ev.addPopupReminder(0);
-      marcas.push(tag);
-    }
-  });
+  let n = 0;
   readTab(TABS.EVE).forEach(function (e) {
-    if (e.calId || new Date(e.fecha) < hoy) return;
-    const ev = cal_().createAllDayEvent(PERFIL.prefijo + ' · ' + e.desc, new Date(e.fecha));
-    const av = Number(e.aviso) || (Number(e.tipo) === 2 ? 14 : 3);
+    const tipo = Number(e.tipo);
+    if (e.calId || new Date(e.fecha) < hoy || tipo === 1 || tipo === 8) return;   // 1 pago, 8 corte: solo en la app
+    const ev = cal_('eventos').createAllDayEvent(PERFIL.prefijo + ' · ' + e.desc, new Date(e.fecha));
+    const av = Number(e.aviso) || (tipo === 2 ? 14 : 3);
     ev.removeAllReminders(); ev.addPopupReminder(Math.min(av * 1440 - 540, 40320));
     updateRow(TABS.EVE, e.id, { calId: ev.getId() });
+    n++;
   });
-  if (marcas.length) setState('cal_sync', (hecho + ',' + marcas.join(',')).slice(-4000));
-  return { ok: true, texto: 'Calendario sincronizado (' + marcas.length + ' pagos nuevos)' };
+  return { ok: true, texto: 'Calendario al día (' + n + ' eventos nuevos; pagos y medicamentos solo en la app)' };
+}
+
+/** Una sola vez: borra de tus calendarios los pagos y medicamentos que la app había creado antes. */
+function limpiarCalendario_() {
+  if (getState('cal_limpio_v1')) return 0;
+  quitarPastillasDeCalendario_();
+  const ini = new Date(); ini.setMonth(ini.getMonth() - 1);
+  const fin = new Date(); fin.setMonth(fin.getMonth() + 14);
+  const pref = PERFIL.prefijo + ' · Pago ';
+  let borrados = 0;
+  CalendarApp.getAllOwnedCalendars().forEach(function (c) {
+    c.getEvents(ini, fin).forEach(function (ev) {
+      const t = ev.getTitle();
+      if (t.indexOf(pref) === 0 || t.indexOf('💊 ') === 0) { try { ev.deleteEvent(); borrados++; } catch (e) {} }
+    });
+  });
+  setState('cal_sync', '');
+  setState('cal_limpio_v1', new Date().toISOString());
+  logAgent('limpiar-calendario', 0, 0, borrados + ' eventos de pagos/medicamentos borrados');
+  return borrados;
 }
