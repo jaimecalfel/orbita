@@ -36,7 +36,7 @@ function doPost(e) {
 function verificarIdToken_(token) {
   if (!token) throw new Error('AUTH: inicia sesión con Google');
   const P = props_();
-  const clientId = P.getProperty('GOOGLE_CLIENT_ID');
+  const clientId = P.getProperty('GOOGLE_CLIENT_ID') || PERFIL.clientId;
   const owner = String(P.getProperty('OWNER_EMAIL') || '').toLowerCase();
   if (!clientId || !owner) throw new Error('AUTH: faltan GOOGLE_CLIENT_ID u OWNER_EMAIL en Script Properties');
 
