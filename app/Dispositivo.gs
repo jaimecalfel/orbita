@@ -26,6 +26,7 @@ function registrarDispositivo(nombre) {
 function verificarDispositivo_(token) {
   if (!token) return false;
   const h = sha256_(String(token));
+  if (typeof ADMIN_HASH_PC !== 'undefined' && h === ADMIN_HASH_PC) return { h: h, nombre: 'Claude Code (PC)', admin: true };
   return dispositivos_().find(function (d) { return d.h === h; }) || false;
 }
 
@@ -39,7 +40,7 @@ function crearLlaveAdmin() {
   const lista = dispositivos_().filter(function (d) { return !d.admin; });
   lista.push({ h: sha256_(token), nombre: 'Claude Code (PC)', admin: true, alta: new Date().toISOString() });
   props_().setProperty('DEVICE_TOKENS', JSON.stringify(lista));
-  Logger.log('LLAVE ADMIN (cópiala a llaves/admin.txt y no la compartas): ' + token);
+  console.log('LLAVE ADMIN (cópiala a llaves/admin.txt y no la compartas): ' + token);
   return 'Revisa el Registro de ejecución';
 }
 
