@@ -248,6 +248,7 @@ function loadSemana(){
 // ---------- Dinero (Mobills) ----------
 function loadDinero(){ return call('dinero', ym).then(d=>{ M=d; renderDinero(); }).catch(err=>toast('Error: '+(err.message||err), true)); }
 function renderDinero(){
+  const TU = (P && P.tarjetas) || {};
   const d = M; const [y,m] = d.ym.split('-').map(Number);
   $('#mLbl').textContent = MES[m-1] + ' ' + y;
   $('#mbSaldo').textContent = mx(d.saldoGeneral); if (d.sheetUrl) $('#sheetLink').href = d.sheetUrl;
@@ -270,7 +271,7 @@ function renderDinero(){
   // Tarjetas
   $('#mbDisp').textContent = 'Disponible ' + mx(d.disponible);
   const prio = d.metas.length ? d.metas[0].cta : null;
-  const TU = P.tarjetas || {}; const ccCol = {};
+  const ccCol = {};
   TARJ = agruparTarjetas(d.tarjetas);
   $('#mbTarjetas').innerHTML = TARJ.map((c,ix)=>{ const u = c.linea? c.saldo/c.linea:0; const st = TU[c.id]||{};
     return `<button class="cc ${c.ids.includes(+prio)?'prio':''} ${st.claro?'plat':''}" data-cc="${ix}" aria-label="Ver detalle de ${esc(c.nombre)}" style="background:${st.fondo||'linear-gradient(135deg,#3b3631,#6b625a)'}"><div class="top"><span>${esc(c.nombre)}${st.etiqueta?' · '+esc(st.etiqueta):''}</span><span>··${esc(c.u4||'')}</span></div><div><div class="small" style="opacity:.85">${c.ids.includes(+prio)?'Prioridad · ':''}Saldo${c.partes.length>1?' total':''}</div><div class="amt num">${mx(c.saldo)}</div>${c.linea?`<div class="meter"><i style="width:${Math.min(100,u*100)}%"></i></div>`:''}</div><div class="foot"><span>${c.linea?'Disp. '+mx(c.linea-c.saldo):esc(c.tipo)}</span><span>${c.partes.length>1?c.partes.length+' partes · ':''}${c.limite?'Vence día '+c.limite:''}</span></div></button>`; }).join('');
