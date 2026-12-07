@@ -553,6 +553,13 @@ button.cc:active{transform:scale(.98)}
 #gBtn{min-height:44px;margin:8px 0}
 .auth-msg{color:var(--bad);font-weight:500;min-height:1.2em}
 
+.screen.on .card{animation:cardIn .38s cubic-bezier(.2,.8,.2,1) both}
+.screen.on .card:nth-child(2){animation-delay:.04s}.screen.on .card:nth-child(3){animation-delay:.08s}.screen.on .card:nth-child(4){animation-delay:.12s}.screen.on .card:nth-child(n+5){animation-delay:.16s}
+@keyframes cardIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.skel{height:14px;border-radius:7px;margin:8px 0;background:linear-gradient(90deg,rgba(127,127,127,.12),rgba(127,127,127,.26),rgba(127,127,127,.12));background-size:200% 100%;animation:shim 1.2s linear infinite}
+@keyframes shim{to{background-position:-200% 0}}
+#ptr{position:fixed;top:0;left:50%;transform:translate(-50%,-48px);transition:transform .2s;z-index:50;padding:6px 14px;border-radius:16px;background:var(--accent,#2f80ed);color:#fff;font-size:13px}
+.btn,.chip,.icon-btn{transition:transform .12s ease}.btn:active,.chip:active,.icon-btn:active{transform:scale(.96)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .prop{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid rgba(127,127,127,.18)}
 .prop .x{flex:1 1 220px;display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -1870,7 +1877,7 @@ $('#fFecha').value = iso(new Date());
 
 // ---------- Cocina, productos y recomendaciones (Gemini) ----------
 const urlOk = u => /^https?:\/\//.test(u||'') ? u.replace(/"/g,'') : '';
-function cocinaCargando(t){ $('#cocinaOut').innerHTML = `<p class="muted small">${esc(t)}</p>`; }
+function cocinaCargando(t){ $('#cocinaOut').innerHTML = `<p class="muted small">${esc(t)}</p><div class="skel"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:60%"></div>`; }
 function cocinaError(err){ $('#cocinaOut').innerHTML = `<p class="small warn-t">${esc(err.message||err)}</p>`; }
 function pintarIdeasCocina(r){
   const a = r.ideas||[]; if (!a.length) return cocinaError('Gemini no devolvió ideas. Intenta con otros ingredientes.');
@@ -1905,6 +1912,17 @@ document.addEventListener('submit', e=>{ if (e.target.id==='cocinaForm'){ e.prev
 document.addEventListener('change', e=>{ if (e.target.id==='prodFoto' && e.target.files[0]){ cocinaCargando('Leyendo la etiqueta…'); fotoB64(e.target.files[0]).then(b=>call('analizarProducto', b, 'image/jpeg', v2())).then(pintarProducto).catch(cocinaError); e.target.value=''; } });
 function v2(){ const i=$('#cocinaIn'); return i ? i.value.trim() : ''; }
 
+
+// ---------- Dinámica: deslizar hacia abajo para actualizar y refresco automático ----------
+(function(){
+  let y0 = null; const ptr = document.createElement('div'); ptr.id='ptr'; ptr.textContent='Suelta para actualizar'; document.body.appendChild(ptr);
+  addEventListener('touchstart', e=>{ y0 = (scrollY<=0) ? e.touches[0].clientY : null; }, {passive:true});
+  addEventListener('touchmove', e=>{ if (y0==null) return; const d = e.touches[0].clientY - y0; ptr.style.transform = `translate(-50%,${Math.min(16, d/3-48)}px)`; }, {passive:true});
+  addEventListener('touchend', e=>{ if (y0==null) return; const d = (e.changedTouches[0].clientY - y0); y0=null; ptr.style.transform='translate(-50%,-48px)';
+    if (d > 150){ toast('Actualizando…'); reloadAll(); const on = document.querySelector('.screen.on'); if (on) go2(on.id.slice(2)); } });
+  setInterval(()=>{ if (!document.hidden && document.querySelector('#s-inicio.on')) loadHome(); }, 5*60000);
+  document.addEventListener('visibilitychange', ()=>{ if (!document.hidden && document.querySelector('#s-inicio.on')) loadHome(); });
+})();
 window.irRuta = function (r){
   r = String(r||''); if (r[0]==='#') r = r.slice(1);
   if (r==='gasto'){ setTipo(2); openSheet('sheet'); }

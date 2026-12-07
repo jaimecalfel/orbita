@@ -535,6 +535,13 @@ button.cc:active{transform:scale(.98)}
 #gBtn{min-height:44px;margin:8px 0}
 .auth-msg{color:var(--bad);font-weight:500;min-height:1.2em}
 
+.screen.on .card{animation:cardIn .38s cubic-bezier(.2,.8,.2,1) both}
+.screen.on .card:nth-child(2){animation-delay:.04s}.screen.on .card:nth-child(3){animation-delay:.08s}.screen.on .card:nth-child(4){animation-delay:.12s}.screen.on .card:nth-child(n+5){animation-delay:.16s}
+@keyframes cardIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.skel{height:14px;border-radius:7px;margin:8px 0;background:linear-gradient(90deg,rgba(127,127,127,.12),rgba(127,127,127,.26),rgba(127,127,127,.12));background-size:200% 100%;animation:shim 1.2s linear infinite}
+@keyframes shim{to{background-position:-200% 0}}
+#ptr{position:fixed;top:0;left:50%;transform:translate(-50%,-48px);transition:transform .2s;z-index:50;padding:6px 14px;border-radius:16px;background:var(--accent,#2f80ed);color:#fff;font-size:13px}
+.btn,.chip,.icon-btn{transition:transform .12s ease}.btn:active,.chip:active,.icon-btn:active{transform:scale(.96)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .prop{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid rgba(127,127,127,.18)}
 .prop .x{flex:1 1 220px;display:flex;flex-direction:column;gap:2px;min-width:0}
