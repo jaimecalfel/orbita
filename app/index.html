@@ -406,6 +406,20 @@
           <h2 style="margin-top:18px">Frecuentes <span class="muted">toca para agregar</span></h2>
           <div class="freq" id="supFreq"></div>
         </article>
+        <article class="card glass span-all" id="cocinaCard">
+          <h2>Cocina y productos con Gemini</h2>
+          <form class="inline-add" id="cocinaForm">
+            <label class="sr" for="cocinaIn">Ingredientes, producto o pregunta</label>
+            <input id="cocinaIn" placeholder="Ej. pollo, arroz, espinaca · o «yogur Oikos» · o «qué cenar ligero»">
+            <label class="icon-btn photo" aria-label="Foto de un producto para analizarlo"><svg data-i="camera" width="20"></svg><input type="file" accept="image/*" capture="environment" id="prodFoto" hidden></label>
+          </form>
+          <div class="chips" style="margin:8px 0">
+            <button class="chip" id="btnCocinar">¿Qué cocino?</button>
+            <button class="chip" id="btnProducto">Analizar producto</button>
+            <button class="chip" id="btnRecomendar">Recomiéndame</button>
+          </div>
+          <div id="cocinaOut" class="list"></div>
+        </article>
       </div>
     </section>
 

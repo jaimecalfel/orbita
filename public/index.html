@@ -976,6 +976,20 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
           <h2 style="margin-top:18px">Frecuentes <span class="muted">toca para agregar</span></h2>
           <div class="freq" id="supFreq"></div>
         </article>
+        <article class="card glass span-all" id="cocinaCard">
+          <h2>Cocina y productos con Gemini</h2>
+          <form class="inline-add" id="cocinaForm">
+            <label class="sr" for="cocinaIn">Ingredientes, producto o pregunta</label>
+            <input id="cocinaIn" placeholder="Ej. pollo, arroz, espinaca · o «yogur Oikos» · o «qué cenar ligero»">
+            <label class="icon-btn photo" aria-label="Foto de un producto para analizarlo"><svg data-i="camera" width="20"></svg><input type="file" accept="image/*" capture="environment" id="prodFoto" hidden></label>
+          </form>
+          <div class="chips" style="margin:8px 0">
+            <button class="chip" id="btnCocinar">¿Qué cocino?</button>
+            <button class="chip" id="btnProducto">Analizar producto</button>
+            <button class="chip" id="btnRecomendar">Recomiéndame</button>
+          </div>
+          <div id="cocinaOut" class="list"></div>
+        </article>
       </div>
     </section>
 
@@ -1229,27 +1243,31 @@ function toggleTheme(){ const cur = document.documentElement.dataset.theme || (m
 
 // ---------- Navegación ----------
 let dineroOkHasta = 0;
-/** Dinero pide huella / Windows Hello (válido 5 min). La primera vez ofrece activarlo. */
+const FIRMA = ()=> window.AndroidApp ? 'tu huella' : 'Windows Hello';
+/**
+ * Dinero SIEMPRE pide huella (APK) o Windows Hello (PC/web), válido 5 min. No hay forma de saltarlo:
+ * si el bloqueo no está configurado se obliga a configurarlo; si el equipo no lo soporta, Dinero no abre.
+ */
 function puertaDinero(){
-  if (!window.LOCK || (!REMOTE && !window.AndroidApp)) return Promise.resolve();
   if (Date.now() < dineroOkHasta) return Promise.resolve();
+  if (!window.LOCK) return Promise.reject(new Error('Bloqueo no disponible'));
+  if (window.AndroidApp) return LOCK.confirmar().then(()=>{ dineroOkHasta = Date.now() + 5*60000; });
   return LOCK.soportado().then(ok=>{
-    if (!ok) return;
-    if (!LOCK.activo()){
-      let pregunta = false; try { pregunta = !localStorage.getItem('dinero-lock-preguntado'); localStorage.setItem('dinero-lock-preguntado','1'); } catch(e){}
-      if (pregunta && confirm('¿Proteger tus finanzas con ' + (window.AndroidApp ? 'tu huella' : 'Windows Hello') + '? Se pedirá cada vez que entres a Dinero.')) return LOCK.activar().then(()=>{ toast('Dinero protegido'); dineroOkHasta = Date.now() + 5*60000; });
-      return;
-    }
+    if (!ok) throw new Error('Este equipo no tiene Windows Hello / huella: Dinero no se puede abrir aquí.');
+    if (!LOCK.activo()) { toast('Configura ' + FIRMA() + ' para proteger tus finanzas'); return LOCK.activar().then(()=>{ dineroOkHasta = Date.now() + 5*60000; }); }
     return LOCK.confirmar().then(()=>{ dineroOkHasta = Date.now() + 5*60000; });
   });
 }
+/** Al vencer la verificación se borran las cifras de memoria y de pantalla. */
+function cerrarDinero(){ M = null; const s = document.getElementById('s-dinero'); if (s) s.querySelectorAll('[data-cifra],.money,.kpi b').forEach(e=>{ e.textContent='••••'; }); }
+setInterval(()=>{ if (dineroOkHasta && Date.now() >= dineroOkHasta){ dineroOkHasta = 0; cerrarDinero(); const on = document.querySelector('#s-dinero.on'); if (on) go('inicio'); } }, 15000);
+document.addEventListener('visibilitychange', ()=>{ if (document.hidden) { dineroOkHasta = Math.min(dineroOkHasta, Date.now() + 60000); } });
 function go(name){
-  if (name==='dinero' && Date.now() >= dineroOkHasta && window.LOCK && (REMOTE || window.AndroidApp) && LOCK.activo()){
+  if (name==='dinero' && Date.now() >= dineroOkHasta){
     closeSheets();
-    puertaDinero().then(()=>go2(name)).catch(()=>toast('Verificación cancelada', true));
+    puertaDinero().then(()=>go2(name)).catch(e=>toast((e && e.message && !/abort|cancel|NotAllowed/i.test(e.message)) ? e.message : 'Verificación cancelada', true));
     return;
   }
-  if (name==='dinero') puertaDinero().catch(()=>{});
   go2(name);
 }
 function go2(name){
@@ -1266,6 +1284,7 @@ function go2(name){
   if (name==='super') loadSuper();
   if (name==='ajustes') loadAjustes();
   if (name==='dia') loadDia();
+  if (name==='agenda') loadSemana();
 }
 
 // ---------- Guardias ----------
@@ -1394,11 +1413,14 @@ function loadSemana(){
     for(let i=0;i<7;i++){ const d=new Date(t); d.setDate(d.getDate()+i); const k=iso(d);
       out.push(`<div class="daygrp"><b>${i===0?'Hoy':i===1?'Mañana':d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'short'})}</b><div class="day compact">${agendaItems(by[k]||[])||'<div class="muted small">Libre</div>'}</div></div>`); }
     $('#semana').innerHTML = out.join('');
-  });
+  }).catch(err=>falla('#semana', err, 'loadSemana'));
 }
+/** Si una sección no carga, muestra el error y un botón de reintento en vez de dejarla en blanco. */
+function falla(sel, err, fn){ const el = $(sel); if (el) el.innerHTML = `<div class="muted small">No se pudo cargar: ${esc((err&&err.message)||err||'error')} <button class="btn sm" data-recargar="${fn}">Reintentar</button></div>`; }
+document.addEventListener('click', e=>{ const b = e.target.closest('[data-recargar]'); if (b && typeof window[b.dataset.recargar]==='function') window[b.dataset.recargar](); });
 
 // ---------- Dinero (Mobills) ----------
-function loadDinero(){ return call('dinero', ym).then(d=>{ M=d; renderDinero(); }).catch(err=>toast('Error: '+(err.message||err), true)); }
+function loadDinero(){ if (Date.now() >= dineroOkHasta) return Promise.resolve(); return call('dinero', ym).then(d=>{ M=d; renderDinero(); }).catch(err=>toast('Error: '+(err.message||err), true)); }
 function renderDinero(){
   const TU = (P && P.tarjetas) || {};
   const d = M; const [y,m] = d.ym.split('-').map(Number);
@@ -1470,7 +1492,7 @@ function renderDiaCard(){
   $('#diaNext').textContent = sig ? 'Sigue ' + sig.inicio + ' · ' + sig.titulo : '';
   $('#diaBar').style.width = (p.bloques.length ? hechos/p.bloques.length*100 : 0) + '%';
 }
-function loadDia(){ call('planDia').then(p=>{ PLAN_DIA = p; renderDia(); }); }
+function loadDia(){ call('planDia').then(p=>{ PLAN_DIA = p; renderDia(); }).catch(err=>toast('Mi día: '+(err.message||err), true)); }
 function renderDia(){
   const p = PLAN_DIA;
   if (!p || p.fecha !== iso(new Date())){ $('#diaTl').innerHTML = '<div class="empty">Aún no hay plan para hoy. Escríbelo arriba o dímelo en el chat.</div>'; $('#diaAvance').textContent=''; return; }
@@ -1561,9 +1583,9 @@ function verTarjeta(ix){
 function loadIdeas(){
   call('listarIdeas').then(arr=>{
     $('#ideasAll').innerHTML = (arr||[]).map(i=>`<article class="card glass"><div class="idea" style="background:none;padding:0"><span class="tp t${i.tipoId}">${esc(i.tipo)}</span><div class="x"><b>${esc(sinMonto(i.titulo))}</b><p>${esc(sinMonto(i.detalle))}</p><span class="muted small">${dShort(i.fecha)}${i.fuente?' · '+esc(i.fuente):''}</span></div></div>${i.estado==='Nueva'?`<div class="idea-acts"><button class="btn pri sm" data-idea-ok="${i.id}">${i.accion==='tarea'?'Crear tarea':i.accion==='meta'?'Agregar meta':'Aceptar'}</button><button class="btn ghost sm" data-idea-no="${i.id}">Descartar</button></div>`:`<span class="soon">${esc(i.estado)}</span>`}</article>`).join('') || '<article class="card glass span-all"><div class="empty">Aún no hay ideas. Toca “Generar ideas ahora”.</div></article>';
-  });
+  }).catch(err=>falla('#ideasAll', err, 'loadIdeas'));
 }
-function loadBitacora(){ call('bitacora').then(arr=>{ $('#bitacora').innerHTML = (arr||[]).map(b=>`<div class="row"><div class="x"><b>${esc(b.accion)}</b><span class="muted small">${esc(b.fecha)}</span></div></div>`).join('') || '<div class="muted small">Sin actividad todavía.</div>'; }); }
+function loadBitacora(){ call('bitacora').then(arr=>{ $('#bitacora').innerHTML = (arr||[]).map(b=>`<div class="row"><div class="x"><b>${esc(b.accion)}</b><span class="muted small">${esc(b.fecha)}</span></div></div>`).join('') || '<div class="muted small">Sin actividad todavía.</div>'; }).catch(err=>falla('#bitacora', err, 'loadBitacora')); }
 
 function loadHome(forzar){
   if (!H){ try { const c = JSON.parse(localStorage.getItem('inicio:ultimo')||'null'); if (c){ H = c; renderHome(); $('#oneLiner').dataset.cache = '1'; } } catch(e){} }
@@ -1845,13 +1867,51 @@ $('#sheet').addEventListener('submit', e=>{
 paintIcons();
 $('#fFecha').value = iso(new Date());
 /** Rutas desde el widget o los atajos del ícono: gasto, pendiente, dia, asistente, inicio. */
+
+// ---------- Cocina, productos y recomendaciones (Gemini) ----------
+const urlOk = u => /^https?:\/\//.test(u||'') ? u.replace(/"/g,'') : '';
+function cocinaCargando(t){ $('#cocinaOut').innerHTML = `<p class="muted small">${esc(t)}</p>`; }
+function cocinaError(err){ $('#cocinaOut').innerHTML = `<p class="small warn-t">${esc(err.message||err)}</p>`; }
+function pintarIdeasCocina(r){
+  const a = r.ideas||[]; if (!a.length) return cocinaError('Gemini no devolvió ideas. Intenta con otros ingredientes.');
+  $('#cocinaOut').innerHTML = a.map(x=>`<details class="row"><summary><b>${esc(x.titulo)}</b> <span class="muted small">${x.minutos?x.minutos+' min · ':''}${x.kcal?x.kcal+' kcal · ':''}${x.prot?x.prot+' g prot':''}</span></summary>
+    ${x.ingredientes&&x.ingredientes.length?`<p class="small"><b>Ingredientes:</b> ${esc(x.ingredientes.join(', '))}</p>`:''}
+    ${x.faltan&&x.faltan.length?`<p class="small"><b>Te falta:</b> ${esc(x.faltan.join(', '))} <button class="link" data-faltan="${esc(JSON.stringify(x.faltan))}">Agregar al súper</button></p>`:''}
+    ${x.pasos&&x.pasos.length?`<ol class="small">${x.pasos.map(p=>`<li>${esc(p)}</li>`).join('')}</ol>`:''}
+    ${x.tip?`<p class="small muted">${esc(x.tip)}</p>`:''}${urlOk(x.url)?`<a class="small" href="${urlOk(x.url)}" target="_blank" rel="noopener">Ver receta</a>`:''}</details>`).join('');
+}
+function pintarProducto(r){
+  const a = r.analisis||{}; if (!a.producto && !a.veredicto) return cocinaError('No pude analizar el producto.');
+  const n = a.nutri||{};
+  $('#cocinaOut').innerHTML = `<div class="row"><div class="x"><b>${esc(a.producto||'Producto')}</b> <span class="pill">${a.calificacion!=null?esc(a.calificacion)+'/10':''}</span>
+    <p class="small">${esc(a.veredicto||'')}</p>
+    <p class="small muted">${[n.kcal!=null?n.kcal+' kcal':'', n.prot!=null?n.prot+' g prot':'', n.azucar!=null?n.azucar+' g azúcar':'', n.sodio_mg!=null?n.sodio_mg+' mg sodio':''].filter(Boolean).join(' · ')}${a.porcion?' (por '+esc(a.porcion)+')':''}</p>
+    ${(a.pros||[]).length?`<p class="small"><b>A favor:</b> ${esc(a.pros.join('; '))}</p>`:''}${(a.contras||[]).length?`<p class="small"><b>En contra:</b> ${esc(a.contras.join('; '))}</p>`:''}
+    ${(a.alternativas||[]).length?`<p class="small"><b>Mejores opciones:</b></p><ul class="small">${a.alternativas.map(x=>`<li>${esc(x.prod)} — ${esc(x.porque||'')}</li>`).join('')}</ul>`:''}
+    ${a.precio_aprox?`<p class="small muted">Precio aprox.: ${esc(a.precio_aprox)}</p>`:''}</div></div>`;
+}
+function pintarRecomendacion(r){
+  const a = r.respuesta||{};
+  $('#cocinaOut').innerHTML = `<p>${esc(a.resumen||'')}</p>` + (a.opciones||[]).map(x=>`<div class="row"><div class="x"><b>${esc(x.titulo)}</b><span class="small">${esc(x.detalle||'')}</span>${urlOk(x.url)?`<a class="small" href="${urlOk(x.url)}" target="_blank" rel="noopener">Abrir</a>`:''}</div></div>`).join('');
+}
+document.addEventListener('click', e=>{
+  const T = e.target; const v = ()=> ($('#cocinaIn')||{}).value ? $('#cocinaIn').value.trim() : '';
+  if (T.closest('#btnCocinar')){ e.preventDefault(); cocinaCargando('Pensando qué puedes cocinar…'); call('ideasCocina', v()||'', '').then(pintarIdeasCocina).catch(cocinaError); }
+  else if (T.closest('#btnProducto')){ e.preventDefault(); if (!v()) { $('#prodFoto').click(); return; } cocinaCargando('Analizando el producto…'); call('analizarProducto', '', '', v()).then(pintarProducto).catch(cocinaError); }
+  else if (T.closest('#btnRecomendar')){ e.preventDefault(); if (!v()) return toast('Escribe qué quieres que te recomiende', true); cocinaCargando('Buscando recomendaciones…'); call('recomendar', v()).then(pintarRecomendacion).catch(cocinaError); }
+  else if (T.closest('[data-faltan]')){ e.preventDefault(); let f=[]; try{ f=JSON.parse(T.closest('[data-faltan]').dataset.faltan); }catch(x){} Promise.all(f.map(p=>call('agregarSuper',{prod:p,cant:1,seccion:5}))).then(()=>{ toast('Agregado al súper'); loadSuper(); }); }
+});
+document.addEventListener('submit', e=>{ if (e.target.id==='cocinaForm'){ e.preventDefault(); $('#btnRecomendar').click(); } });
+document.addEventListener('change', e=>{ if (e.target.id==='prodFoto' && e.target.files[0]){ cocinaCargando('Leyendo la etiqueta…'); fotoB64(e.target.files[0]).then(b=>call('analizarProducto', b, 'image/jpeg', v2())).then(pintarProducto).catch(cocinaError); e.target.value=''; } });
+function v2(){ const i=$('#cocinaIn'); return i ? i.value.trim() : ''; }
+
 window.irRuta = function (r){
   r = String(r||''); if (r[0]==='#') r = r.slice(1);
   if (r==='gasto'){ setTipo(2); openSheet('sheet'); }
   else if (r==='texto'){ go('asistente'); setTimeout(()=>$('#chatIn').focus(), 300); }
   else if (r.indexOf('dicho:')===0){ go('asistente'); let t = r.slice(6); try { t = decodeURIComponent(t); } catch(e){} t = t.trim(); if (t) setTimeout(()=>send(t), 300); }
   else if (r==='pendiente'){ go('asistente'); const i=$('#chatIn'); i.value='Pendiente: '; i.focus(); }
-  else if (['dia','asistente','agenda','salud','super','ideas','ajustes','inicio'].includes(r)) go(r);
+  else if (['dia','asistente','agenda','salud','super','ideas','ajustes','inicio','tu','dinero'].includes(r)) go(r);
 };
 function loadTu(){
   call('muse').then(m=>{

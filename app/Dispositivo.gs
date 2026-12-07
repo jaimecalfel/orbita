@@ -54,7 +54,7 @@ function notificaciones() {
   if (p.activo) out.push({ id: 'pastillas', tipo: 'diaria', hora: p.hora, titulo: 'Medicamentos', texto: p.texto });
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   proximosPagos(7).forEach(function (x) {
-    out.push({ id: 'pago-' + x.desc + x.fecha, tipo: 'fecha', fecha: x.fecha, hora: x.dias === 0 ? '09:00' : '20:00', titulo: x.dias <= 0 ? 'Pago hoy' : 'Pago en ' + x.dias + ' días', texto: x.desc + ' · $' + Math.round(x.monto).toLocaleString('es-MX') });
+    out.push({ id: 'pago-' + x.desc + x.fecha, tipo: 'fecha', fecha: x.fecha, hora: x.dias === 0 ? '09:00' : '20:00', titulo: x.dias <= 0 ? 'Pago hoy' : 'Pago en ' + x.dias + ' días', texto: 'Pendiente: ' + nombrePago_(x.desc) });
   });
   proximasGuardias(7).filter(function (g) { return g.estado === 'guardia' && g.dias >= 1; }).forEach(function (g) {
     const d = new Date(g.fecha + 'T12:00:00'); d.setDate(d.getDate() - 1);
@@ -65,7 +65,7 @@ function notificaciones() {
     const av = Number(e.aviso) || 0;
     if (av && dias - av >= 0 && dias - av <= 7) {
       const f = new Date(d); f.setDate(f.getDate() - av);
-      out.push({ id: 'evento-' + e.id, tipo: 'fecha', fecha: fmtDate_(f), hora: '09:00', titulo: 'En ' + av + ' días: ' + e.desc, texto: e.monto ? 'Presupuesto $' + Number(e.monto).toLocaleString('es-MX') : '' });
+      out.push({ id: 'evento-' + e.id, tipo: 'fecha', fecha: fmtDate_(f), hora: '09:00', titulo: 'En ' + av + ' días: ' + e.desc, texto: '' });
     }
   });
   return out;
