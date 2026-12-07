@@ -39,9 +39,11 @@ function ia_(apartado) {
  */
 // ===================== Modelos (verificados con ListModels + prueba real) =====================
 /** Orden de preferencia: Flash más nuevo primero. Solo se usan los que pasan la prueba real. */
-const GEMINI_PREFERENCIA = [/^gemini-3\.8-flash$/, /^gemini-3\.6-flash$/, /^gemini-3\.5-flash$/, /^gemini-3\.1-flash$/, /^gemini-3-flash$/,
-  /^gemini-3\.\d-flash-lite$/, /^gemini-3\.1-flash-lite-preview$/, /^gemini-3-flash-preview$/, /^gemini-3\.\d-pro(-preview)?$/];
-const GEMINI_RESPALDO = ['gemini-3.6-flash', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview'];
+const GEMINI_PREFERENCIA = [/^gemini-3\.8-flash$/, /^gemini-3\.7-flash$/, /^gemini-3\.6-flash$/, /^gemini-3\.5-flash$/, /^gemini-3\.1-flash$/, /^gemini-3-flash$/,
+  /^gemini-3\.\d-flash-lite$/, /^gemini-3\.1-flash-lite-preview$/, /^gemini-3-flash-preview$/, /^gemini-flash-lite-latest$/];
+// Verificado 07-dic-2026 con ListModels + generateContent: responden 3.6/3.5 Flash, 3 Flash preview, 3.1/3.5 Flash-Lite.
+// 2.5 y 1.5 dan 404; 3.8/3.7 Flash existen pero daban 503 (alta demanda). Pro e imagen: sin cuota gratis.
+const GEMINI_RESPALDO = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
 
 /** Lista de modelos a intentar, en orden (Script Property GEMINI_MODELOS, la llena probarGemini). */
 function modelosGemini_() {
@@ -120,6 +122,8 @@ function gemini_(prompt, op) {
     const j = JSON.parse(r.getContentText() || '{}');
     if (code >= 300) {
       ultimo = 'Gemini ' + modelo + ' ' + code + ': ' + ((j.error && j.error.message) || 'error');
+      // La búsqueda de Google puede no tener cuota gratis (429): reintenta este modelo sin búsqueda.
+      if (code === 429 && body.tools) { delete body.tools; i--; continue; }
       if (code === 404 || code === 429 || code >= 500 || (code === 400 && /model|not found|not supported/i.test(ultimo))) continue;
       throw new Error(ultimo);
     }
