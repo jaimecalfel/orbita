@@ -151,7 +151,7 @@ function chat(message, history, deep, adjunto) {
       let out;
       try { out = runTool_(tc.name, tc.input || {}); } catch (e) { out = { error: e.message }; }
       if (out && out.texto) acciones.push(out.texto);
-      logAgent('tool:' + tc.name, 0, 0, JSON.stringify(tc.input));
+      logAgent('tool:' + tc.name, 0, 0, sinMontos_(JSON.stringify(tc.input).replace(/"(monto|saldo|linea|minimo|limite|objetivo|precio)"\s*:\s*-?[\d.]+/g, '"$1":"…"')));
       return { type: 'tool_result', tool_use_id: tc.id, content: JSON.stringify(out) };
     });
     msgs.push({ role: 'user', content: results });

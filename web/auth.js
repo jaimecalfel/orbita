@@ -15,10 +15,20 @@ window.__androidLlamar = window.__androidLlamar || function (fn) { const args = 
 if (window.AndroidApp) {
   window.AUTH = {
     ready: function (cb) { cb(); },
-    token: function () {
-      return Promise.race([window.__androidLlamar('pedirToken'),
-        new Promise(function (_, rej) { setTimeout(function () { rej(new Error('Google no respondió al iniciar sesión. Revisa tu conexión y toca Reintentar.')); }, 25000); })]);
-    },
+    // Una sola petición de token a la vez (varias en paralelo hacían que Android cancelara las demás
+    // y las secciones quedaban en blanco) y se reutiliza mientras no venza.
+    token: (function () {
+      let tok = null, exp = 0, pend = null;
+      const dec = function (t) { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { return {}; } };
+      return function () {
+        if (tok && exp - Date.now() > 120000) return Promise.resolve(tok);
+        if (pend) return pend;
+        pend = Promise.race([window.__androidLlamar('pedirToken'),
+          new Promise(function (_, rej) { setTimeout(function () { rej(new Error('Google no respondió al iniciar sesión. Revisa tu conexión y toca Reintentar.')); }, 25000); })])
+          .then(function (t) { tok = t; exp = (dec(t).exp || 0) * 1000; pend = null; return t; }, function (e) { pend = null; throw e; });
+        return pend;
+      };
+    })(),
     reset: function (msg) { if (msg) console.warn(msg); },
     signOut: function () { window.AndroidApp.cerrarSesion(); }
   };

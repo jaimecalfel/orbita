@@ -6,7 +6,7 @@
  * Privacidad: en el nivel gratuito Google puede usar lo que se envía para mejorar sus productos.
  * Por eso aquí NUNCA se mandan saldos, deudas, cuentas ni movimientos.
  *
- * Script Properties: GEMINI_API_KEY (de aistudio.google.com) y opcional GEMINI_MODEL.
+ * Script Properties: GEMINI_API_KEY (de aistudio.google.com). Los modelos se eligen con probarGemini() (GEMINI_MODELOS).
  */
 
 function geminiDisponible_() { return !!props_().getProperty('GEMINI_API_KEY'); }
@@ -37,11 +37,68 @@ function ia_(apartado) {
  * prompt: texto. op: { buscar: true → usa Google Search; json: true → pide solo JSON; sistema: instrucciones }
  * Devuelve { text, fuentes: [{titulo, url}] }.
  */
+// ===================== Modelos (verificados con ListModels + prueba real) =====================
+/** Orden de preferencia: Flash más nuevo primero. Solo se usan los que pasan la prueba real. */
+const GEMINI_PREFERENCIA = [/^gemini-3\.8-flash$/, /^gemini-3\.7-flash$/, /^gemini-3\.6-flash$/, /^gemini-3\.5-flash$/, /^gemini-3\.1-flash$/, /^gemini-3-flash$/,
+  /^gemini-3\.\d-flash-lite$/, /^gemini-3\.1-flash-lite-preview$/, /^gemini-3-flash-preview$/, /^gemini-flash-lite-latest$/];
+// Verificado 07-dic-2026 con ListModels + generateContent: responden 3.6/3.5 Flash, 3 Flash preview, 3.1/3.5 Flash-Lite.
+// 2.5 y 1.5 dan 404; 3.8/3.7 Flash existen pero daban 503 (alta demanda). Pro e imagen: sin cuota gratis.
+const GEMINI_RESPALDO = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
+
+/** Lista de modelos a intentar, en orden (Script Property GEMINI_MODELOS, la llena probarGemini). */
+function modelosGemini_() {
+  const P = props_();
+  const fijo = P.getProperty('GEMINI_MODEL');
+  let lista = []; try { lista = JSON.parse(P.getProperty('GEMINI_MODELOS') || '[]'); } catch (e) {}
+  if (!lista.length) lista = GEMINI_RESPALDO.slice();
+  if (fijo && !/^gemini-(1\.|2\.)/.test(fijo)) lista = [fijo].concat(lista.filter(function (m) { return m !== fijo; }));
+  return lista;
+}
+
+/**
+ * Diagnóstico (ejecútalo desde el editor de Apps Script o vía admin): llama a ListModels con tu clave,
+ * prueba generateContent en cada candidato y guarda los que respondieron. Nunca devuelve la clave.
+ * Devuelve [{modelo, lista: true/false, prueba: 'ok'|'error …', ms}].
+ */
+function probarGemini() {
+  const key = props_().getProperty('GEMINI_API_KEY');
+  if (!key) throw new Error('Falta GEMINI_API_KEY en Script Properties');
+  const H = { 'x-goog-api-key': key };
+  let todos = [], token = '';
+  do {
+    const r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000' + (token ? '&pageToken=' + token : ''), { headers: H, muteHttpExceptions: true });
+    const j = JSON.parse(r.getContentText() || '{}');
+    if (r.getResponseCode() >= 300) throw new Error('ListModels ' + r.getResponseCode() + ': ' + ((j.error && j.error.message) || ''));
+    todos = todos.concat((j.models || []).filter(function (m) { return (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0; })
+      .map(function (m) { return String(m.name).replace(/^models\//, ''); }));
+    token = j.nextPageToken || '';
+  } while (token);
+  const candidatos = [];
+  GEMINI_PREFERENCIA.forEach(function (re) { todos.filter(function (m) { return re.test(m); }).forEach(function (m) { if (candidatos.indexOf(m) < 0) candidatos.push(m); }); });
+  ['gemini-2.5-flash', 'gemini-1.5-flash'].forEach(function (m) { candidatos.push(m); });   // para confirmar que fallan
+  const tabla = candidatos.slice(0, 12).map(function (m) {
+    const t0 = Date.now();
+    const r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', {
+      method: 'post', contentType: 'application/json', headers: H, muteHttpExceptions: true,
+      payload: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Responde solo: ok' }] }] }) });
+    const j = JSON.parse(r.getContentText() || '{}');
+    const ok = r.getResponseCode() < 300 && (j.candidates || []).length;
+    return { modelo: m, lista: todos.indexOf(m) >= 0, prueba: ok ? 'ok' : 'error ' + r.getResponseCode() + ': ' + String((j.error && j.error.message) || '').slice(0, 90), ms: Date.now() - t0 };
+  });
+  const buenos = tabla.filter(function (x) { return x.prueba === 'ok' && !/^gemini-(1\.|2\.)/.test(x.modelo); }).map(function (x) { return x.modelo; });
+  if (buenos.length) { props_().setProperty('GEMINI_MODELOS', JSON.stringify(buenos)); props_().deleteProperty('GEMINI_MODEL'); }
+  Logger.log(JSON.stringify(tabla, null, 1));
+  return { ok: true, usados: buenos, tabla: tabla, totalListados: todos.length };
+}
+
+/**
+ * prompt: texto. op: { buscar: true → usa Google Search; json: true → pide solo JSON; sistema: instrucciones; imagen: {b64, mime} }
+ * Devuelve { text, fuentes: [{titulo, url}], modelo }. Si un modelo falla (404/400 de modelo, 429, 5xx) pasa al siguiente.
+ */
 function gemini_(prompt, op) {
   op = op || {};
   const key = props_().getProperty('GEMINI_API_KEY');
   if (!key) throw new Error('Falta GEMINI_API_KEY en Script Properties');
-  const modelo = props_().getProperty('GEMINI_MODEL') || 'gemini-2.5-flash';
   const partes = [];
   if (op.imagen && op.imagen.b64) partes.push({ inline_data: { mime_type: op.imagen.mime || 'image/jpeg', data: op.imagen.b64 } });
   partes.push({ text: String(prompt) });
@@ -49,19 +106,34 @@ function gemini_(prompt, op) {
     contents: [{ role: 'user', parts: partes }],
     generationConfig: { temperature: op.temperatura || 0.6 }
   };
+  if (op.json && !op.buscar) body.generationConfig.responseMimeType = 'application/json';
   let quien = ''; try { quien = 'Contexto del usuario (úsalo para personalizar):' + String.fromCharCode(10) + memoriaSinMontos_(); } catch (e) {}
   if (op.sistema || quien) body.systemInstruction = { parts: [{ text: [op.sistema || '', quien].join(String.fromCharCode(10, 10)) }] };
   if (op.buscar) body.tools = [{ google_search: {} }];
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelo) + ':generateContent';
-  const r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body) });
-  const j = JSON.parse(r.getContentText() || '{}');
-  if (r.getResponseCode() >= 300) throw new Error('Gemini ' + r.getResponseCode() + ': ' + ((j.error && j.error.message) || 'error'));
-  const cand = (j.candidates || [])[0] || {};
-  const text = ((cand.content || {}).parts || []).map(function (p) { return p.text || ''; }).join('');
-  const fuentes = (((cand.groundingMetadata || {}).groundingChunks) || []).map(function (c) { return c.web ? { titulo: c.web.title, url: c.web.uri } : null; }).filter(Boolean);
-  logAgent('gemini:' + (op.etiqueta || 'consulta'), 0, 0, 'gratis');
-  return { text: text, fuentes: fuentes };
+  const modelos = modelosGemini_();
+  let ultimo = '';
+  for (let i = 0; i < modelos.length; i++) {
+    const modelo = modelos[i];
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelo) + ':generateContent';
+    let r;
+    try { r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body) }); }
+    catch (e) { ultimo = e.message; continue; }
+    const code = r.getResponseCode();
+    const j = JSON.parse(r.getContentText() || '{}');
+    if (code >= 300) {
+      ultimo = 'Gemini ' + modelo + ' ' + code + ': ' + ((j.error && j.error.message) || 'error');
+      // La búsqueda de Google puede no tener cuota gratis (429): reintenta este modelo sin búsqueda.
+      if (code === 429 && body.tools) { delete body.tools; i--; continue; }
+      if (code === 404 || code === 429 || code >= 500 || (code === 400 && /model|not found|not supported/i.test(ultimo))) continue;
+      throw new Error(ultimo);
+    }
+    const cand = (j.candidates || [])[0] || {};
+    const text = ((cand.content || {}).parts || []).map(function (p) { return p.text || ''; }).join('');
+    const fuentes = (((cand.groundingMetadata || {}).groundingChunks) || []).map(function (c) { return c.web ? { titulo: c.web.title, url: c.web.uri } : null; }).filter(Boolean);
+    logAgent('gemini:' + (op.etiqueta || 'consulta'), 0, 0, modelo);
+    return { text: text, fuentes: fuentes, modelo: modelo };
+  }
+  throw new Error(ultimo || 'Ningún modelo de Gemini respondió. Ejecuta probarGemini().');
 }
 
 /** Extrae el primer JSON (objeto o arreglo) de un texto. */
