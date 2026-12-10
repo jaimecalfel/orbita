@@ -583,6 +583,28 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #memList .x{display:flex;flex-direction:column;gap:2px;min-width:0}
 [data-ini].con-foto{padding:0;overflow:hidden}[data-ini].con-foto img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+
+/* ===== Orden nuevo: deslizar, chispas de IA, pestañas de Salud, menú Más agrupado ===== */
+.swipe{touch-action:pan-y;user-select:none;-webkit-user-select:none;will-change:transform}
+.swipe.arrastrando{cursor:grabbing}
+.deck{position:relative;min-height:150px}
+.chispa{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:var(--r-md);background:var(--glass-strong);border:1px solid var(--line)}
+.chispa b{font-size:16px;line-height:1.3}
+.chispa p{margin:0;line-height:1.45}
+.chispa ol{margin:2px 0 0;padding-left:20px;display:grid;gap:4px}
+.chispa .tp{align-self:flex-start;font-size:12px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,transparent);text-transform:capitalize}
+.deck-dots{display:flex;gap:6px;justify-content:center;margin:10px 0 2px}
+.deck-dots i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.25}
+.deck-dots i.on{opacity:.9;width:16px;border-radius:3px}
+.swipe-hint{text-align:center;margin:2px 0 6px;font-size:12px}
+.chispa-card h2>span:last-child{display:flex;align-items:center;gap:6px}
+.tabs-salud{display:flex;width:100%;max-width:560px;margin:0 0 14px;overflow-x:auto}
+.tabs-salud button{flex:1;min-height:44px;white-space:nowrap;padding:0 12px}
+#saludGrid>[hidden]{display:none!important}
+.mas-sub{font-size:13px;font-weight:600;margin:14px 2px 8px;opacity:.7;text-transform:uppercase;letter-spacing:.04em}
+.mas-sub:first-of-type{margin-top:4px}
+#tareasHome .row.swipe,#tareasAll .row.swipe{background:var(--glass);border-radius:12px}
+@media (prefers-reduced-motion:reduce){.swipe{transition:none!important}}
 </style>
 
 </head>
@@ -595,11 +617,11 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
     <button data-go="agenda" aria-label="Agenda"><svg data-i="calendar"></svg></button>
     <button data-go="dia" aria-label="Mi día"><svg data-i="clock"></svg></button>
     <button data-go="asistente" aria-label="Asistente IA" class="ai-btn"><svg data-i="spark"></svg></button>
-    <button data-go="dinero" aria-label="Dinero"><svg data-i="wallet"></svg></button>
+    <button data-go="salud" aria-label="Salud, comida y ejercicio"><svg data-i="heart"></svg></button>
+    <button data-go="super" aria-label="Súper"><svg data-i="cart"></svg></button>
     <button data-go="ideas" aria-label="Ideas"><svg data-i="bulb"></svg></button>
     <button data-go="tu" aria-label="Tú: memoria, hábitos y revisión"><svg data-i="user"></svg></button>
-    <button data-go="salud" aria-label="Salud"><svg data-i="heart"></svg></button>
-    <button data-go="super" aria-label="Súper"><svg data-i="cart"></svg></button>
+    <button data-go="dinero" aria-label="Dinero"><svg data-i="wallet"></svg></button>
     <button data-go="ajustes" aria-label="Ajustes"><svg data-i="gear"></svg></button>
     <div class="sp"></div>
     <button data-theme-toggle aria-label="Cambiar tema"><svg data-i="moon"></svg></button>
@@ -624,20 +646,12 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
       </div>
 
       <div class="grid home-grid">
-        <article class="card glass guard-card" id="guardCard">
-          <h2>Rol de guardias <span class="muted" id="guardLetra"></span></h2>
-          <div class="guard-now"><span class="guard-badge" id="guardHoy">–</span><span class="muted" id="guardMan"></span></div>
-          <div class="guard-strip" id="guardStrip" aria-label="Próximos 14 días"></div>
-          <div class="legend"><span><i class="lg g"></i>Guardia (todo el día)</span><span><i class="lg p"></i>Posguardia</span><span><i class="lg l"></i>Libre</span></div>
-        </article>
-
         <button class="card glass dia-card" data-go="dia" aria-label="Abrir Mi día">
           <span class="ttl"><svg data-i="clock" width="18"></svg> Mi día</span>
           <span class="dia-now" id="diaNow">Toca para organizar tu día</span>
           <span class="dia-next muted small" id="diaNext"></span>
           <span class="meter"><i id="diaBar" style="width:0%"></i></span>
         </button>
-
         <article class="card glass pill-card" id="pillCard">
           <h2><span class="ttl"><svg data-i="pill" width="18"></svg> <span id="pillTitle">Medicamentos</span></span><span class="streak" id="pillStreak"></span></h2>
           <div class="pill-body">
@@ -645,14 +659,25 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
             <button class="pill-btn" id="pillBtn"><svg data-i="check" width="22"></svg><span>Ya las tomé</span></button>
           </div>
         </article>
-
         <article class="card glass span2-md">
           <h2>Agenda de hoy <button class="link" data-go="agenda">Ver semana</button></h2>
           <div class="day" id="agendaHoy"></div>
           <h3 class="sub">Mañana</h3>
           <div class="day compact" id="agendaMan"></div>
         </article>
-
+        <article class="card glass ai-card span2-md chispa-card">
+          <h2><span class="ai-title"><svg data-i="spark" width="18"></svg> Tu asistente sugiere</span><span><button class="icon-btn sm" id="chispaOtra" aria-label="Otras sugerencias"><svg data-i="shuffle" width="18"></svg></button> <button class="link" data-go="ideas">Ideas</button></span></h2>
+          <div class="deck" id="chispaDeck" aria-live="polite"><div class="muted small">Pensando en ideas para ti…</div></div>
+          <div class="deck-dots" id="chispaDots"></div>
+          <p class="muted small swipe-hint">Desliza ← para la siguiente · → para guardarla</p>
+          <div id="ideasHome"></div>
+        </article>
+        <article class="card glass">
+          <h2>Pendientes <span class="muted">Google Tasks</span></h2>
+          <div class="list" id="tareasHome"></div>
+          <p class="muted small swipe-hint">Desliza un pendiente → para completarlo</p>
+          <button class="btn ghost full" data-ask-fill="Mañana tengo que ">+ Agregar pendiente</button>
+        </article>
         <article class="card glass food-card">
           <h2><span class="ttl"><svg data-i="utensils" width="18"></svg><span>¿Qué <span id="foodTime">como</span>?</span></span><button class="icon-btn sm" id="foodNext" aria-label="Otra idea"><svg data-i="shuffle" width="18"></svg></button></h2>
           <div class="food" id="foodBox"></div>
@@ -661,33 +686,34 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
           <button class="btn ghost full" id="recetasBtn"><svg data-i="search" width="18"></svg> Buscar recetas en internet</button>
           <div class="list compact" id="recetasList"></div>
         </article>
-
         <article class="card glass">
           <h2><span class="ttl"><svg data-i="repeat" width="18"></svg> Rutinas</span></h2>
           <div id="rutinasHome"></div>
         </article>
-
         <article class="card glass">
-          <h2>Pendientes <span class="muted">Google Tasks</span></h2>
-          <div class="list" id="tareasHome"></div>
-          <button class="btn ghost full" data-ask-fill="Mañana tengo que ">+ Agregar pendiente</button>
+          <h2>Próximos eventos</h2>
+          <div class="tl" id="eventosHome"></div>
         </article>
-
-        <article class="card glass ai-card span2-md">
-          <h2><span class="ai-title"><svg data-i="spark" width="18"></svg> Tu asistente sugiere</span> <button class="link" data-go="ideas">Todas</button></h2>
-          <div id="ideasHome"></div>
-        </article>
-
         <article class="card glass">
           <h2>Pagos próximos <span class="muted small">detalles en Dinero 🔒</span></h2>
           <div class="tl" id="pagosHome"></div>
         </article>
 
-        <article class="card glass">
-          <h2>Próximos eventos</h2>
-          <div class="tl" id="eventosHome"></div>
-        </article>
 
+
+
+
+
+
+
+
+
+        <article class="card glass guard-card" id="guardCard" hidden>
+          <h2>Rol de guardias <span class="muted" id="guardLetra"></span></h2>
+          <div class="guard-now"><span class="guard-badge" id="guardHoy">–</span><span class="muted" id="guardMan"></span></div>
+          <div class="guard-strip" id="guardStrip" aria-label="Próximos 14 días"></div>
+          <div class="legend"><span><i class="lg g"></i>Guardia (todo el día)</span><span><i class="lg p"></i>Posguardia</span><span><i class="lg l"></i>Libre</span></div>
+        </article>
         <button class="card glass money-lock span-all" data-go="dinero" aria-label="Abrir finanzas protegidas">
           <span class="ml-ic"><svg data-i="lock" width="26"></svg></span>
           <span class="ml-x"><b>Finanzas protegidas</b><span class="muted small" id="mlTxt">Saldos, deudas, presupuesto y movimientos. Se abren con Windows Hello o tu huella.</span></span>
@@ -698,12 +724,14 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
 
     <!-- ===== AGENDA ===== -->
     <section class="screen" id="s-agenda" aria-labelledby="h-agenda">
-      <div class="hello"><h1 id="h-agenda">Agenda</h1><p>Tu semana con guardias, citas y pendientes. Todo vive en Google Calendar y Google Tasks.</p></div>
+      <div class="hello"><h1 id="h-agenda">Agenda</h1><p>Guardias, citas y pendientes de la semana.</p></div>
       <div class="grid">
         <article class="card glass span-all">
           <h2>Rol de guardias · 14 días <button class="btn ghost sm" data-ask-fill="Mi próxima guardia es el ">Configurar rol</button></h2>
           <div class="guard-strip big" id="guardStrip2"></div>
+          <div class="legend"><span><i class="lg g"></i>Guardia</span><span><i class="lg p"></i>Posguardia</span><span><i class="lg l"></i>Libre</span></div>
         </article>
+        <button class="card glass dia-card span-all" data-go="dia" aria-label="Abrir Mi día"><span class="ttl"><svg data-i="clock" width="18"></svg> Mi día: bloques de hoy</span><span class="muted small">Organiza tu día con IA y marca lo que vas haciendo</span></button>
         <article class="card glass span2-md"><h2>Semana <button class="btn ghost sm" id="syncAll">Sincronizar Calendar</button></h2><div id="semana"></div></article>
         <article class="card glass"><h2>Pendientes</h2><div class="list" id="tareasAll"></div><button class="btn ghost full" data-ask-fill="Pendiente: ">+ Agregar</button></article>
       </div>
@@ -863,9 +891,12 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
 
     <!-- ===== SALUD ===== -->
     <section class="screen" id="s-salud" aria-labelledby="h-salud">
-      <div class="hello"><h1 id="h-salud">Salud</h1><p id="saludLine">Comidas, agua, presión, peso y sueño.</p></div>
-      <div class="grid">
-        <article class="card glass span2-md">
+      <div class="hello"><h1 id="h-salud">Salud</h1><p id="saludLine">Tu día, alimentación, ejercicio y mediciones.</p></div>
+      <div class="seg tabs-salud" id="saludTabs" role="tablist" aria-label="Apartados de salud">
+        <button role="tab" data-stab="hoy" class="on">Hoy</button><button role="tab" data-stab="comida">Alimentación</button><button role="tab" data-stab="ejercicio">Ejercicio</button><button role="tab" data-stab="medidas">Mediciones</button>
+      </div>
+      <div class="grid" id="saludGrid">
+        <article data-stab="comida" class="card glass span2-md">
           <h2><span class="ttl"><svg data-i="utensils" width="18"></svg> Nutrición de hoy</span><span class="muted" id="nutMeta"></span></h2>
           <div class="nut">
             <div class="ring big-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" stroke-opacity=".1" stroke-width="12"/><circle id="kcalRing" cx="60" cy="60" r="50" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/></svg><div class="ring-c"><b class="num" id="kcalNum">0</b><span class="muted small">kcal</span></div></div>
@@ -883,7 +914,7 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
           </form>
         </article>
 
-        <article class="card glass span2-md act-card">
+        <article data-stab="hoy" class="card glass span2-md act-card">
           <h2><span class="ttl"><svg data-i="walk" width="18"></svg> Actividad</span><span class="hc-badge" id="hcSync">Health Connect</span></h2>
           <div class="act">
             <div class="ring big-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" stroke-opacity=".1" stroke-width="12"/><circle id="stepRing" cx="60" cy="60" r="50" fill="none" stroke="var(--ok)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/></svg><div class="ring-c"><b class="num" id="stepNum">0</b><span class="muted small" id="stepMeta">pasos</span></div></div>
@@ -900,13 +931,13 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
           <div class="list compact" id="exList"></div>
         </article>
 
-        <article class="card glass water-card">
+        <article data-stab="hoy" class="card glass water-card">
           <h2><span class="ttl"><svg data-i="drop" width="18"></svg> Agua</span><span class="muted num" id="aguaTxt">–</span></h2>
           <div class="glass-fill" aria-hidden="true"><i id="aguaFill"></i></div>
           <div class="water-btns"><button class="btn ghost sm" data-agua="250">+250 ml</button><button class="btn ghost sm" data-agua="500">+500 ml</button></div>
         </article>
 
-        <article class="card glass" id="taCard">
+        <article data-stab="medidas" class="card glass" id="taCard">
           <h2><span class="ttl"><svg data-i="heart" width="18"></svg> Presión arterial</span><span class="ta-state" id="taState"></span></h2>
           <div class="ta-now"><b class="num" id="taNow">–/–</b><span class="muted small" id="taWhen"></span></div>
           <svg class="spark" id="taSpark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -918,7 +949,7 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
           </form>
         </article>
 
-        <article class="card glass">
+        <article data-stab="medidas" class="card glass">
           <h2><span class="ttl"><svg data-i="scale" width="18"></svg> Peso</span><span class="muted" id="pesoMeta"></span></h2>
           <div class="ta-now"><b class="num" id="pesoNow">– kg</b><span class="small" id="pesoTrend"></span></div>
           <svg class="spark" id="pesoSpark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -926,27 +957,27 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
           <form class="ta-form" id="pesoForm"><label class="sr" for="pesoIn">Peso de hoy</label><input id="pesoIn" inputmode="decimal" placeholder="kg"><button class="btn pri sm">Guardar</button></form>
         </article>
 
-        <article class="card glass">
+        <article data-stab="medidas" class="card glass">
           <h2><span class="ttl"><svg data-i="moon" width="18"></svg> Sueño</span><span class="muted">7 días</span></h2>
           <div class="sleep" id="suenoBars"></div>
           <form class="ta-form" id="suenoForm"><label class="sr" for="suenoIn">Horas de sueño</label><input id="suenoIn" inputmode="decimal" placeholder="horas"><button class="btn pri sm">Guardar</button></form>
         </article>
 
-        <article class="card glass">
+        <article data-stab="hoy" class="card glass">
           <h2><span class="ttl"><svg data-i="pill" width="18"></svg> Medicamentos</span><span class="streak" id="medStreak"></span></h2>
           <div class="kv"><span id="medTxt">Medicamentos</span><span class="muted" id="medHora">–</span></div>
           <div class="kv"><span class="muted">Hoy</span><b id="medHoy">–</b></div>
         </article>
 
-        <article class="card glass span-all">
-          <h2><span class="ttl"><svg data-i="spark" width="18"></svg> Tu plan de la semana</span><button class="btn ghost sm" id="coachBtn">Generar plan</button></h2>
+        <article data-stab="ejercicio" class="card glass span-all">
+          <h2><span class="ttl"><svg data-i="spark" width="18"></svg> Plan de ejercicio y comidas</span><button class="btn ghost sm" id="coachBtn">Generar plan</button></h2>
           <p class="muted" id="coachConsejo">Plan de comidas y ejercicio que se adapta a tus guardias, metas y gustos.</p>
           <div class="chips-row" id="coachMacros"></div>
           <div class="seg coach-days" id="coachDias" role="tablist" aria-label="Día"></div>
           <div class="coach-day" id="coachDia"></div>
         </article>
 
-        <article class="card glass span-all">
+        <article data-stab="comida" class="card glass span-all">
           <h2><span class="ttl"><svg data-i="calendar" width="18"></svg> Menú de la semana</span><span><button class="btn ghost sm" id="menuGen">Generar con IA</button> <button class="btn pri sm" id="menuSuper">Ingredientes al súper</button></span></h2>
           <div class="menu-grid" id="menuBox"><div class="muted">Genera un menú de 7 días con lo que te gusta, tus metas y tus guardias.</div></div>
         </article>
@@ -987,7 +1018,7 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
           <h2>Cocina y productos con Gemini</h2>
           <form class="inline-add" id="cocinaForm">
             <label class="sr" for="cocinaIn">Ingredientes, producto o pregunta</label>
-            <input id="cocinaIn" placeholder="Ej. pollo, arroz, espinaca · o «yogur Oikos» · o «qué cenar ligero»">
+            <input id="cocinaIn" placeholder="Ej. pollo, arroz, espinaca · o «yogur griego» · o «qué cenar ligero»">
             <label class="icon-btn photo" aria-label="Foto de un producto para analizarlo"><svg data-i="camera" width="20"></svg><input type="file" accept="image/*" capture="environment" id="prodFoto" hidden></label>
           </form>
           <div class="chips" style="margin:8px 0">
@@ -1117,7 +1148,7 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
   <button data-go="inicio" class="on" aria-label="Inicio"><svg data-i="home"></svg><span class="lbl">Inicio</span></button>
   <button data-go="agenda" aria-label="Agenda"><svg data-i="calendar"></svg><span class="lbl">Agenda</span></button>
   <button class="plus" data-go="asistente" aria-label="Asistente IA"><svg data-i="spark"></svg></button>
-  <button data-go="dinero" aria-label="Dinero"><svg data-i="wallet"></svg><span class="lbl">Dinero</span></button>
+  <button data-go="salud" aria-label="Salud"><svg data-i="heart"></svg><span class="lbl">Salud</span></button>
   <button data-go="mas" aria-label="Más"><svg data-i="grid"></svg><span class="lbl">Más</span></button>
 </nav>
 
@@ -1153,18 +1184,29 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
 <div class="sheet-bg" id="masBg"></div>
 <div class="sheet glass" id="mas" role="dialog" aria-labelledby="masT">
   <h2 id="masT">Más</h2>
+  <h3 class="mas-sub">Planear</h3>
   <div class="mas-grid">
     <button data-go="dia"><svg data-i="clock"></svg>Mi día</button>
     <button data-go="ideas"><svg data-i="bulb"></svg>Ideas</button>
     <button data-go="tu"><svg data-i="user"></svg>Tú</button>
-    <button id="notifBancoBtn" hidden><svg data-i="mail"></svg>Gastos por notificación</button>
+  </div>
+  <h3 class="mas-sub">Casa y salud</h3>
+  <div class="mas-grid">
     <button data-go="salud"><svg data-i="heart"></svg>Salud</button>
     <button data-go="super"><svg data-i="cart"></svg>Súper</button>
+    <button id="healthSync" hidden><svg data-i="repeat"></svg>Sincronizar salud</button>
+  </div>
+  <h3 class="mas-sub">Finanzas 🔒</h3>
+  <div class="mas-grid">
+    <button data-go="dinero"><svg data-i="wallet"></svg>Dinero</button>
+    <button id="notifBancoBtn" hidden><svg data-i="mail"></svg>Gastos por notificación</button>
+  </div>
+  <h3 class="mas-sub">App</h3>
+  <div class="mas-grid">
     <button data-go="ajustes"><svg data-i="gear"></svg>Ajustes</button>
     <button data-theme-toggle><svg data-i="moon"></svg>Tema</button>
     <button id="lockToggle" hidden><svg data-i="finger"></svg><span>Bloqueo con huella</span></button>
     <button id="healthBtn" hidden><svg data-i="heart"></svg>Permisos de salud</button>
-    <button id="healthSync" hidden><svg data-i="repeat"></svg>Sincronizar salud</button>
     <button id="signOutBtn" hidden><svg data-i="x"></svg>Cerrar sesión</button>
   </div>
 </div>
@@ -1213,10 +1255,18 @@ function paintIcons(root){ (root||document).querySelectorAll('svg[data-i]').forE
 const LIVE = typeof google !== 'undefined' && google.script && google.script.run;
 const CFG = window.APP_CONFIG || {};
 const REMOTE = !LIVE && !window.MOCK_API && !!CFG.API_URL;
+/** APK ya enlazada: Android llama al servidor con el permiso del teléfono (sin pedir la cuenta de Google cada vez). */
+const NATIVA = ()=> { try { return !!(window.AndroidApp && AndroidApp.llamar && AndroidApp.tieneSesion && AndroidApp.tieneSesion()); } catch(e){ return false; } };
+function pedirServidor(fn, args){
+  if (NATIVA()) return window.__androidLlamar('llamar', fn, JSON.stringify(args)).then(t=>JSON.parse(t)).then(j=>{
+    if (!j.ok && /^AUTH/.test(j.error||'')){ try{ AndroidApp.olvidarDispositivo(); }catch(e){} return pedirServidor(fn, args); }
+    return j; });
+  return window.AUTH.token().then(tk => fetch(CFG.API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({fn, args, idToken: tk}) })).then(r=>r.json());
+}
 function call(fn, ...args){
   if (LIVE) return new Promise((res, rej)=> google.script.run.withSuccessHandler(res).withFailureHandler(rej).api(fn, args));
-  if (REMOTE) return window.AUTH.token().then(tk => fetch(CFG.API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({fn, args, idToken: tk}) }))
-    .then(r=>r.json()).then(j=>{ if (j.ok) { try{ localStorage.setItem('cache:'+fn+':'+JSON.stringify(args), JSON.stringify(j.data)); }catch(e){} return j.data; } if (j.auth) window.AUTH.reset(j.error); throw new Error(j.error); })
+  if (REMOTE) return pedirServidor(fn, args)
+    .then(j=>{ if (j.ok) { try{ localStorage.setItem('cache:'+fn+':'+JSON.stringify(args), JSON.stringify(j.data)); }catch(e){} return j.data; } if (j.auth) window.AUTH.reset(j.error); throw new Error(j.error); })
     .catch(err=>{ if (!navigator.onLine){ try{ const c=localStorage.getItem('cache:'+fn+':'+JSON.stringify(args)); if(c){ toast('Sin conexión: mostrando lo último guardado', true); return JSON.parse(c);} }catch(e){} } throw err; });
   return Promise.resolve(window.MOCK_API ? window.MOCK_API(fn, args) : null);
 }
@@ -1224,7 +1274,7 @@ let P = { nombre:'', iniciales:'·', tarjetas:{} };
 function pintarFoto(){ let f = ''; try { f = localStorage.getItem('foto') || ''; } catch(e){}
   if (f) $$('[data-ini]').forEach(e=>{ e.innerHTML = `<img src="${f.replace(/"/g,'')}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">`; e.classList.add('con-foto'); }); }
 function tomarFoto(){ try { const t = window.AUTH && AUTH.token && AUTH.token(); if (t && t.then) t.then(tok=>{ try { const p = JSON.parse(decodeURIComponent(escape(atob(tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))))); if (p.picture){ localStorage.setItem('foto', p.picture); pintarFoto(); } } catch(e){} }).catch(()=>{}); } catch(e){} }
-function loadPerfil(){ pintarFoto(); setTimeout(tomarFoto, 1500); return call('perfil').then(p=>{ if(!p) return; P = p; $$('[data-ini]').forEach(e=>{ if (!e.classList.contains('con-foto')) e.textContent=p.iniciales; }); document.title = p.app || document.title; if (H) renderHome(); }); }
+function loadPerfil(){ pintarFoto(); let tieneFoto = false; try { tieneFoto = !!localStorage.getItem('foto'); } catch(e){} if (!tieneFoto && !NATIVA()) setTimeout(tomarFoto, 1500); return call('perfil').then(p=>{ if(!p) return; P = p; $$('[data-ini]').forEach(e=>{ if (!e.classList.contains('con-foto')) e.textContent=p.iniciales; }); document.title = p.app || document.title; if (H) renderHome(); }); }
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -1283,6 +1333,7 @@ function go2(name){
   $$('.screen').forEach(s=>s.classList.toggle('on', s.id==='s-'+name));
   $$('[data-go]').forEach(b=>b.classList.toggle('on', b.dataset.go===name && !b.closest('.chips')));
   window.scrollTo({top:0});
+  if (name==='inicio' && window.loadChispasForzar) setTimeout(()=>loadChispas(false), 50);
   if (name==='dinero' && !M) loadDinero();
   if (name==='ideas') loadIdeas();
   if (name==='tu') loadTu();
@@ -1364,7 +1415,7 @@ function renderHome(){ try { renderBandeja(); renderDiarioHome(); } catch(e){}
   $('#eventosHome').innerHTML = H.eventos.slice(0,5).map(evRow).join('') || '<div class="empty">Sin eventos</div>';
 
   // Ideas
-  $('#ideasHome').innerHTML = H.ideas.map(i=>`<div class="idea"><span class="tp t${i.tipoId||1}">${esc(i.tipo)}</span><div class="x"><b>${esc(sinMonto(i.titulo))}</b>${i.detalle?`<p>${esc(sinMonto(i.detalle))}</p>`:''}<div class="idea-acts"><button class="btn pri sm" data-idea-ok="${i.id}">${i.accion==='meta'?'Crear plan':i.accion==='tarea'?'Hacerlo tarea':'Aceptar'}</button><button class="btn ghost sm" data-idea-no="${i.id}">Ahora no</button></div></div></div>`).join('') || '<div class="muted">Aún no hay sugerencias. Cada noche reviso tus datos, agenda y correos para proponerte ideas.</div>';
+  $('#ideasHome').innerHTML = (H.ideas.length?'<h3 class="sub">Por revisar</h3>':'') + H.ideas.slice(0,2).map(i=>`<div class="idea"><span class="tp t${i.tipoId||1}">${esc(i.tipo)}</span><div class="x"><b>${esc(sinMonto(i.titulo))}</b>${i.detalle?`<p>${esc(sinMonto(i.detalle))}</p>`:''}<div class="idea-acts"><button class="btn pri sm" data-idea-ok="${i.id}">${i.accion==='meta'?'Crear plan':i.accion==='tarea'?'Hacerlo tarea':'Aceptar'}</button><button class="btn ghost sm" data-idea-no="${i.id}">Ahora no</button></div></div></div>`).join('') || '';
 
   // Mi día
   renderDiaCard();
@@ -1699,7 +1750,7 @@ function renderAjustes(){
   $('#ajCals').innerHTML = Object.entries(a.secciones).map(([k,v])=>`<div class="aj-cal"><label for="cal-${k}">${esc(v)}</label><div class="aj-cal-c"><select id="cal-${k}" data-sec="${k}"><option value="">Calendario principal</option>${a.calendarios.map(c=>`<option value="${esc(c.id)}" ${a.calMap[k]===c.id?'selected':''}>${esc(c.nombre)}${c.propio?'':' (compartido)'}</option>`).join('')}</select><input data-tit="${k}" aria-label="Nombre del evento: ${esc(v)}" placeholder="${k==='citas'?'Sin prefijo':'Nombre del evento'}" value="${esc(tit[k]||'')}"></div></div>`).join('')
     + `<div class="aj-cal"><label for="tit-pos">Nombre de la posguardia</label><div class="aj-cal-c"><input id="tit-pos" data-tit="posguardias" value="${esc(tit.posguardias||'')}"></div></div>`
     + '<p class="muted small">En cumpleaños y eventos el nombre va antes del título (ej. “Mi · Cumpleaños de mamá”). En guardias es el título completo. Los calendarios compartidos de solo lectura no aceptan eventos.</p>';
-  $('#ajRutinas').innerHTML = a.rutinas.map((r,i)=>`<div class="aj-rut" data-i="${i}" data-id="${esc(r.id)}"><input aria-label="Nombre de la rutina" class="rn" value="${esc(r.nombre)}"><input aria-label="Cada cuántos días" class="rc" inputmode="numeric" value="${r.cada}"><button class="icon-btn" aria-label="Quitar rutina" data-rut-del="${i}"><svg data-i="x" width="18"></svg></button><input aria-label="Palabras para detectarla" class="kw rk" placeholder="Palabras (separadas por coma)" value="${esc((r.k||[]).join(', '))}"></div>`).join('') || '<div class="muted small">Sin rutinas.</div>';
+  $('#ajRutinas').innerHTML = a.rutinas.map((r,i)=>`<div class="aj-rut" data-i="${i}" data-id="${esc(r.id)}"><input aria-label="Nombre de la rutina" class="rn" value="${esc(r.nombre)}"><input aria-label="Cada cuántos días" class="rc" inputmode="numeric" value="${r.cada}"><button class="icon-btn" aria-label="Quitar rutina" data-rut-del="${i}"><svg data-i="x" width="18"></svg></button><input aria-label="Palabras para detectarla" class="kw rk" placeholder="Palabras (separadas por coma)" value="${esc(Array.isArray(r.k) ? r.k.join(', ') : String(r.k||''))}"></div>`).join('') || '<div class="muted small">Sin rutinas.</div>';
   const c = a.consumo || {}; const usd = n => '$' + (Number(n)||0).toFixed(2) + ' USD';
   $('#iaRest').textContent = c.restante == null ? 'Pon tu crédito' : usd(c.restante); $('#iaRest').style.color = c.restante != null && c.restante < 2 ? 'var(--bad-ink)' : '';
   $('#iaDe').textContent = c.credito ? 'de ' + usd(c.credito) : ''; $('#iaGast').textContent = usd(c.gastado); $('#iaMes').textContent = usd(c.mes);
@@ -1921,7 +1972,7 @@ function v2(){ const i=$('#cocinaIn'); return i ? i.value.trim() : ''; }
   addEventListener('touchend', e=>{ if (y0==null) return; const d = (e.changedTouches[0].clientY - y0); y0=null; ptr.style.transform='translate(-50%,-48px)';
     if (d > 150){ toast('Actualizando…'); reloadAll(); const on = document.querySelector('.screen.on'); if (on) go2(on.id.slice(2)); } });
   setInterval(()=>{ if (!document.hidden && document.querySelector('#s-inicio.on')) loadHome(); }, 5*60000);
-  document.addEventListener('visibilitychange', ()=>{ if (!document.hidden && document.querySelector('#s-inicio.on')) loadHome(); });
+  document.addEventListener('visibilitychange', ()=>{ if (!document.hidden && document.querySelector('#s-inicio.on')) { loadHome(); loadChispas(false); } });
 })();
 window.irRuta = function (r){
   r = String(r||''); if (r[0]==='#') r = r.slice(1);
@@ -1944,7 +1995,64 @@ function loadTu(){
   }).catch(err=>toast('Error: '+(err.message||err), true));
 }
 document.addEventListener('submit', e=>{ if (e.target.id==='memForm'){ e.preventDefault(); const v = $('#memIn').value.trim(); if (!v) return; call('recordar', v, 'manual').then(r=>{ toast(r.texto); $('#memIn').value=''; loadTu(); }); } });
-function arrancar(){ if (location.hash) window.irRuta(location.hash); loadPerfil(); try { const dc = JSON.parse(localStorage.getItem('dict:ultimo')||'null'); if (dc){ D=dc; fillSelects(); } } catch(e){} loadHome(); setTimeout(()=>call('dict').then(d=>{ D=d; try{localStorage.setItem('dict:ultimo', JSON.stringify(d));}catch(e){} fillSelects(); }), 400); loadSemana(); }
+// ---------- Deslizar tarjetas (dedo en la APK, mouse en PC) ----------
+function deslizable(el, op){
+  if (!el || el.dataset.swipe) return; el.dataset.swipe = 1; el.classList.add('swipe');
+  let x0 = null, y0 = 0, dx = 0, eje = null;
+  const fin = ()=>{ if (x0==null) return; const d = dx; x0 = null; eje = null; el.style.transition = 'transform .22s ease, opacity .22s ease'; el.classList.remove('arrastrando'); dx = 0;
+    if (d < -70 && op.izq){ el.style.transform = 'translateX(-110%)'; el.style.opacity = '0'; setTimeout(()=>{ el.style.transition='none'; el.style.transform=''; el.style.opacity=''; op.izq(); }, 200); }
+    else if (d > 70 && op.der){ el.style.transform = 'translateX(110%)'; el.style.opacity = '0'; setTimeout(()=>{ el.style.transition='none'; el.style.transform=''; el.style.opacity=''; op.der(); }, 200); }
+    else el.style.transform = ''; };
+  el.addEventListener('pointerdown', e=>{ if (e.target.closest('button,a,input,select,textarea,label')) return; x0 = e.clientX; y0 = e.clientY; dx = 0; eje = null; el.style.transition = 'none'; });
+  el.addEventListener('pointermove', e=>{ if (x0==null) return; const mx_ = e.clientX - x0, my = e.clientY - y0;
+    if (!eje){ if (Math.abs(mx_) < 8 && Math.abs(my) < 8) return; eje = Math.abs(mx_) > Math.abs(my) ? 'x' : 'y'; if (eje==='x'){ try{ el.setPointerCapture(e.pointerId); }catch(_){} el.classList.add('arrastrando'); } }
+    if (eje !== 'x'){ x0 = null; return; }
+    dx = ((mx_ < 0 && !op.izq) || (mx_ > 0 && !op.der)) ? mx_ / 4 : mx_;
+    el.style.transform = `translateX(${dx}px) rotate(${dx/40}deg)`; });
+  el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
+}
+
+// ---------- Tu asistente sugiere: chispas de IA que cambian en cada ingreso ----------
+let CH = [], chI = 0, chUlt = 0, chCargando = false;
+function chispaHtml(c){ const pasos = c.pasos || []; return `<div class="chispa"><span class="tp">${esc(c.emoji||'✦')} ${esc(c.tipo||'idea')}</span><b>${esc(sinMonto(c.titulo))}</b>${c.detalle?`<p>${esc(sinMonto(c.detalle))}</p>`:''}${pasos.length?`<ol>${pasos.map(p=>`<li>${esc(sinMonto(p))}</li>`).join('')}</ol>`:''}<div class="idea-acts"><button class="btn pri sm" data-chispa-ok>${pasos.length?'Hacerlo plan':'Guardar'}</button><button class="btn ghost sm" data-chispa-next>Otra</button></div></div>`; }
+function pintarChispa(){
+  const deck = $('#chispaDeck'); if (!deck || !CH.length) return;
+  if (chI >= CH.length){ loadChispas(true); return; }
+  deck.innerHTML = chispaHtml(CH[chI]);
+  $('#chispaDots').innerHTML = CH.map((_,i)=>`<i class="${i===chI?'on':''}"></i>`).join('');
+  deslizable(deck.firstElementChild, { izq: ()=>{ chI++; pintarChispa(); }, der: ()=>guardarChispaActual() });
+}
+function guardarChispaActual(){ const c = CH[chI]; if (!c) return; call('guardarChispa', c).then(r=>{ toast(r.texto); chI++; pintarChispa(); }).catch(err=>toast('Error: '+(err.message||err), true)); }
+function loadChispas(forzar){
+  if (chCargando) return; if (!forzar && CH.length && Date.now() - chUlt < 90000) return;
+  chCargando = true; chUlt = Date.now();
+  if (!CH.length){ try { const c = JSON.parse(localStorage.getItem('chispas:ultimo')||'null'); if (c && c.length){ CH = c; chI = 0; pintarChispa(); } } catch(e){} }
+  call('chispas').then(r=>{ const n = (r && r.chispas) || []; if (n.length){ CH = n; chI = 0; try{ localStorage.setItem('chispas:ultimo', JSON.stringify(n)); }catch(e){} pintarChispa(); } })
+    .catch(err=>{ if (!CH.length) falla('#chispaDeck', err, 'loadChispasForzar'); })
+    .finally(()=>{ chCargando = false; });
+}
+window.loadChispasForzar = ()=>loadChispas(true);
+document.addEventListener('click', e=>{
+  if (e.target.closest('[data-chispa-ok]')){ guardarChispaActual(); return; }
+  if (e.target.closest('[data-chispa-next]')){ chI++; pintarChispa(); return; }
+  if (e.target.closest('#chispaOtra')){ loadChispas(true); return; }
+});
+
+// ---------- Pestañas de Salud: Hoy · Alimentación · Ejercicio · Mediciones ----------
+function saludTab(t){
+  t = t || 'hoy'; try { localStorage.setItem('salud:tab', t); } catch(e){}
+  $$('#saludTabs [data-stab]').forEach(b=>{ const on = b.dataset.stab===t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $$('#saludGrid > [data-stab]').forEach(a=>{ a.hidden = a.dataset.stab !== t; });
+}
+document.addEventListener('click', e=>{ const b = e.target.closest('#saludTabs [data-stab]'); if (b) saludTab(b.dataset.stab); });
+(function(){ let t = 'hoy'; try { t = localStorage.getItem('salud:tab') || 'hoy'; } catch(e){} saludTab(t); })();
+
+// Deslizar: "¿Qué como?" ← otra idea · pendientes → completar
+deslizable($('#foodBox'), { izq: ()=>{ const b = $('#foodNext'); if (b) b.click(); } });
+new MutationObserver(()=>{ $$('#tareasHome .row, #tareasAll .row').forEach(r=>{ const chk = r.querySelector('[data-task]'); if (chk) deslizable(r, { der: ()=>{ chk.checked = true; chk.dispatchEvent(new Event('change', {bubbles:true})); } }); }); })
+  .observe(document.body, { childList: true, subtree: true });
+
+function arrancar(){ if (location.hash) window.irRuta(location.hash); loadPerfil(); try { const dc = JSON.parse(localStorage.getItem('dict:ultimo')||'null'); if (dc){ D=dc; fillSelects(); } } catch(e){} loadHome(); loadChispas(true); setTimeout(()=>call('dict').then(d=>{ D=d; try{localStorage.setItem('dict:ultimo', JSON.stringify(d));}catch(e){} fillSelects(); }), 400); loadSemana(); }
 if (REMOTE) window.AUTH.ready(()=> (window.LOCK ? LOCK.gate() : Promise.resolve()).then(arrancar)); else arrancar();
 if (window.AndroidApp){
   $('#healthBtn').hidden = false; $('#healthSync').hidden = false;

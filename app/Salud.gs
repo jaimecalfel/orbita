@@ -6,7 +6,8 @@
 function metasSalud_() {
   return {
     kcal: Number(getState('meta_kcal')) || 2100, prot: Number(getState('meta_prot')) || 160,
-    peso: Number(getState('meta_peso')) || 83, agua: Number(getState('meta_agua')) || 2500
+    peso: Number(getState('meta_peso')) || 83, agua: Number(getState('meta_agua')) || 2500,
+    pasos: Number(getState('meta_pasos')) || 8000
   };
 }
 

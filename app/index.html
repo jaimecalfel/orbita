@@ -18,11 +18,11 @@
     <button data-go="agenda" aria-label="Agenda"><svg data-i="calendar"></svg></button>
     <button data-go="dia" aria-label="Mi día"><svg data-i="clock"></svg></button>
     <button data-go="asistente" aria-label="Asistente IA" class="ai-btn"><svg data-i="spark"></svg></button>
-    <button data-go="dinero" aria-label="Dinero"><svg data-i="wallet"></svg></button>
+    <button data-go="salud" aria-label="Salud, comida y ejercicio"><svg data-i="heart"></svg></button>
+    <button data-go="super" aria-label="Súper"><svg data-i="cart"></svg></button>
     <button data-go="ideas" aria-label="Ideas"><svg data-i="bulb"></svg></button>
     <button data-go="tu" aria-label="Tú: memoria, hábitos y revisión"><svg data-i="user"></svg></button>
-    <button data-go="salud" aria-label="Salud"><svg data-i="heart"></svg></button>
-    <button data-go="super" aria-label="Súper"><svg data-i="cart"></svg></button>
+    <button data-go="dinero" aria-label="Dinero"><svg data-i="wallet"></svg></button>
     <button data-go="ajustes" aria-label="Ajustes"><svg data-i="gear"></svg></button>
     <div class="sp"></div>
     <button data-theme-toggle aria-label="Cambiar tema"><svg data-i="moon"></svg></button>
@@ -47,20 +47,12 @@
       </div>
 
       <div class="grid home-grid">
-        <article class="card glass guard-card" id="guardCard">
-          <h2>Rol de guardias <span class="muted" id="guardLetra"></span></h2>
-          <div class="guard-now"><span class="guard-badge" id="guardHoy">–</span><span class="muted" id="guardMan"></span></div>
-          <div class="guard-strip" id="guardStrip" aria-label="Próximos 14 días"></div>
-          <div class="legend"><span><i class="lg g"></i>Guardia (todo el día)</span><span><i class="lg p"></i>Posguardia</span><span><i class="lg l"></i>Libre</span></div>
-        </article>
-
         <button class="card glass dia-card" data-go="dia" aria-label="Abrir Mi día">
           <span class="ttl"><svg data-i="clock" width="18"></svg> Mi día</span>
           <span class="dia-now" id="diaNow">Toca para organizar tu día</span>
           <span class="dia-next muted small" id="diaNext"></span>
           <span class="meter"><i id="diaBar" style="width:0%"></i></span>
         </button>
-
         <article class="card glass pill-card" id="pillCard">
           <h2><span class="ttl"><svg data-i="pill" width="18"></svg> <span id="pillTitle">Medicamentos</span></span><span class="streak" id="pillStreak"></span></h2>
           <div class="pill-body">
@@ -68,14 +60,25 @@
             <button class="pill-btn" id="pillBtn"><svg data-i="check" width="22"></svg><span>Ya las tomé</span></button>
           </div>
         </article>
-
         <article class="card glass span2-md">
           <h2>Agenda de hoy <button class="link" data-go="agenda">Ver semana</button></h2>
           <div class="day" id="agendaHoy"></div>
           <h3 class="sub">Mañana</h3>
           <div class="day compact" id="agendaMan"></div>
         </article>
-
+        <article class="card glass ai-card span2-md chispa-card">
+          <h2><span class="ai-title"><svg data-i="spark" width="18"></svg> Tu asistente sugiere</span><span><button class="icon-btn sm" id="chispaOtra" aria-label="Otras sugerencias"><svg data-i="shuffle" width="18"></svg></button> <button class="link" data-go="ideas">Ideas</button></span></h2>
+          <div class="deck" id="chispaDeck" aria-live="polite"><div class="muted small">Pensando en ideas para ti…</div></div>
+          <div class="deck-dots" id="chispaDots"></div>
+          <p class="muted small swipe-hint">Desliza ← para la siguiente · → para guardarla</p>
+          <div id="ideasHome"></div>
+        </article>
+        <article class="card glass">
+          <h2>Pendientes <span class="muted">Google Tasks</span></h2>
+          <div class="list" id="tareasHome"></div>
+          <p class="muted small swipe-hint">Desliza un pendiente → para completarlo</p>
+          <button class="btn ghost full" data-ask-fill="Mañana tengo que ">+ Agregar pendiente</button>
+        </article>
         <article class="card glass food-card">
           <h2><span class="ttl"><svg data-i="utensils" width="18"></svg><span>¿Qué <span id="foodTime">como</span>?</span></span><button class="icon-btn sm" id="foodNext" aria-label="Otra idea"><svg data-i="shuffle" width="18"></svg></button></h2>
           <div class="food" id="foodBox"></div>
@@ -84,33 +87,34 @@
           <button class="btn ghost full" id="recetasBtn"><svg data-i="search" width="18"></svg> Buscar recetas en internet</button>
           <div class="list compact" id="recetasList"></div>
         </article>
-
         <article class="card glass">
           <h2><span class="ttl"><svg data-i="repeat" width="18"></svg> Rutinas</span></h2>
           <div id="rutinasHome"></div>
         </article>
-
         <article class="card glass">
-          <h2>Pendientes <span class="muted">Google Tasks</span></h2>
-          <div class="list" id="tareasHome"></div>
-          <button class="btn ghost full" data-ask-fill="Mañana tengo que ">+ Agregar pendiente</button>
+          <h2>Próximos eventos</h2>
+          <div class="tl" id="eventosHome"></div>
         </article>
-
-        <article class="card glass ai-card span2-md">
-          <h2><span class="ai-title"><svg data-i="spark" width="18"></svg> Tu asistente sugiere</span> <button class="link" data-go="ideas">Todas</button></h2>
-          <div id="ideasHome"></div>
-        </article>
-
         <article class="card glass">
           <h2>Pagos próximos <span class="muted small">detalles en Dinero 🔒</span></h2>
           <div class="tl" id="pagosHome"></div>
         </article>
 
-        <article class="card glass">
-          <h2>Próximos eventos</h2>
-          <div class="tl" id="eventosHome"></div>
-        </article>
 
+
+
+
+
+
+
+
+
+        <article class="card glass guard-card" id="guardCard" hidden>
+          <h2>Rol de guardias <span class="muted" id="guardLetra"></span></h2>
+          <div class="guard-now"><span class="guard-badge" id="guardHoy">–</span><span class="muted" id="guardMan"></span></div>
+          <div class="guard-strip" id="guardStrip" aria-label="Próximos 14 días"></div>
+          <div class="legend"><span><i class="lg g"></i>Guardia (todo el día)</span><span><i class="lg p"></i>Posguardia</span><span><i class="lg l"></i>Libre</span></div>
+        </article>
         <button class="card glass money-lock span-all" data-go="dinero" aria-label="Abrir finanzas protegidas">
           <span class="ml-ic"><svg data-i="lock" width="26"></svg></span>
           <span class="ml-x"><b>Finanzas protegidas</b><span class="muted small" id="mlTxt">Saldos, deudas, presupuesto y movimientos. Se abren con Windows Hello o tu huella.</span></span>
@@ -121,12 +125,14 @@
 
     <!-- ===== AGENDA ===== -->
     <section class="screen" id="s-agenda" aria-labelledby="h-agenda">
-      <div class="hello"><h1 id="h-agenda">Agenda</h1><p>Tu semana con guardias, citas y pendientes. Todo vive en Google Calendar y Google Tasks.</p></div>
+      <div class="hello"><h1 id="h-agenda">Agenda</h1><p>Guardias, citas y pendientes de la semana.</p></div>
       <div class="grid">
         <article class="card glass span-all">
           <h2>Rol de guardias · 14 días <button class="btn ghost sm" data-ask-fill="Mi próxima guardia es el ">Configurar rol</button></h2>
           <div class="guard-strip big" id="guardStrip2"></div>
+          <div class="legend"><span><i class="lg g"></i>Guardia</span><span><i class="lg p"></i>Posguardia</span><span><i class="lg l"></i>Libre</span></div>
         </article>
+        <button class="card glass dia-card span-all" data-go="dia" aria-label="Abrir Mi día"><span class="ttl"><svg data-i="clock" width="18"></svg> Mi día: bloques de hoy</span><span class="muted small">Organiza tu día con IA y marca lo que vas haciendo</span></button>
         <article class="card glass span2-md"><h2>Semana <button class="btn ghost sm" id="syncAll">Sincronizar Calendar</button></h2><div id="semana"></div></article>
         <article class="card glass"><h2>Pendientes</h2><div class="list" id="tareasAll"></div><button class="btn ghost full" data-ask-fill="Pendiente: ">+ Agregar</button></article>
       </div>
@@ -286,9 +292,12 @@
 
     <!-- ===== SALUD ===== -->
     <section class="screen" id="s-salud" aria-labelledby="h-salud">
-      <div class="hello"><h1 id="h-salud">Salud</h1><p id="saludLine">Comidas, agua, presión, peso y sueño.</p></div>
-      <div class="grid">
-        <article class="card glass span2-md">
+      <div class="hello"><h1 id="h-salud">Salud</h1><p id="saludLine">Tu día, alimentación, ejercicio y mediciones.</p></div>
+      <div class="seg tabs-salud" id="saludTabs" role="tablist" aria-label="Apartados de salud">
+        <button role="tab" data-stab="hoy" class="on">Hoy</button><button role="tab" data-stab="comida">Alimentación</button><button role="tab" data-stab="ejercicio">Ejercicio</button><button role="tab" data-stab="medidas">Mediciones</button>
+      </div>
+      <div class="grid" id="saludGrid">
+        <article data-stab="comida" class="card glass span2-md">
           <h2><span class="ttl"><svg data-i="utensils" width="18"></svg> Nutrición de hoy</span><span class="muted" id="nutMeta"></span></h2>
           <div class="nut">
             <div class="ring big-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" stroke-opacity=".1" stroke-width="12"/><circle id="kcalRing" cx="60" cy="60" r="50" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/></svg><div class="ring-c"><b class="num" id="kcalNum">0</b><span class="muted small">kcal</span></div></div>
@@ -306,7 +315,7 @@
           </form>
         </article>
 
-        <article class="card glass span2-md act-card">
+        <article data-stab="hoy" class="card glass span2-md act-card">
           <h2><span class="ttl"><svg data-i="walk" width="18"></svg> Actividad</span><span class="hc-badge" id="hcSync">Health Connect</span></h2>
           <div class="act">
             <div class="ring big-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" stroke-opacity=".1" stroke-width="12"/><circle id="stepRing" cx="60" cy="60" r="50" fill="none" stroke="var(--ok)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/></svg><div class="ring-c"><b class="num" id="stepNum">0</b><span class="muted small" id="stepMeta">pasos</span></div></div>
@@ -323,13 +332,13 @@
           <div class="list compact" id="exList"></div>
         </article>
 
-        <article class="card glass water-card">
+        <article data-stab="hoy" class="card glass water-card">
           <h2><span class="ttl"><svg data-i="drop" width="18"></svg> Agua</span><span class="muted num" id="aguaTxt">–</span></h2>
           <div class="glass-fill" aria-hidden="true"><i id="aguaFill"></i></div>
           <div class="water-btns"><button class="btn ghost sm" data-agua="250">+250 ml</button><button class="btn ghost sm" data-agua="500">+500 ml</button></div>
         </article>
 
-        <article class="card glass" id="taCard">
+        <article data-stab="medidas" class="card glass" id="taCard">
           <h2><span class="ttl"><svg data-i="heart" width="18"></svg> Presión arterial</span><span class="ta-state" id="taState"></span></h2>
           <div class="ta-now"><b class="num" id="taNow">–/–</b><span class="muted small" id="taWhen"></span></div>
           <svg class="spark" id="taSpark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -341,7 +350,7 @@
           </form>
         </article>
 
-        <article class="card glass">
+        <article data-stab="medidas" class="card glass">
           <h2><span class="ttl"><svg data-i="scale" width="18"></svg> Peso</span><span class="muted" id="pesoMeta"></span></h2>
           <div class="ta-now"><b class="num" id="pesoNow">– kg</b><span class="small" id="pesoTrend"></span></div>
           <svg class="spark" id="pesoSpark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -349,27 +358,27 @@
           <form class="ta-form" id="pesoForm"><label class="sr" for="pesoIn">Peso de hoy</label><input id="pesoIn" inputmode="decimal" placeholder="kg"><button class="btn pri sm">Guardar</button></form>
         </article>
 
-        <article class="card glass">
+        <article data-stab="medidas" class="card glass">
           <h2><span class="ttl"><svg data-i="moon" width="18"></svg> Sueño</span><span class="muted">7 días</span></h2>
           <div class="sleep" id="suenoBars"></div>
           <form class="ta-form" id="suenoForm"><label class="sr" for="suenoIn">Horas de sueño</label><input id="suenoIn" inputmode="decimal" placeholder="horas"><button class="btn pri sm">Guardar</button></form>
         </article>
 
-        <article class="card glass">
+        <article data-stab="hoy" class="card glass">
           <h2><span class="ttl"><svg data-i="pill" width="18"></svg> Medicamentos</span><span class="streak" id="medStreak"></span></h2>
           <div class="kv"><span id="medTxt">Medicamentos</span><span class="muted" id="medHora">–</span></div>
           <div class="kv"><span class="muted">Hoy</span><b id="medHoy">–</b></div>
         </article>
 
-        <article class="card glass span-all">
-          <h2><span class="ttl"><svg data-i="spark" width="18"></svg> Tu plan de la semana</span><button class="btn ghost sm" id="coachBtn">Generar plan</button></h2>
+        <article data-stab="ejercicio" class="card glass span-all">
+          <h2><span class="ttl"><svg data-i="spark" width="18"></svg> Plan de ejercicio y comidas</span><button class="btn ghost sm" id="coachBtn">Generar plan</button></h2>
           <p class="muted" id="coachConsejo">Plan de comidas y ejercicio que se adapta a tus guardias, metas y gustos.</p>
           <div class="chips-row" id="coachMacros"></div>
           <div class="seg coach-days" id="coachDias" role="tablist" aria-label="Día"></div>
           <div class="coach-day" id="coachDia"></div>
         </article>
 
-        <article class="card glass span-all">
+        <article data-stab="comida" class="card glass span-all">
           <h2><span class="ttl"><svg data-i="calendar" width="18"></svg> Menú de la semana</span><span><button class="btn ghost sm" id="menuGen">Generar con IA</button> <button class="btn pri sm" id="menuSuper">Ingredientes al súper</button></span></h2>
           <div class="menu-grid" id="menuBox"><div class="muted">Genera un menú de 7 días con lo que te gusta, tus metas y tus guardias.</div></div>
         </article>
@@ -410,7 +419,7 @@
           <h2>Cocina y productos con Gemini</h2>
           <form class="inline-add" id="cocinaForm">
             <label class="sr" for="cocinaIn">Ingredientes, producto o pregunta</label>
-            <input id="cocinaIn" placeholder="Ej. pollo, arroz, espinaca · o «yogur Oikos» · o «qué cenar ligero»">
+            <input id="cocinaIn" placeholder="Ej. pollo, arroz, espinaca · o «yogur griego» · o «qué cenar ligero»">
             <label class="icon-btn photo" aria-label="Foto de un producto para analizarlo"><svg data-i="camera" width="20"></svg><input type="file" accept="image/*" capture="environment" id="prodFoto" hidden></label>
           </form>
           <div class="chips" style="margin:8px 0">
@@ -540,7 +549,7 @@
   <button data-go="inicio" class="on" aria-label="Inicio"><svg data-i="home"></svg><span class="lbl">Inicio</span></button>
   <button data-go="agenda" aria-label="Agenda"><svg data-i="calendar"></svg><span class="lbl">Agenda</span></button>
   <button class="plus" data-go="asistente" aria-label="Asistente IA"><svg data-i="spark"></svg></button>
-  <button data-go="dinero" aria-label="Dinero"><svg data-i="wallet"></svg><span class="lbl">Dinero</span></button>
+  <button data-go="salud" aria-label="Salud"><svg data-i="heart"></svg><span class="lbl">Salud</span></button>
   <button data-go="mas" aria-label="Más"><svg data-i="grid"></svg><span class="lbl">Más</span></button>
 </nav>
 
@@ -576,18 +585,29 @@
 <div class="sheet-bg" id="masBg"></div>
 <div class="sheet glass" id="mas" role="dialog" aria-labelledby="masT">
   <h2 id="masT">Más</h2>
+  <h3 class="mas-sub">Planear</h3>
   <div class="mas-grid">
     <button data-go="dia"><svg data-i="clock"></svg>Mi día</button>
     <button data-go="ideas"><svg data-i="bulb"></svg>Ideas</button>
     <button data-go="tu"><svg data-i="user"></svg>Tú</button>
-    <button id="notifBancoBtn" hidden><svg data-i="mail"></svg>Gastos por notificación</button>
+  </div>
+  <h3 class="mas-sub">Casa y salud</h3>
+  <div class="mas-grid">
     <button data-go="salud"><svg data-i="heart"></svg>Salud</button>
     <button data-go="super"><svg data-i="cart"></svg>Súper</button>
+    <button id="healthSync" hidden><svg data-i="repeat"></svg>Sincronizar salud</button>
+  </div>
+  <h3 class="mas-sub">Finanzas 🔒</h3>
+  <div class="mas-grid">
+    <button data-go="dinero"><svg data-i="wallet"></svg>Dinero</button>
+    <button id="notifBancoBtn" hidden><svg data-i="mail"></svg>Gastos por notificación</button>
+  </div>
+  <h3 class="mas-sub">App</h3>
+  <div class="mas-grid">
     <button data-go="ajustes"><svg data-i="gear"></svg>Ajustes</button>
     <button data-theme-toggle><svg data-i="moon"></svg>Tema</button>
     <button id="lockToggle" hidden><svg data-i="finger"></svg><span>Bloqueo con huella</span></button>
     <button id="healthBtn" hidden><svg data-i="heart"></svg>Permisos de salud</button>
-    <button id="healthSync" hidden><svg data-i="repeat"></svg>Sincronizar salud</button>
     <button id="signOutBtn" hidden><svg data-i="x"></svg>Cerrar sesión</button>
   </div>
 </div>

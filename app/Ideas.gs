@@ -19,13 +19,13 @@ function generarIdeas() {
   const res = anthropicAdapter_({
     model: props_().getProperty('AI_MODEL') || 'claude-haiku-5-5', effort: props_().getProperty('AI_EFFORT') || 'high', tools: [],
     system: [{ type: 'text', text: systemBase_(), cache_control: { type: 'ephemeral' } },
-      { type: 'text', text: 'Eres proactivo. Con el contexto JSON propone de 2 a 4 ideas NUEVAS (no repitas yaPropuestas), concretas y accionables. Tipos: 1 idea, 2 nueva meta, 3 alerta, 4 ahorro, 5 salud, 6 familia. Considera guardias/posguardias, energía y ánimo del diario, clima, hábitos con alerta y lo que sabes de él (memoria) para sugerir cosas realistas y personales; protege su ocio. Responde SOLO un JSON array: [{"tipo":n,"titulo":"≤60 caracteres","detalle":"≤240 caracteres con métrica y fecha de revisión","accion":"tarea|meta|evento|ninguna","fuente":"finanzas|agenda|correo|salud"}]' }],
+      { type: 'text', text: 'Eres proactivo. Con el contexto JSON propone de 4 a 6 ideas NUEVAS (no repitas ni parafrasees yaPropuestas), concretas y accionables, de áreas DISTINTAS entre sí (salud, comida, ejercicio, agenda, aprendizaje, familia, ocio, orden; finanzas como máximo una). Al menos una debe ser un plan con 3 pasos dentro del detalle ("1) … 2) … 3) …"). Enfoque sorpresa de hoy: ' + ['descanso real tras guardia','comida y proteína','movimiento corto','aprendizaje','relaciones','orden y pendientes','ocio y diversión'][Math.floor(Math.random()*7)] + '. Tipos: 1 idea, 2 nueva meta, 3 alerta, 4 ahorro, 5 salud, 6 familia. Considera guardias/posguardias, energía y ánimo del diario, clima, hábitos con alerta y lo que sabes de él (memoria) para sugerir cosas realistas y personales; protege su ocio. Responde SOLO un JSON array: [{"tipo":n,"titulo":"≤60 caracteres","detalle":"≤240 caracteres con métrica y fecha de revisión","accion":"tarea|meta|evento|ninguna","fuente":"finanzas|agenda|correo|salud"}]' }],
     messages: [{ role: 'user', content: JSON.stringify(ctx) }]
   });
   logAgent('ideas', res.usage.in, res.usage.out, '');
   let arr = [];
   try { arr = JSON.parse((res.text.match(/\[[\s\S]*\]/) || ['[]'])[0]); } catch (e) { arr = []; }
-  arr.slice(0, 4).forEach(function (i) {
+  arr.slice(0, 6).forEach(function (i) {
     appendRow(TABS.IDE, { fecha: new Date(), tipo: Number(i.tipo) || 1, titulo: String(i.titulo || '').slice(0, 80), detalle: String(i.detalle || '').slice(0, 300), accion: i.accion || 'ninguna', estado: 1, fuente: i.fuente || '' });
   });
   return { ok: true, texto: arr.length + ' ideas nuevas' };

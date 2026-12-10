@@ -565,4 +565,26 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #memList .x{display:flex;flex-direction:column;gap:2px;min-width:0}
 [data-ini].con-foto{padding:0;overflow:hidden}[data-ini].con-foto img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+
+/* ===== Orden nuevo: deslizar, chispas de IA, pestañas de Salud, menú Más agrupado ===== */
+.swipe{touch-action:pan-y;user-select:none;-webkit-user-select:none;will-change:transform}
+.swipe.arrastrando{cursor:grabbing}
+.deck{position:relative;min-height:150px}
+.chispa{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:var(--r-md);background:var(--glass-strong);border:1px solid var(--line)}
+.chispa b{font-size:16px;line-height:1.3}
+.chispa p{margin:0;line-height:1.45}
+.chispa ol{margin:2px 0 0;padding-left:20px;display:grid;gap:4px}
+.chispa .tp{align-self:flex-start;font-size:12px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,transparent);text-transform:capitalize}
+.deck-dots{display:flex;gap:6px;justify-content:center;margin:10px 0 2px}
+.deck-dots i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.25}
+.deck-dots i.on{opacity:.9;width:16px;border-radius:3px}
+.swipe-hint{text-align:center;margin:2px 0 6px;font-size:12px}
+.chispa-card h2>span:last-child{display:flex;align-items:center;gap:6px}
+.tabs-salud{display:flex;width:100%;max-width:560px;margin:0 0 14px;overflow-x:auto}
+.tabs-salud button{flex:1;min-height:44px;white-space:nowrap;padding:0 12px}
+#saludGrid>[hidden]{display:none!important}
+.mas-sub{font-size:13px;font-weight:600;margin:14px 2px 8px;opacity:.7;text-transform:uppercase;letter-spacing:.04em}
+.mas-sub:first-of-type{margin-top:4px}
+#tareasHome .row.swipe,#tareasAll .row.swipe{background:var(--glass);border-radius:12px}
+@media (prefers-reduced-motion:reduce){.swipe{transition:none!important}}
 </style>

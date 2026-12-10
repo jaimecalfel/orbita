@@ -67,7 +67,9 @@ function marcarBloque(fecha, i, hecho) {
 function planSalud(regenerar) {
   const guardado = JSON.parse(getState('plan_salud') || 'null');
   const semana = Utilities.formatDate(new Date(), tz_(), 'YYYY-ww');
-  if (guardado && guardado.semana === semana && !regenerar) return guardado;
+  const hoyF = fmtDate_(new Date());
+  const cubreHoy = guardado && (guardado.dias || []).some(function (d) { return d.fecha === hoyF; });
+  if (guardado && guardado.semana === semana && cubreHoy && !regenerar) return conGuardiasReales_(guardado);
   const m = metasSalud_();
   let act = {}; try { act = actividad_(); } catch (e) {}
   const pasosProm = act.pasos7 ? Math.round(act.pasos7.reduce(function (s, x) { return s + x.v; }, 0) / 7) : null;
@@ -88,6 +90,18 @@ function planSalud(regenerar) {
   if (!plan || !plan.dias) throw new Error('No pude generar el plan; intenta de nuevo');
   plan.semana = semana; plan.creado = new Date().toISOString();
   setState('plan_salud', JSON.stringify(plan));
+  return conGuardiasReales_(plan);
+}
+
+/** El rol de guardias manda: cada día del plan toma el estado real (guardia/posguardia/libre) y en guardia el ejercicio baja a ligero. */
+function conGuardiasReales_(plan) {
+  (plan.dias || []).forEach(function (d) {
+    let real = 'libre'; try { real = estadoGuardia(new Date(d.fecha + 'T12:00:00')) || 'libre'; } catch (e) { return; }
+    if (real !== d.estado) {
+      d.estado = real;
+      if (real === 'guardia' && d.ejercicio) { d.ejercicio.intensidad = 'ligera'; d.ejercicio.minutos = Math.min(Number(d.ejercicio.minutos) || 15, 15); d.ejercicio.detalle = 'Día de guardia: movilidad o caminata corta si hay tiempo.'; }
+    }
+  });
   return plan;
 }
 

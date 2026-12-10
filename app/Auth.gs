@@ -26,8 +26,12 @@ function doPost(e) {
         return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
       }
       const fns = { hcIngest: function (p) { return recibirPayloadSalud_(p || {}); }, notificaciones: notificaciones, widget: widget, tomarPastillas: tomarPastillas, notifBanco: notifBanco };
-      if (!fns[body.fn]) throw new Error('Función no permitida');
-      out = { ok: true, data: fns[body.fn].apply(null, body.args || []) };
+      // La app Android abre las pantallas por aquí (Android guarda el permiso; la página nunca lo ve),
+      // así no hay que iniciar sesión de Google en cada apertura. Lo de administración sigue fuera.
+      const SOLO_ADMIN = { leerPestana: 1, escribirFila: 1, registrarDispositivo: 1 };
+      if (fns[body.fn]) out = { ok: true, data: fns[body.fn].apply(null, body.args || []) };
+      else if (!SOLO_ADMIN[body.fn]) out = { ok: true, data: api(body.fn, body.args || []) };
+      else throw new Error('Función no permitida');
       return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
     }
     const who = verificarIdToken_(body.idToken);
