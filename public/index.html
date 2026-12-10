@@ -605,6 +605,9 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
 .mas-sub:first-of-type{margin-top:4px}
 #tareasHome .row.swipe,#tareasAll .row.swipe{background:var(--glass);border-radius:12px}
 @media (prefers-reduced-motion:reduce){.swipe{transition:none!important}}
+.card h2{flex-wrap:wrap;row-gap:8px}
+.chispa-img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-bottom:4px;pointer-events:none}
+.card h2 .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}
 </style>
 
 </head>
@@ -2014,11 +2017,16 @@ function deslizable(el, op){
 
 // ---------- Tu asistente sugiere: chispas de IA que cambian en cada ingreso ----------
 let CH = [], chI = 0, chUlt = 0, chCargando = false;
-function chispaHtml(c){ const pasos = c.pasos || []; return `<div class="chispa"><span class="tp">${esc(c.emoji||'✦')} ${esc(c.tipo||'idea')}</span><b>${esc(sinMonto(c.titulo))}</b>${c.detalle?`<p>${esc(sinMonto(c.detalle))}</p>`:''}${pasos.length?`<ol>${pasos.map(p=>`<li>${esc(sinMonto(p))}</li>`).join('')}</ol>`:''}<div class="idea-acts"><button class="btn pri sm" data-chispa-ok>${pasos.length?'Hacerlo plan':'Guardar'}</button><button class="btn ghost sm" data-chispa-next>Otra</button></div></div>`; }
+const CHIMG = {};
+function imgChispa(c){
+  if (!c || CHIMG[c.id] !== undefined) return; let off = 0; try { off = +localStorage.getItem('img:off') || 0; } catch(e){} if (Date.now() < off) return;
+  CHIMG[c.id] = null; call('imagenIA', (c.titulo||'') + '. ' + (c.detalle||'')).then(r=>{ if (r && r.img){ CHIMG[c.id] = r.img; if (CH[chI] && CH[chI].id === c.id) { const d = $('#chispaDeck .chispa'); if (d && !d.querySelector('.chispa-img')) d.insertAdjacentHTML('afterbegin', `<img class="chispa-img" alt="" src="${r.img}">`); } } else { try { localStorage.setItem('img:off', Date.now() + 12*3600e3); } catch(e){} } }).catch(()=>{});
+}
+function chispaHtml(c){ const pasos = c.pasos || []; return `<div class="chispa">${CHIMG[c.id]?`<img class="chispa-img" alt="" src="${CHIMG[c.id]}">`:''}<span class="tp">${esc(c.emoji||'✦')} ${esc(c.tipo||'idea')}</span><b>${esc(sinMonto(c.titulo))}</b>${c.detalle?`<p>${esc(sinMonto(c.detalle))}</p>`:''}${pasos.length?`<ol>${pasos.map(p=>`<li>${esc(sinMonto(p))}</li>`).join('')}</ol>`:''}<div class="idea-acts"><button class="btn pri sm" data-chispa-ok>${pasos.length?'Hacerlo plan':'Guardar'}</button><button class="btn ghost sm" data-chispa-next>Otra</button></div></div>`; }
 function pintarChispa(){
   const deck = $('#chispaDeck'); if (!deck || !CH.length) return;
   if (chI >= CH.length){ loadChispas(true); return; }
-  deck.innerHTML = chispaHtml(CH[chI]);
+  deck.innerHTML = chispaHtml(CH[chI]); imgChispa(CH[chI]);
   $('#chispaDots').innerHTML = CH.map((_,i)=>`<i class="${i===chI?'on':''}"></i>`).join('');
   deslizable(deck.firstElementChild, { izq: ()=>{ chI++; pintarChispa(); }, der: ()=>guardarChispaActual() });
 }
