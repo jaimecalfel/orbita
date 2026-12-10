@@ -119,6 +119,7 @@ function setState(key, value) {
   const r = readTab(TABS.EST).find(function (x) { return x.clave === key; });
   if (r) sh.getRange(r._row, 2).setValue(value);
   else sh.appendRow([key, value]);
+  if (!/^(chispas|clima)/.test(key)) invalidarInicio_();   // lo que cambia el estado se ve al instante en Inicio
 }
 
 function logAgent(accion, tin, tout, detalle) {
@@ -130,4 +131,4 @@ function logAgent(accion, tin, tout, detalle) {
 function fmtDate_(d) { return Utilities.formatDate(new Date(d), tz_(), 'yyyy-MM-dd'); }
 
 /** Caché de la pantalla de Inicio (2 min). Cualquier cambio en el Sheet la invalida. */
-function invalidarInicio_() { try { CacheService.getScriptCache().remove('inicio_v1'); } catch (e) {} }
+function invalidarInicio_() { try { const c = CacheService.getScriptCache(); c.remove('inicio_v1'); c.put('inicio_gen', Utilities.getUuid(), 21600); } catch (e) {} }

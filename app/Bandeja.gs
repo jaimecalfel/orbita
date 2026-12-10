@@ -70,7 +70,13 @@ function bandejaInteligente() {
   meter(conMontos, analizarLote_(conMontos, iaCorreo_(true)));
   meter(sinMontos, analizarLote_(sinMontos, iaCorreo_(false)));
   threads.forEach(function (th) { th.addLabel(lab); });
-  guardarBandeja_(b);
+  // La IA tarda: mientras, pudiste agendar o descartar tarjetas. Se vuelve a leer la bandeja actual
+  // y solo se AGREGAN las propuestas nuevas (nunca se reescribe el estado de las que ya resolviste).
+  conCandado_(function () {
+    const actual = bandeja_();
+    b.filter(function (x) { return !actual.some(function (y) { return y.id === x.id || y.correo === x.correo; }); }).forEach(function (x) { actual.push(x); });
+    guardarBandeja_(actual);
+  });
   return { ok: true, texto: nuevas + ' propuestas nuevas', nuevas: nuevas };
 }
 
@@ -98,11 +104,32 @@ function bandejaCompras_() {
  * Resuelve una propuesta. accion: 'agenda' | 'tarea' | 'hecha' | 'planear' | 'gasto' | 'descartar'.
  * extra: { cta, monto, cat } para gasto.
  */
+function conCandado_(fn) {
+  const l = LockService.getScriptLock(); let ok = false;
+  try { ok = l.tryLock(15000); } catch (e) {}
+  try { return fn(); } finally { if (ok) try { l.releaseLock(); } catch (e) {} }
+}
+
 function resolverPropuesta(id, accion, extra) {
-  const b = bandeja_();
-  const x = b.find(function (k) { return k.id === id; });
-  if (!x) throw new Error('Propuesta no encontrada');
+  const x = conCandado_(function () {
+    const b = bandeja_();
+    const y = b.find(function (k) { return k.id === id; });
+    const libre = y && (y.estado === 'nueva' || (y.estado === 'procesando' && Date.now() - (y.tomado || 0) > 600000));
+    if (!libre) return null;                    // doble toque o ya atendida: no es error
+    y.estado = 'procesando'; y.tomado = Date.now(); guardarBandeja_(b);
+    return JSON.parse(JSON.stringify(y));
+  });
+  if (!x) return { ok: true, texto: 'Ya estaba resuelta', id: id };
   extra = extra || {};
+  const marcar_ = function (estado) {
+    conCandado_(function () {
+      const b = bandeja_();
+      const y = b.find(function (k) { return k.id === id; });
+      if (y) { y.estado = estado; guardarBandeja_(b); }
+    });
+    invalidarInicio_();
+  };
+  try {
   let texto = 'Listo';
   const hoy = fmtDate_(new Date());
   if (accion === 'agenda') {
@@ -117,14 +144,17 @@ function resolverPropuesta(id, accion, extra) {
     const r = registrarMovimiento({ tipo: 2, monto: Number(extra.monto) || x.monto, cta: Number(extra.cta) || 101,
       cat: extra.cat || guessCat(x.comercio || x.titulo), nota: (x.comercio || x.titulo) + ' [m:' + String(x.correo).slice(-6) + ']',
       fecha: x.fecha || x.recibido, forzar: !!extra.forzar });
-    if (r && r.duplicado) return r;          // el front pregunta si de todos modos lo agrega
+    if (r && r.duplicado) { marcar_('nueva'); return r; }          // el front pregunta si de todos modos lo agrega
     texto = r.texto || 'Gasto registrado';
   } else if (accion === 'hecha') {
     texto = 'Marcada como hecha';
   } else {
     texto = 'Descartada';
   }
-  x.estado = accion === 'descartar' ? 'descartada' : 'resuelta';
-  guardarBandeja_(b);
-  return { ok: true, texto: texto };
+  } catch (err) {
+    marcar_('nueva');
+    throw err;
+  }
+  marcar_(accion === 'descartar' ? 'descartada' : 'resuelta');
+  return { ok: true, texto: texto, id: id };
 }

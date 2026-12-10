@@ -561,6 +561,7 @@ button.cc:active{transform:scale(.98)}
 #ptr{position:fixed;top:0;left:50%;transform:translate(-50%,-48px);transition:transform .2s;z-index:50;padding:6px 14px;border-radius:16px;background:var(--accent,#2f80ed);color:#fff;font-size:13px}
 .btn,.chip,.icon-btn{transition:transform .12s ease}.btn:active,.chip:active,.icon-btn:active{transform:scale(.96)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.saliendo{opacity:0;transform:translateX(24px);transition:opacity .22s ease,transform .22s ease;pointer-events:none}
 .prop{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid rgba(127,127,127,.18)}
 .prop .x{flex:1 1 220px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .prop-acc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -1369,7 +1370,7 @@ function renderDiarioHome(){
 }
 function climaTxt(){ const c = H && H.clima; if (!c) return ''; const m = c.dias && c.dias[1]; return ` · ${c.ahora}° ${c.cielo.toLowerCase()}` + (m && m.lluvia >= 50 ? ` · mañana ${m.lluvia}% lluvia` : ''); }
 function renderBandeja(){
-  const b = H.bandeja || {items:[], compras:0}; let el = $('#bandejaCard');
+  const b0 = H.bandeja || {items:[], compras:0}; const b = { items: sinHechos(b0.items, 'p:'), compras: b0.compras||0 }; let el = $('#bandejaCard');
   if (!el){ const ref = $('#oneLiner'); const sec = ref && ref.closest('section'); const g = sec && sec.querySelector('.grid'); if (!g) return; el = document.createElement('article'); el.id='bandejaCard'; el.className='card glass span-all'; g.prepend(el); }
   el.hidden = !b.items.length && !b.compras;
   const TX = {tarea:'Tarea', evento:'Evento', aviso:'Aviso'};
@@ -1409,7 +1410,7 @@ function renderHome(){ try { renderBandeja(); renderDiarioHome(); } catch(e){}
   $('#agendaMan').innerHTML = agendaItems(H.agendaManana) || '<div class="muted small">Nada agendado.</div>';
 
   // Tareas
-  const tHtml = tareasHtml(H.tareas);
+  const tHtml = tareasHtml(sinHechos(H.tareas, 't:'));
   $('#tareasHome').innerHTML = tHtml.slice(0,6).join('') || '<div class="empty">Sin pendientes 🎉</div>';
   $('#tareasAll').innerHTML = tHtml.join('') || '<div class="empty">Sin pendientes 🎉</div>';
 
@@ -1418,7 +1419,8 @@ function renderHome(){ try { renderBandeja(); renderDiarioHome(); } catch(e){}
   $('#eventosHome').innerHTML = H.eventos.slice(0,5).map(evRow).join('') || '<div class="empty">Sin eventos</div>';
 
   // Ideas
-  $('#ideasHome').innerHTML = (H.ideas.length?'<h3 class="sub">Por revisar</h3>':'') + H.ideas.slice(0,2).map(i=>`<div class="idea"><span class="tp t${i.tipoId||1}">${esc(i.tipo)}</span><div class="x"><b>${esc(sinMonto(i.titulo))}</b>${i.detalle?`<p>${esc(sinMonto(i.detalle))}</p>`:''}<div class="idea-acts"><button class="btn pri sm" data-idea-ok="${i.id}">${i.accion==='meta'?'Crear plan':i.accion==='tarea'?'Hacerlo tarea':'Aceptar'}</button><button class="btn ghost sm" data-idea-no="${i.id}">Ahora no</button></div></div></div>`).join('') || '';
+  const ideasV = sinHechos(H.ideas, 'i:');
+  $('#ideasHome').innerHTML = (ideasV.length?'<h3 class="sub">Por revisar</h3>':'') + ideasV.slice(0,2).map(i=>`<div class="idea"><span class="tp t${i.tipoId||1}">${esc(i.tipo)}</span><div class="x"><b>${esc(sinMonto(i.titulo))}</b>${i.detalle?`<p>${esc(sinMonto(i.detalle))}</p>`:''}<div class="idea-acts"><button class="btn pri sm" data-idea-ok="${i.id}">${i.accion==='meta'?'Crear plan':i.accion==='tarea'?'Hacerlo tarea':'Aceptar'}</button><button class="btn ghost sm" data-idea-no="${i.id}">Ahora no</button></div></div></div>`).join('') || '';
 
   // Mi día
   renderDiaCard();
@@ -1490,12 +1492,12 @@ function renderDinero(){
   $('#mbIn').textContent = mx(d.ingresos); $('#mbOut').textContent = mx(d.gastos);
 
   // Por confirmar
-  const cc = d.comprasCorreo||[]; $('#comprasCard').hidden = !cc.length; $('#comprasN').textContent = cc.length;
+  const cc = sinHechos(d.comprasCorreo, 'p:'); $('#comprasCard').hidden = !cc.length; $('#comprasN').textContent = cc.length;
   const opts = (sel)=>(d.cuentas||[]).concat(d.tarjetas||[]).filter((c,i,a)=>c && a.findIndex(z=>z.id===c.id)===i).map(c=>`<option value="${c.id}" ${String(c.id)===String(sel)?'selected':''}>${esc(c.nombre)}</option>`).join('');
   $('#compras').innerHTML = cc.map(x=>`<div class="row prop"><div class="x"><b>${esc(x.comercio||x.titulo)}</b><span class="muted small">${dShort(x.fecha)} · ${esc(x.de)}</span></div><b class="num">${mx(x.monto)}</b><select data-pcta="${x.id}" aria-label="Tarjeta o cuenta"><option value="">¿Con qué tarjeta?</option>${opts(x.ctaSugerida)}</select><button class="btn sm" data-prop="${x.id}" data-acc="gasto">Agregar gasto</button><button class="icon-btn" data-prop="${x.id}" data-acc="descartar" aria-label="Descartar"><svg data-i="x" width="18"></svg></button></div>`).join('');
   $('#inboxCard').hidden = !d.porConfirmar.length;
   $('#inboxN').textContent = d.porConfirmar.length;
-  $('#inbox').innerHTML = d.porConfirmar.map(x=>`<div class="row"><div class="cat-ic" style="background:${CATCOL[x.catId%CATCOL.length]}">${esc(x.cat[0])}</div><div class="x"><b>${esc(String(x.nota).replace(/\s*\[m:\w+\]/,''))}</b><span class="muted small">${dShort(x.fecha)} · ${esc(x.cat)} · ${esc(x.cta)}</span></div><b class="num">${mx(x.monto)}</b><button class="icon-btn" data-ok="${x.id}" aria-label="Confirmar"><svg data-i="check" width="18"></svg></button><button class="icon-btn" data-no="${x.id}" aria-label="Descartar"><svg data-i="x" width="18"></svg></button></div>`).join('');
+  $('#inbox').innerHTML = sinHechos(d.porConfirmar, 'm:').map(x=>`<div class="row"><div class="cat-ic" style="background:${CATCOL[x.catId%CATCOL.length]}">${esc(x.cat[0])}</div><div class="x"><b>${esc(String(x.nota).replace(/\s*\[m:\w+\]/,''))}</b><span class="muted small">${dShort(x.fecha)} · ${esc(x.cat)} · ${esc(x.cta)}</span></div><b class="num">${mx(x.monto)}</b><button class="icon-btn" data-ok="${x.id}" aria-label="Confirmar"><svg data-i="check" width="18"></svg></button><button class="icon-btn" data-no="${x.id}" aria-label="Descartar"><svg data-i="x" width="18"></svg></button></div>`).join('');
 
   // Cuentas
   CUENTAS = d.cuentas;
@@ -1529,8 +1531,9 @@ function renderDinero(){
   $('#mbApart').innerHTML = d.apartados.map(a=>`<div class="row"><div class="x"><b>${esc(a.nombre)}</b><span class="muted small num">${a.mensual?mx(a.mensual)+'/mes':'por definir'} · acumulado ${mx(a.acumulado)}</span></div></div>`).join('');
   $('#mbSubs').innerHTML = d.suscripciones.map(s=>`<div class="row"><div class="x"><b>${esc(s.nombre)}</b><span class="muted small">${s.meses} meses seguidos</span></div><b class="num">${mx(s.monto)}/mes</b></div>`).join('') || '<div class="muted small">Sin cargos repetidos detectados todavía.</div>';
 
-  $('#ideasFinCard').hidden = !(d.ideasFinanzas||[]).length;
-  $('#ideasFin').innerHTML = (d.ideasFinanzas||[]).map(i=>`<div class="idea"><span class="tp t${i.tipoId||1}">${esc(i.tipo)}</span><div class="x"><b>${esc(i.titulo)}</b>${i.detalle?`<p>${esc(i.detalle)}</p>`:''}<div class="idea-acts"><button class="btn pri sm" data-idea-ok="${i.id}">${i.accion==='meta'?'Crear plan':i.accion==='tarea'?'Hacerlo tarea':'Aceptar'}</button><button class="btn ghost sm" data-idea-no="${i.id}">Ahora no</button></div></div></div>`).join('');
+  const ifin = sinHechos(d.ideasFinanzas, 'i:');
+  $('#ideasFinCard').hidden = !ifin.length;
+  $('#ideasFin').innerHTML = ifin.map(i=>`<div class="idea"><span class="tp t${i.tipoId||1}">${esc(i.tipo)}</span><div class="x"><b>${esc(i.titulo)}</b>${i.detalle?`<p>${esc(i.detalle)}</p>`:''}<div class="idea-acts"><button class="btn pri sm" data-idea-ok="${i.id}">${i.accion==='meta'?'Crear plan':i.accion==='tarea'?'Hacerlo tarea':'Aceptar'}</button><button class="btn ghost sm" data-idea-no="${i.id}">Ahora no</button></div></div></div>`).join('');
   renderMovs(); paintIcons();
 }
 function renderMovs(){
@@ -1795,6 +1798,20 @@ setInterval(revisarAvisos, 60000);
 // ---------- Toast ----------
 let tt; function toast(t, bad){ $('#toastT').textContent=t; $('#toast svg').style.color = bad?'var(--bad)':'var(--ok)'; $('#toast').classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>$('#toast').classList.remove('on'),2800); }
 
+// ---------- Tarjetas resueltas: se quitan al instante y no regresan aunque llegue un Inicio viejo ----------
+const HECHOS_K = 'hechos:v1';
+function errTxt(err){ return String((err && err.message) || err || 'error').split('\n')[0].replace(/^.*?Error:\s*/, '').slice(0, 120); }
+function hechos(){ try { const o = JSON.parse(localStorage.getItem(HECHOS_K)||'{}'), lim = Date.now() - 36*36e5; for (const k in o) if (o[k] < lim) delete o[k]; return o; } catch(e){ return {}; } }
+function marcarHecho(k, on){ const o = hechos(); if (on === false) delete o[k]; else o[k] = Date.now(); try { localStorage.setItem(HECHOS_K, JSON.stringify(o)); } catch(e){} }
+function sinHechos(arr, pre){ const o = hechos(); return (arr||[]).filter(x=>!o[pre + x.id]); }
+/** Quita la tarjeta con animación; devuelve una función que la regresa si el servidor falla. */
+function quitar(el, k, despues){
+  if (k) marcarHecho(k);
+  if (el){ el.classList.add('saliendo'); }
+  const t = setTimeout(()=>{ if (el) el.hidden = true; if (despues) despues(); }, 240);
+  return ()=>{ clearTimeout(t); if (k) marcarHecho(k, false); if (el){ el.hidden = false; el.classList.remove('saliendo'); } if (despues) despues(); };
+}
+
 // ---------- Hojas ----------
 function openSheet(id){ $('#'+id).classList.add('on'); $('#'+(id==='sheet'?'sheetBg':id==='detalle'?'detBg':'masBg')).classList.add('on'); if(id==='sheet') setTimeout(()=>$('#fMonto').focus(),200); }
 function closeSheets(){ ['sheet','mas','detalle'].forEach(i=>$('#'+i).classList.remove('on')); ['sheetBg','masBg','detBg'].forEach(i=>$('#'+i).classList.remove('on')); }
@@ -1847,7 +1864,13 @@ document.addEventListener('click', e=>{
   const f = T.closest('#movFilter button'); if (f){ movF=+f.dataset.f; $$('#movFilter button').forEach(b=>b.classList.toggle('on',b===f)); renderMovs(); paintIcons(); return; }
   const pr = T.closest('[data-prop]'); if (pr && pr.tagName==='BUTTON'){ const id = pr.dataset.prop, acc = pr.dataset.acc; const extra = {};
     if (acc==='gasto'){ const s = document.querySelector(`[data-pcta="${id}"]`); if (!s.value){ toast('Elige con qué tarjeta o cuenta', true); s.focus(); return; } extra.cta = +s.value; }
-    pr.disabled = true; const run = (x)=>call('resolverPropuesta', id, acc, x).then(r=>{ if (r.duplicado){ if (confirm('Parece que ya estaba registrado. ¿Agregarlo de todos modos?')) return run(Object.assign({}, x, {forzar:true})); pr.disabled=false; return; } toast(r.texto); loadHome(true); if (acc==='gasto') loadDinero(); }).catch(err=>{ pr.disabled=false; toast('Error: '+(err.message||err), true); });
+    const fila = pr.closest('.prop'); if (fila) fila.querySelectorAll('button,select').forEach(b=>b.disabled=true);
+    const ESPERA = {agenda:'Agendando…', tarea:'Creando tarea…', planear:'Planeando en Mi día…', gasto:'Registrando gasto…', hecha:'Marcada como hecha ✓', descartar:'Descartada'};
+    toast(ESPERA[acc] || 'Listo');
+    const repinta = ()=>{ if (fila && fila.closest('#bandejaCard')) renderBandeja(); else if (fila && fila.closest('#compras')){ const n = $$('#compras .prop:not([hidden])').length; $('#comprasN').textContent = n; $('#comprasCard').hidden = !n; } };
+    const deshacer = quitar(fila, 'p:'+id, repinta);
+    const run = (x)=>call('resolverPropuesta', id, acc, x).then(r=>{ if (r.duplicado){ if (confirm('Parece que ya estaba registrado. ¿Agregarlo de todos modos?')) return run(Object.assign({}, x, {forzar:true})); deshacer(); if (fila) fila.querySelectorAll('button,select').forEach(b=>b.disabled=false); return; } toast(r.texto || 'Listo'); loadHome(); if (acc==='gasto') loadDinero(); })
+      .catch(err=>{ deshacer(); if (fila) fila.querySelectorAll('button,select').forEach(b=>b.disabled=false); toast('No se pudo: '+errTxt(err), true); });
     run(extra); return; }
   if (T.closest('[data-bandeja-leer]')){ toast('Revisando tu correo…'); call('bandejaInteligente').then(r=>{ toast(r.texto); loadHome(true); }).catch(err=>toast('Error: '+(err.message||err),true)); return; }
   const da = T.closest('[data-da],[data-de]'); if (da){ const k = da.dataset.da ? 'da' : 'de'; da.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===da)); da.parentElement.dataset.v = da.dataset[k]; return; }
@@ -1857,10 +1880,12 @@ document.addEventListener('click', e=>{
   const mo = T.closest('[data-olvidar]'); if (mo){ call('olvidar', mo.dataset.olvidar).then(()=>loadTu()); return; }
   if (T.closest('#notifBancoBtn')){ window.AndroidApp && AndroidApp.abrirAccesoNotificaciones(); toast('Activa “Asistente” en Acceso a notificaciones'); return; }
   if (T.closest('[data-reintentar]')){ $('#oneLiner').textContent = 'Cargando tu día…'; loadHome(true); return; }
-  const ok = T.closest('[data-ok]'); if (ok){ call('confirmarMovimiento', +ok.dataset.ok).then(r=>{ toast(r.texto); loadDinero(); loadHome(); }); return; }
-  const no = T.closest('[data-no]'); if (no){ call('descartarMovimiento', +no.dataset.no).then(r=>{ toast(r.texto); loadDinero(); loadHome(); }); return; }
-  const io = T.closest('[data-idea-ok]'); if (io){ call('aceptarIdea', +io.dataset.ideaOk).then(r=>{ toast(r.texto); loadIdeas(); loadHome(); }); return; }
-  const ino = T.closest('[data-idea-no]'); if (ino){ call('descartarIdea', +ino.dataset.ideaNo).then(r=>{ toast(r.texto); loadIdeas(); loadHome(); }); return; }
+  const ok = T.closest('[data-ok]'); if (ok){ const d = quitar(ok.closest('.row'), 'm:'+ok.dataset.ok); call('confirmarMovimiento', +ok.dataset.ok).then(r=>{ toast(r.texto); loadDinero(); loadHome(); }).catch(err=>{ d(); toast('No se pudo: '+errTxt(err), true); }); return; }
+  const no = T.closest('[data-no]'); if (no){ const d = quitar(no.closest('.row'), 'm:'+no.dataset.no); call('descartarMovimiento', +no.dataset.no).then(r=>{ toast(r.texto); loadDinero(); loadHome(); }).catch(err=>{ d(); toast('No se pudo: '+errTxt(err), true); }); return; }
+  const io = T.closest('[data-idea-ok]'), ino = !io && T.closest('[data-idea-no]');
+  if (io || ino){ const b = io || ino, id = io ? io.dataset.ideaOk : ino.dataset.ideaNo; const caja = b.closest('#ideasAll') ? b.closest('.idea-acts') : b.closest('.idea');
+    toast(io ? 'Guardando idea…' : 'Idea descartada'); const d = quitar(caja, 'i:'+id);
+    call(io ? 'aceptarIdea' : 'descartarIdea', +id).then(r=>{ toast(r.texto); loadIdeas(); loadHome(); }).catch(err=>{ d(); toast('No se pudo: '+errTxt(err), true); }); return; }
   const ag = T.closest('[data-agua]'); if (ag){ S.agua += +ag.dataset.agua; renderSalud(); call('registrarSalud', {tipo:3, v1:+ag.dataset.agua}).then(r=>toast(r.texto)); return; }
   const st = T.closest('[data-store]'); if (st){ store = +st.dataset.store; renderSuper(); return; }
   const fq = T.closest('[data-freq]'); if (fq){ fq.disabled=true; call('agregarSuper', {prod:fq.dataset.freq, tienda:+fq.dataset.t, seccion:+fq.dataset.s, precio:+fq.dataset.p}).then(r=>{ toast(r.texto); loadSuper(); }); return; }
@@ -1892,9 +1917,11 @@ document.addEventListener('click', e=>{
     call('guardarAjustes', datos).then(r=>{ toast(r.texto); loadHome(); loadAjustes(); }).catch(err=>toast('Error: '+(err.message||err), true));
     return;
   }
-  if (T.closest('#pillBtn')){ H.pastillas.tomadaHoy = true; H.pastillas.racha = (H.pastillas.racha||0)+1; renderPill(); call('tomarPastillas').then(r=>toast(r.texto)); return; }
+  if (T.closest('#pillBtn')){ const antes = Object.assign({}, H.pastillas); H.pastillas.tomadaHoy = true; H.pastillas.racha = (H.pastillas.racha||0)+1; renderPill(); toast('Pastillas registradas ✓'); call('tomarPastillas').then(r=>{ toast(r.texto); loadHome(); }).catch(err=>{ H.pastillas = antes; renderPill(); toast('No se pudo: '+errTxt(err), true); }); return; }
   if (T.closest('#foodNext')){ foodIdx++; renderFood(true); return; }
-  const rut = T.closest('[data-rut]'); if (rut){ rut.disabled = true; call('hacerRutina', rut.dataset.rut).then(r=>{ toast(r.texto); loadHome(); }); return; }
+  const rut = T.closest('[data-rut]'); if (rut){ const r0 = (H.rutinas||[]).find(x=>String(x.id)===rut.dataset.rut); const copia = r0 && Object.assign({}, r0); if (r0){ r0.desde = 0; r0.faltan = r0.cada; }
+    rut.disabled = true; rut.textContent = '✓ Hecho'; const box = rut.closest('.rut'); if (box){ box.classList.remove('late'); const m = box.querySelector('.meter i'); if (m){ m.style.width = '0%'; m.className = ''; } const s = box.querySelector('.rut-top span'); if (s){ s.textContent = r0 ? 'en '+r0.cada+' d' : 'hecho hoy'; s.className = 'small muted'; } }
+    toast('Registrado ✓'); call('hacerRutina', rut.dataset.rut).then(r=>{ toast(r.texto); loadHome(); }).catch(err=>{ if (r0 && copia) Object.assign(r0, copia); rut.disabled = false; rut.textContent = 'Hecho hoy'; toast('No se pudo: '+errTxt(err), true); renderHome(); }); return; }
   if (T.closest('#mPrev') || T.closest('#mNext')){ const [y,m]=ym.split('-').map(Number); const d=new Date(y, m-1+(T.closest('#mNext')?1:-1), 1); ym=iso(d).slice(0,7); loadDinero(); return; }
   if (T.closest('#pdfBtn')){ toast('Generando PDF…'); call('exportarMesPDF', ym).then(r=>{ toast(r.texto); if (r.url) window.open(r.url, '_blank'); }).catch(err=>toast('Error: '+(err.message||err), true)); return; }
   if (T.closest('#readMail')){ toast('Leyendo correos…'); call('leerCorreosBancarios').then(r=>{ toast(r.texto); loadDinero(); }); return; }
@@ -1906,7 +1933,8 @@ document.addEventListener('change', e=>{
   const bq = e.target.dataset && e.target.dataset.blq; if (bq !== undefined && PLAN_DIA){ PLAN_DIA.bloques[+bq].hecho = e.target.checked; renderDia(); if (H) { H.planDia = PLAN_DIA; renderDiaCard(); } call('marcarBloque', PLAN_DIA.fecha, +bq, e.target.checked).then(r=>e.target.checked && toast(r.texto)); return; }
   const sup = e.target.dataset && e.target.dataset.sup; if (sup){ const it = SP.items.find(i=>i.id==sup); it.hecho = e.target.checked; renderSuper(); call('marcarSuper', +sup, e.target.checked); return; }
   const fm = e.target.dataset && e.target.dataset.foto; if (fm && e.target.files[0]){ toast(fm==='comida'?'Analizando tu comida…':fm==='producto'?'Reconociendo el producto…':'Revisando tu despensa…'); fotoB64(e.target.files[0]).then(b=>call('analizarFoto', b, 'image/jpeg', fm)).then(r=>{ toast(r.texto, !r.ok); fm==='comida'?loadSalud():loadSuper(); }).catch(err=>toast('Error: '+(err.message||err),true)); e.target.value=''; return; }
-  const id = e.target.dataset && e.target.dataset.task; if (id) call('completarTarea', id).then(r=>{ toast(r.texto); loadHome(); }); });
+  const id = e.target.dataset && e.target.dataset.task; if (id && e.target.checked){ const filas = $$('[data-task]').filter(c=>c.dataset.task===id).map(c=>c.closest('.row')); toast('Tarea completada ✓');
+    const ds = filas.map((f,i)=>quitar(f, i ? null : 't:'+id)); call('completarTarea', id).then(r=>{ toast(r.texto); loadHome(); }).catch(err=>{ ds.forEach(d=>d()); e.target.checked = false; toast('No se pudo: '+errTxt(err), true); }); } });
 document.addEventListener('keydown', e=>{ if (e.key==='Escape') closeSheets(); });
 $('#micBtn').addEventListener('click', dictar);
 function onForm(id, fn){ $(id).addEventListener('submit', e=>{ e.preventDefault(); fn(); }); }

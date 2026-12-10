@@ -1,6 +1,6 @@
 /* sw.js — Service worker: abre rápido y funciona sin señal con la última versión de la app.
    Nunca guarda respuestas de Google (inicio de sesión ni Apps Script). */
-const CACHE = 'asistente-v12';
+const CACHE = 'asistente-v13';
 const SHELL = ['./', './index.html', './config.js', './auth.js', './lock.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {

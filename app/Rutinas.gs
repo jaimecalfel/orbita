@@ -11,6 +11,7 @@ function syncPastillas() { quitarPastillasDeCalendario_(); return { ok: true, te
 
 function tomarPastillas() {
   appendRow(TABS.SAL, { fecha: new Date(), tipo: 5, v1: 1, v2: '', nota: '' });
+  invalidarInicio_();
   return { ok: true, texto: 'Pastillas registradas ✓' };
 }
 

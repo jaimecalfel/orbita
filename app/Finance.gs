@@ -156,8 +156,11 @@ function resumen() {
 function inicio(forzar) {
   const cache = CacheService.getScriptCache();
   if (!forzar) { const c = cache.get('inicio_v1'); if (c) return JSON.parse(c); }
+  const gen = cache.get('inicio_gen');
   const out = inicioCalc_();
-  try { cache.put('inicio_v1', JSON.stringify(out), 21600); } catch (e) {}
+  // Si algo cambió mientras se calculaba (descartaste una tarjeta, completaste un pendiente…), no se guarda
+  // esta versión vieja en caché: así lo resuelto no "regresa".
+  try { if (cache.get('inicio_gen') === gen) cache.put('inicio_v1', JSON.stringify(out), 21600); } catch (e) {}
   return out;
 }
 
@@ -258,10 +261,12 @@ function detectarSuscripciones() {
 
 function confirmarMovimiento(id, patch) {
   updateRow(TABS.MOV, id, Object.assign({}, patch || {}, { estado: 1 }));
+  invalidarInicio_();
   return { ok: true, texto: 'Movimiento confirmado ✓' };
 }
 function descartarMovimiento(id) {
   updateRow(TABS.MOV, id, { estado: 9 });
+  invalidarInicio_();
   return { ok: true, texto: 'Movimiento descartado' };
 }
 

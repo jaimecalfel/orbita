@@ -40,15 +40,18 @@ function listarIdeas() {
 /** Aceptar: ejecuta la acción sugerida (crea tarea o meta) y marca la idea. */
 function aceptarIdea(id) {
   const i = readTab(TABS.IDE).find(function (x) { return String(x.id) === String(id); });
-  if (!i) throw new Error('Idea no encontrada');
+  if (!i) return { ok: true, texto: 'Ya estaba resuelta' };
+  if (Number(i.estado) > 1) return { ok: true, texto: 'Ya estaba resuelta' };
+  updateRow(TABS.IDE, id, { estado: 2 });          // se aparta antes de actuar: un doble toque no duplica
   let texto = 'Idea guardada';
   if (i.accion === 'tarea') texto = agregarTarea({ titulo: i.titulo, notas: i.detalle }).texto;
   if (i.accion === 'meta') { editarMeta({ desc: i.titulo, prio: 9 }); texto = planDeAccion(i.titulo + '. ' + (i.detalle || '')).texto; }
   updateRow(TABS.IDE, id, { estado: 2 });
+  invalidarInicio_();
   return { ok: true, texto: texto };
 }
 
-function descartarIdea(id) { updateRow(TABS.IDE, id, { estado: 3 }); return { ok: true, texto: 'Idea descartada' }; }
+function descartarIdea(id) { updateRow(TABS.IDE, id, { estado: 3 }); invalidarInicio_(); return { ok: true, texto: 'Idea descartada' }; }
 
 function agregarIdea(p) {
   appendRow(TABS.IDE, { fecha: new Date(), tipo: Number(p.tipo) || 1, titulo: p.titulo, detalle: p.detalle || '', accion: p.accion || 'ninguna', estado: 1, fuente: 'chat' });

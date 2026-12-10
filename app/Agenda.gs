@@ -103,6 +103,7 @@ function agendaDias(desde, dias) {
 
 /** Evento con o sin hora. p: {fecha:'YYYY-MM-DD', hora:'HH:mm'?, duracion min?, desc, tipo?, monto?, aviso?} */
 function agregarEventoAgenda(p) {
+  invalidarInicio_();
   if (!p.hora) return agregarEvento(p);
   const ini = new Date(p.fecha + 'T' + p.hora + ':00');
   const fin = new Date(ini.getTime() + (Number(p.duracion) || 60) * 60000);
@@ -134,6 +135,7 @@ function listarTareas() {
 
 /** p: {titulo, fecha?:'YYYY-MM-DD', notas?} */
 function agregarTarea(p) {
+  invalidarInicio_();
   const t = { title: p.titulo || p.desc };
   if (p.notas) t.notes = p.notas;
   if (p.fecha) t.due = String(p.fecha).slice(0, 10) + 'T00:00:00.000Z';
@@ -143,6 +145,7 @@ function agregarTarea(p) {
 
 function completarTarea(id) {
   Tasks.Tasks.patch({ status: 'completed' }, taskListId_(), id);
+  invalidarInicio_();
   return { ok: true, texto: 'Tarea completada ✓' };
 }
 
