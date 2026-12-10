@@ -698,6 +698,7 @@ document.addEventListener('click', e=>{
     call('guardarAjustes', datos).then(r=>{ toast(r.texto); loadHome(); loadAjustes(); }).catch(err=>toast('Error: '+(err.message||err), true));
     return;
   }
+  if (T.closest('#briefPrueba')){ const b = T.closest('#briefPrueba'); b.disabled = true; toast('Enviando el brief a tu correo…'); call('briefDiario').then(r=>toast(r.texto||'Brief enviado ✓')).catch(err=>toast('No se pudo: '+errTxt(err), true)).finally(()=>b.disabled=false); return; }
   if (T.closest('#pillBtn')){ const antes = Object.assign({}, H.pastillas); H.pastillas.tomadaHoy = true; H.pastillas.racha = (H.pastillas.racha||0)+1; renderPill(); toast('Pastillas registradas ✓'); call('tomarPastillas').then(r=>{ toast(r.texto); loadHome(); }).catch(err=>{ H.pastillas = antes; renderPill(); toast('No se pudo: '+errTxt(err), true); }); return; }
   if (T.closest('#foodNext')){ foodIdx++; renderFood(true); return; }
   const rut = T.closest('[data-rut]'); if (rut){ const r0 = (H.rutinas||[]).find(x=>String(x.id)===rut.dataset.rut); const copia = r0 && Object.assign({}, r0); if (r0){ r0.desde = 0; r0.faltan = r0.cada; }
