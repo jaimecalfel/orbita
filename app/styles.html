@@ -591,4 +591,88 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
 .card h2{flex-wrap:wrap;row-gap:8px}
 .chispa-img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-bottom:4px;pointer-events:none}
 .card h2 .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}
+
+/* ===== v2: Inicio compacto, sin capas fantasma en el teléfono y hojas que caben en pantalla dividida ===== */
+:root{--card-solid:rgba(255,255,255,.80)}
+:root[data-theme="dark"]{--card-solid:rgba(46,42,38,.94)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--card-solid:rgba(46,42,38,.94)}}
+/* En teléfono/Fold el desenfoque de cada tarjeta deja "parches" pegados al hacer scroll (WebView) y hace lenta la app:
+   las tarjetas usan fondo sólido translúcido; el vidrio se queda solo en barra, chat y hojas. */
+@media (max-width:1099px){
+  .card.glass,.chip.glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card-solid)}
+  body::before{filter:none}
+  .screen.on .card{animation:fadeIn .25s ease both}
+  .swipe{will-change:auto}
+  :root{--gap:10px;--pad:14px}
+  .card h2{font-size:17px;margin-bottom:8px}
+  .hello{margin:2px 0 10px}
+  .hello h1{font-size:26px;margin-bottom:2px}
+  .hello p{font-size:14px}
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.card h2 > span:last-child:not(.ttl){display:flex;align-items:center;gap:2px}
+.icon-btn.sm{width:40px;height:40px;min-width:40px}
+/* Agenda arriba */
+.agenda-card .day .it{padding:8px 10px}
+details.man{margin-top:8px}
+details.man summary{min-height:40px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:14px;color:var(--ink-2);list-style:none}
+details.man summary::-webkit-details-marker{display:none}
+details.man summary::after{content:"›";margin-left:auto;transition:transform .2s;font-size:18px}
+details.man[open] summary::after{transform:rotate(90deg)}
+/* Medicamentos en una línea */
+.pill-card{padding:10px 12px}
+.pill-card .pill-body{flex-wrap:nowrap;gap:10px}
+.pill-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--warn) 25%,transparent);flex:none}
+.pill-card .pill-count{flex:1;min-width:0}
+.pill-card .pill-count b{font-size:15px;font-weight:600;letter-spacing:0}
+.pill-card .pill-count .small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill-card .pill-btn{height:44px;padding:0 14px;flex:none}
+/* Mi día compacto */
+.dia-card{padding:10px 14px;gap:2px}
+.dia-card .meter{margin:6px 0 0}
+/* Listas y próximos más compactos */
+.tl{gap:6px}
+.tl .ev{padding:7px 10px;gap:10px}
+.tl .ev .x .small{font-size:12px}
+#tareasHome .row{padding:8px 0}
+.food{min-height:0}
+.food b{font-size:16px;margin-bottom:6px}
+.chispa{padding:12px;gap:4px}
+.deck{min-height:0}
+.chispa-img{aspect-ratio:21/9}
+.rut{padding:6px 0}
+.rut .btn{height:40px;padding:0 14px}
+.money-lock{padding:12px 14px;gap:12px}
+.ml-ic{width:42px;height:42px;border-radius:14px}
+.ml-x b{font-size:16px}
+.prop{padding:8px 0}
+.prop .btn.sm{height:40px;padding:0 12px;font-size:13px}
+/* Hojas: nunca más altas que la pantalla (pantalla dividida del Fold); se desplazan por dentro */
+.sheet{max-height:calc(100dvh - 12px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media (min-width:1100px){.sheet{max-height:calc(100dvh - 48px)}}
+/* Menú Más compacto: filas de 3–4 accesos, iconos pequeños */
+#mas{padding-top:14px}
+#mas h2{margin-bottom:4px;font-size:18px}
+.mas-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.mas-grid button{padding:10px 4px;gap:4px;font-size:12.5px;min-height:64px;justify-content:center;text-align:center;line-height:1.2}
+.mas-grid button svg{width:20px;height:20px}
+.mas-sub{margin:10px 2px 6px;font-size:12px}
+[hidden]{display:none!important}
+.chispa p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.chispa ol{font-size:14px}
+#tareasHome .row b{font-size:15px}
+#ideasHome .idea{margin:8px 0 0}
+/* Súper v2 */
+.sup-add{margin-top:0}
+.sup-hint{margin:8px 2px 10px}
+.sup-tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sup-tot>div{display:flex;flex-direction:column;gap:1px;padding:10px;border-radius:14px;background:var(--glass-strong);min-width:0}
+.sup-tot b{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.sup-tot .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meter.thick{height:8px}
+.super-head .store-seg{margin-top:10px}
+.sitem.nuevo{opacity:.7}
+.sup-p{flex:none;min-width:56px;text-align:right}
+.dgroup>b{display:flex;gap:6px;align-items:baseline;margin:10px 0 2px;font-size:14px}
+@media (max-width:420px){.sup-tot b{font-size:17px}.sup-tot>div{padding:8px}}
 </style>

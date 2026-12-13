@@ -23,7 +23,7 @@ function iaCorreo_(conMontos) {
 }
 
 const PROMPT_BANDEJA_ = 'Eres el asistente de un médico residente en CDMX. Hoy es {HOY}. Analiza cada correo y decide si requiere una acción. ' +
-  'Responde SOLO un JSON: [{"i":número del correo,"tipo":"tarea"|"evento"|"compra"|"aviso"|"nada","titulo":"≤70 caracteres","fecha":"YYYY-MM-DD o vacío","hora":"HH:MM o vacío","detalle":"≤140 caracteres","monto":número o 0,"comercio":"texto","u4":"últimos 4 dígitos de tarjeta si aparecen"}]. ' +
+  'Responde SOLO un JSON: [{"i":número del correo,"tipo":"tarea"|"evento"|"compra"|"aviso"|"nada","titulo":"≤70 caracteres","fecha":"YYYY-MM-DD o vacío","hora":"HH:MM o vacío","detalle":"≤140 caracteres","monto":número o 0,"comercio":"texto","u4":"últimos 4 dígitos de tarjeta si aparecen","tarjeta":"nombre del banco o de la tarjeta/cuenta con que se pagó si aparece"}]. ' +
   'tarea: algo que entregar o hacer (Classroom, trabajos, trámites). evento: cita, clase, junta, vuelo, reservación. compra: compra o cargo confirmado. ' +
   'aviso: algo importante sin acción clara. nada: publicidad, boletines, notificaciones sin importancia, alertas bancarias ya procesadas.';
 
@@ -63,21 +63,51 @@ function bandejaInteligente() {
       if (b.some(function (x) { return x.correo === c.id; })) return;
       b.push({ id: Utilities.getUuid().slice(0, 8), correo: c.id, hilo: c.hilo, tipo: r.tipo, titulo: r.titulo || c.asunto,
         fecha: r.fecha || '', hora: r.hora || '', detalle: r.detalle || '', de: c.de, recibido: fmtDate_(c.fecha),
-        monto: r.tipo === 'compra' ? Number(r.monto) || 0 : 0, comercio: r.comercio || '', u4: r.u4 || '', estado: 'nueva' });
+        monto: r.tipo === 'compra' ? Number(r.monto) || 0 : 0, comercio: r.comercio || '', u4: r.u4 || '', tarjeta: r.tarjeta || '', estado: 'nueva' });
       nuevas++;
     });
   }
   meter(conMontos, analizarLote_(conMontos, iaCorreo_(true)));
   meter(sinMontos, analizarLote_(sinMontos, iaCorreo_(false)));
+  const auto = cargarComprasAuto_(b);
   threads.forEach(function (th) { th.addLabel(lab); });
   // La IA tarda: mientras, pudiste agendar o descartar tarjetas. Se vuelve a leer la bandeja actual
   // y solo se AGREGAN las propuestas nuevas (nunca se reescribe el estado de las que ya resolviste).
   conCandado_(function () {
     const actual = bandeja_();
     b.filter(function (x) { return !actual.some(function (y) { return y.id === x.id || y.correo === x.correo; }); }).forEach(function (x) { actual.push(x); });
+    b.filter(function (x) { return x.auto; }).forEach(function (x) { const y = actual.find(function (k) { return k.id === x.id; }); if (y && y.estado === 'nueva') { y.estado = x.estado; y.auto = x.auto; y.cta = x.cta; } });
     guardarBandeja_(actual);
   });
-  return { ok: true, texto: nuevas + ' propuestas nuevas', nuevas: nuevas };
+  return { ok: true, texto: nuevas + ' propuestas nuevas' + (auto ? ' · ' + auto + ' compras cargadas solas a su tarjeta' : ''), nuevas: nuevas };
+}
+
+/**
+ * Si el correo dice con qué tarjeta se pagó (terminación o nombre de la tarjeta/banco), el gasto se carga solo
+ * a esa cuenta: ya no hay que elegirla. Si ya estaba registrado (alerta del banco), no se duplica.
+ */
+function ctaDeCompra_(x, ctas) {
+  ctas = ctas || readTab(TABS.CTA);
+  if (x.u4) { const c = ctas.find(function (k) { return String(k.u4) === String(x.u4).replace(/\D/g, '').slice(-4); }); if (c) return Number(c.id); }
+  const t = String(x.tarjeta || '').toLowerCase().trim();
+  if (t.length >= 3) {
+    const ids = Object.keys(CTAS).filter(function (k) { const n = String(CTAS[k]).toLowerCase(); return n.indexOf(t) >= 0 || t.indexOf(n.split(' ')[0]) >= 0; });
+    if (ids.length === 1) return Number(ids[0]);
+  }
+  return 0;
+}
+function cargarComprasAuto_(b) {
+  const ctas = readTab(TABS.CTA); let n = 0;
+  b.filter(function (x) { return x.estado === 'nueva' && x.tipo === 'compra' && x.monto > 0; }).forEach(function (x) {
+    const cta = ctaDeCompra_(x, ctas); if (!cta) return;
+    try {
+      const r = registrarMovimiento({ tipo: 2, monto: x.monto, cta: cta, cat: guessCat(x.comercio || x.titulo), origen: 2,
+        nota: (x.comercio || x.titulo) + ' [m:' + String(x.correo).slice(-6) + ']', fecha: x.fecha || x.recibido });
+      x.estado = 'resuelta'; x.auto = r && r.duplicado ? 'ya estaba' : 'cargada'; x.cta = cta; if (!(r && r.duplicado)) n++;
+    } catch (e) { logAgent('compra-auto-error', 0, 0, e.message); }
+  });
+  if (n) logAgent('bandeja', 0, 0, n + ' compras cargadas solas a su tarjeta');
+  return n;
 }
 
 /** Para Inicio: tareas/eventos/avisos completos; compras solo como conteo (sin montos). */
@@ -96,7 +126,8 @@ function bandejaCompras_() {
   const ctas = readTab(TABS.CTA);
   return bandeja_().filter(function (x) { return x.estado === 'nueva' && x.tipo === 'compra'; }).reverse().map(function (x) {
     const c = x.u4 ? ctas.find(function (k) { return String(k.u4) === String(x.u4); }) : null;
-    return { id: x.id, titulo: x.titulo, comercio: x.comercio, monto: x.monto, fecha: x.fecha || x.recibido, ctaSugerida: c ? Number(c.id) : '', de: x.de };
+    const sug = c ? Number(c.id) : ctaDeCompra_(x, ctas);
+    return { id: x.id, titulo: x.titulo, comercio: x.comercio, monto: x.monto, fecha: x.fecha || x.recibido, ctaSugerida: sug || '', de: x.de };
   });
 }
 

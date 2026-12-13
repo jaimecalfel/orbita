@@ -6,6 +6,9 @@
 
 function agregarSuper(p) {
   const f = FRECUENTES.find(function (x) { return x.prod.toLowerCase().indexOf(String(p.prod).toLowerCase().split(' ')[0]) === 0; });
+  // Si ya está pendiente en la lista, solo suma la cantidad (no duplica renglones)
+  const ya = readTab(TABS.SUP).find(function (r) { return !r.hecho && String(r.prod).toLowerCase().trim() === String(p.prod).toLowerCase().trim(); });
+  if (ya) { updateRow(TABS.SUP, ya.id, { cant: (Number(ya.cant) || 1) + (Number(p.cant) || 1), precio: Number(ya.precio) || Number(p.precio) || '' }); return { ok: true, texto: p.prod + ': ahora llevas ' + ((Number(ya.cant) || 1) + (Number(p.cant) || 1)) }; }
   appendRow(TABS.SUP, {
     tienda: Number(p.tienda) || (f ? f.tienda : 1), prod: p.prod, cant: Number(p.cant) || 1,
     precio: Number(p.precio) || (f ? f.precio : ''), hecho: '', seccion: Number(p.seccion) || (f ? f.seccion : 5)
@@ -62,4 +65,64 @@ function menuASuper() {
   let n = 0;
   j.lista.forEach(function (x) { if (actuales.indexOf(String(x.prod).toLowerCase()) < 0) { agregarSuper(x); n++; } });
   return { ok: true, texto: n + ' ingredientes agregados al súper' };
+}
+
+
+// ===================== Súper v2: agregar en lenguaje natural con precio aproximado =====================
+/**
+ * "2 yogur griego, leche y huevo" → la IA (Gemini, gratis) separa productos, cantidad, pasillo, tienda y
+ * precio aproximado en México. Solo viajan nombres de productos (nada de tus finanzas).
+ */
+function agregarSuperIA(texto) {
+  texto = String(texto || '').trim();
+  if (!texto) throw new Error('Escribe qué quieres agregar');
+  let arr = null;
+  if (geminiDisponible_()) {
+    try {
+      const tiendas = Object.keys(TIENDAS).map(function (k) { return k + '=' + TIENDAS[k]; }).join(', ');
+      arr = jsonDe_(gemini_('Lista del súper en México (CDMX). Convierte este texto en productos: "' + texto.slice(0, 400) + '". ' +
+        'Para cada producto estima el precio aproximado actual en pesos mexicanos de UNA pieza/presentación común y elige la tienda más lógica. ' +
+        'Secciones: 1 lácteos, 2 carnes y salchichonería, 3 frutas/verduras/congelados, 4 pan y tortillas, 5 despensa, 6 bebidas, 7 higiene y limpieza, 8 suplementos. Tiendas: ' + tiendas + '. ' +
+        'Responde SOLO JSON [{"prod":"nombre corto con presentación","cant":n,"seccion":n,"tienda":n,"precio":n}]',
+        { json: true, etiqueta: 'super-agregar', temperatura: 0.2 }).text, null);
+    } catch (e) { logAgent('super-ia-error', 0, 0, e.message); }
+  }
+  if (!Array.isArray(arr) || !arr.length) {
+    arr = texto.split(/,|\s+y\s+|\n/).map(function (t) { t = t.trim(); const m = t.match(/^(\d+)\s+(.*)$/); return { prod: m ? m[2] : t, cant: m ? Number(m[1]) : 1 }; }).filter(function (x) { return x.prod; });
+  }
+  arr = arr.filter(function (x) { return x && x.prod; }).slice(0, 20);
+  let total = 0;
+  arr.forEach(function (x) {
+    const precio = Math.max(0, Math.round(Number(x.precio) || 0));
+    agregarSuper({ prod: String(x.prod).slice(0, 60), cant: Number(x.cant) || 1, seccion: Number(x.seccion) || 5, tienda: Number(x.tienda) || undefined, precio: precio || undefined });
+    total += precio * (Number(x.cant) || 1);
+  });
+  return { ok: true, items: arr, total: total,
+    texto: 'Agregué ' + arr.map(function (x) { return (x.cant > 1 ? x.cant + ' ' : '') + x.prod; }).join(', ') + (total ? ' · ≈ $' + total.toLocaleString('es-MX') : '') };
+}
+
+/** Productos pendientes de la lista (para el chat: comparar con un ticket). */
+function listaSuperPendiente() {
+  return readTab(TABS.SUP).filter(function (r) { return !r.hecho; }).map(function (r) { return { id: r.id, prod: r.prod, cant: Number(r.cant) || 1, precio: Number(r.precio) || 0 }; });
+}
+
+/**
+ * Marca como comprados (en el carrito) los productos de la lista que coincidan con los nombres dados
+ * (de un ticket o de "ya compré leche y huevo"). Devuelve cuáles sí y cuáles faltaron.
+ */
+function marcarComprados(productos, ids) {
+  const pend = readTab(TABS.SUP).filter(function (r) { return !r.hecho; });
+  const norm = function (t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' '); };
+  const hechos = [];
+  (ids || []).forEach(function (id) { const r = pend.find(function (k) { return String(k.id) === String(id); }); if (r && hechos.indexOf(r) < 0) hechos.push(r); });
+  (productos || []).forEach(function (n) {
+    const w = norm(n).split(/\s+/).filter(function (x) { return x.length > 2; });
+    if (!w.length) return;
+    const r = pend.find(function (k) { const kn = norm(k.prod); return hechos.indexOf(k) < 0 && (kn.indexOf(w[0]) >= 0 || w.some(function (x) { return kn.split(/\s+/)[0] === x; })); });
+    if (r) hechos.push(r);
+  });
+  hechos.forEach(function (r) { updateRow(TABS.SUP, r.id, { hecho: 1 }); });
+  const faltan = pend.filter(function (r) { return hechos.indexOf(r) < 0; }).map(function (r) { return r.prod; });
+  return { ok: true, comprados: hechos.map(function (r) { return r.prod; }), faltan: faltan,
+    texto: hechos.length ? 'Taché de tu lista: ' + hechos.map(function (r) { return r.prod; }).join(', ') : 'No encontré esos productos en tu lista' };
 }

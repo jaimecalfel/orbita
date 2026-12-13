@@ -47,68 +47,50 @@
       </div>
 
       <div class="grid home-grid">
-        <button class="card glass dia-card" data-go="dia" aria-label="Abrir Mi día">
-          <span class="ttl"><svg data-i="clock" width="18"></svg> Mi día</span>
-          <span class="dia-now" id="diaNow">Toca para organizar tu día</span>
+        <article class="card glass span-all agenda-card" id="agendaCard">
+          <h2><span class="ttl"><svg data-i="calendar" width="18"></svg> Agenda de hoy</span><button class="link" data-go="agenda">Semana</button></h2>
+          <div class="day" id="agendaHoy"></div>
+          <details class="man"><summary><span>Mañana</span> <span class="muted small" id="agendaManN"></span></summary><div class="day compact" id="agendaMan"></div></details>
+        </article>
+        <article class="card glass pill-card span-all" id="pillCard" hidden>
+          <div class="pill-body">
+            <span class="pill-ic"><svg data-i="pill" width="20"></svg></span>
+            <div class="pill-count"><b id="pillTitle">Medicamentos</b><span class="muted small"><span id="pillLeft">–</span> · <span id="pillTxt">Tus medicamentos</span> <span class="streak" id="pillStreak"></span></span></div>
+            <button class="pill-btn" id="pillBtn"><svg data-i="check" width="20"></svg><span>Ya las tomé</span></button>
+          </div>
+        </article>
+        <button class="card glass dia-card span-all" id="diaCard" data-go="dia" aria-label="Abrir Mi día" hidden>
+          <span class="ttl"><svg data-i="clock" width="18"></svg> <span class="dia-now" id="diaNow">Mi día</span></span>
           <span class="dia-next muted small" id="diaNext"></span>
           <span class="meter"><i id="diaBar" style="width:0%"></i></span>
         </button>
-        <article class="card glass pill-card" id="pillCard">
-          <h2><span class="ttl"><svg data-i="pill" width="18"></svg> <span id="pillTitle">Medicamentos</span></span><span class="streak" id="pillStreak"></span></h2>
-          <div class="pill-body">
-            <div class="pill-count"><b class="num" id="pillLeft">–</b><span class="muted small" id="pillTxt">Tus medicamentos</span></div>
-            <button class="pill-btn" id="pillBtn"><svg data-i="check" width="22"></svg><span>Ya las tomé</span></button>
-          </div>
+        <article class="card glass" data-card="tareas">
+          <h2><span class="ttl"><svg data-i="check" width="18"></svg> Pendientes</span><button class="link" data-ask-fill="Mañana tengo que ">+ Agregar</button></h2>
+          <div class="list compact" id="tareasHome"></div>
         </article>
-        <article class="card glass span2-md">
-          <h2>Agenda de hoy <button class="link" data-go="agenda">Ver semana</button></h2>
-          <div class="day" id="agendaHoy"></div>
-          <h3 class="sub">Mañana</h3>
-          <div class="day compact" id="agendaMan"></div>
-        </article>
-        <article class="card glass ai-card span2-md chispa-card">
-          <h2><span class="ai-title"><svg data-i="spark" width="18"></svg> Tu asistente sugiere</span><span><button class="icon-btn sm" id="chispaOtra" aria-label="Otras sugerencias"><svg data-i="shuffle" width="18"></svg></button> <button class="link" data-go="ideas">Ideas</button></span></h2>
+        <article class="card glass ai-card chispa-card" data-card="chispas">
+          <h2><span class="ttl ai-title"><svg data-i="spark" width="18"></svg> Te sugiero</span><span><button class="icon-btn sm" id="chispaOtra" aria-label="Otras sugerencias"><svg data-i="shuffle" width="18"></svg></button><button class="icon-btn sm" data-ocultar="chispas" aria-label="Ocultar por hoy"><svg data-i="x" width="18"></svg></button></span></h2>
           <div class="deck" id="chispaDeck" aria-live="polite"><div class="muted small">Pensando en ideas para ti…</div></div>
           <div class="deck-dots" id="chispaDots"></div>
-          <p class="muted small swipe-hint">Desliza ← para la siguiente · → para guardarla</p>
           <div id="ideasHome"></div>
         </article>
-        <article class="card glass">
-          <h2>Pendientes <span class="muted">Google Tasks</span></h2>
-          <div class="list" id="tareasHome"></div>
-          <p class="muted small swipe-hint">Desliza un pendiente → para completarlo</p>
-          <button class="btn ghost full" data-ask-fill="Mañana tengo que ">+ Agregar pendiente</button>
-        </article>
-        <article class="card glass food-card">
-          <h2><span class="ttl"><svg data-i="utensils" width="18"></svg><span>¿Qué <span id="foodTime">como</span>?</span></span><button class="icon-btn sm" id="foodNext" aria-label="Otra idea"><svg data-i="shuffle" width="18"></svg></button></h2>
+        <article class="card glass food-card" data-card="comida">
+          <h2><span class="ttl"><svg data-i="utensils" width="18"></svg><span>¿Qué <span id="foodTime">como</span>?</span></span><span><button class="icon-btn sm" id="foodNext" aria-label="Otra idea"><svg data-i="shuffle" width="18"></svg></button><button class="icon-btn sm" data-ocultar="comida" aria-label="Ocultar por hoy"><svg data-i="x" width="18"></svg></button></span></h2>
           <div class="food" id="foodBox"></div>
           <div class="muted small" id="foodNote"></div>
           <div class="food-dots" id="foodDots"></div>
-          <button class="btn ghost full" id="recetasBtn"><svg data-i="search" width="18"></svg> Buscar recetas en internet</button>
+          <button class="link" id="recetasBtn"><svg data-i="search" width="16"></svg> Buscar recetas</button>
           <div class="list compact" id="recetasList"></div>
         </article>
-        <article class="card glass">
-          <h2><span class="ttl"><svg data-i="repeat" width="18"></svg> Rutinas</span></h2>
+        <article class="card glass" id="rutinasCard" data-card="rutinas" hidden>
+          <h2><span class="ttl"><svg data-i="repeat" width="18"></svg> Toca hoy</span><button class="icon-btn sm" data-ocultar="rutinas" aria-label="Ocultar por hoy"><svg data-i="x" width="18"></svg></button></h2>
           <div id="rutinasHome"></div>
         </article>
-        <article class="card glass">
-          <h2>Próximos eventos</h2>
+        <article class="card glass" data-card="proximos">
+          <h2><span class="ttl"><svg data-i="clock" width="18"></svg> Próximos</span><span class="muted small">pagos: detalle en Dinero 🔒</span></h2>
+          <div class="tl" id="pagosHome"></div>
           <div class="tl" id="eventosHome"></div>
         </article>
-        <article class="card glass">
-          <h2>Pagos próximos <span class="muted small">detalles en Dinero 🔒</span></h2>
-          <div class="tl" id="pagosHome"></div>
-        </article>
-
-
-
-
-
-
-
-
-
-
         <article class="card glass guard-card" id="guardCard" hidden>
           <h2>Rol de guardias <span class="muted" id="guardLetra"></span></h2>
           <div class="guard-now"><span class="guard-badge" id="guardHoy">–</span><span class="muted" id="guardMan"></span></div>
@@ -116,9 +98,9 @@
           <div class="legend"><span><i class="lg g"></i>Guardia (todo el día)</span><span><i class="lg p"></i>Posguardia</span><span><i class="lg l"></i>Libre</span></div>
         </article>
         <button class="card glass money-lock span-all" data-go="dinero" aria-label="Abrir finanzas protegidas">
-          <span class="ml-ic"><svg data-i="lock" width="26"></svg></span>
-          <span class="ml-x"><b>Finanzas protegidas</b><span class="muted small" id="mlTxt">Saldos, deudas, presupuesto y movimientos. Se abren con Windows Hello o tu huella.</span></span>
-          <span class="ml-go"><svg data-i="right" width="22"></svg></span>
+          <span class="ml-ic"><svg data-i="lock" width="22"></svg></span>
+          <span class="ml-x"><b>Finanzas protegidas</b><span class="muted small" id="mlTxt">Se abren con Windows Hello o tu huella.</span></span>
+          <span class="ml-go"><svg data-i="right" width="20"></svg></span>
         </button>
       </div>
     </section>
@@ -214,8 +196,8 @@
           <div class="cc-list" id="mbTarjetas"></div>
         </article>
 
-        <article class="card glass ai-card span-all" id="ideasFinCard" hidden>
-          <h2><span class="ai-title"><svg data-i="spark" width="18"></svg> Sugerencias para tus finanzas</span></h2>
+        <article class="card glass ai-card span-all" id="ideasFinCard">
+          <h2><span class="ai-title"><svg data-i="spark" width="18"></svg> Sugerencias para tus metas</span><button class="link" id="ideasFinBtn" type="button">Pedir a Claude</button></h2>
           <div id="ideasFin"></div>
         </article>
 
@@ -390,30 +372,34 @@
       <div class="hello"><h1 id="h-super">Súper</h1><p id="superLine">Tu lista por tienda y pasillo.</p></div>
       <div class="grid">
         <article class="card glass span-all super-head">
-          <div class="sh-row">
-            <div><div class="muted small">Total estimado</div><div class="big num" id="supTotal">–</div><div class="muted small" id="supPend"></div></div>
-            <div class="sh-bar"><div class="small muted" id="supPres">–</div></div>
-          </div>
-          <div class="seg store-seg" id="storeSeg" role="tablist" aria-label="Tienda"></div>
-          <form class="inline-add" id="superForm">
-            <label class="sr" for="superIn">Agregar producto</label>
-            <input id="superIn" placeholder="Agregar: ej. 2 yogur griego">
-            <label class="icon-btn photo" aria-label="Foto de un producto para agregarlo"><svg data-i="cart" width="20"></svg><input type="file" accept="image/*" capture="environment" data-foto="producto" hidden></label>
-            <label class="icon-btn photo" aria-label="Foto de refri o ticket"><svg data-i="camera" width="20"></svg><input type="file" accept="image/*" capture="environment" data-foto="despensa" hidden></label>
+          <form class="inline-add sup-add" id="superForm">
+            <label class="sr" for="superIn">Agregar al súper</label>
+            <input id="superIn" placeholder="Agrega: 2 yogur, leche y huevo" enterkeyhint="send" autocomplete="off">
+            <button type="button" class="icon-btn" id="supMic" aria-label="Dictar productos"><svg data-i="mic" width="20"></svg></button>
+            <label class="icon-btn photo" aria-label="Foto de lo que se te acabó"><svg data-i="camera" width="20"></svg><input type="file" accept="image/*" capture="environment" data-foto="despensa" hidden></label>
             <button class="send" aria-label="Agregar"><svg data-i="plus" width="20"></svg></button>
           </form>
+          <p class="muted small sup-hint">Escribe o dicta como hablas; calculo el precio aproximado y lo acomodo por pasillo. Foto del refri o de un empaque vacío → lo agrego solo.</p>
+          <div class="sup-tot">
+            <div><span class="muted small">Por comprar</span><b class="num" id="supPendN">–</b><span class="muted small" id="supPendC"></span></div>
+            <div><span class="muted small">En el carrito</span><b class="num" id="supCarN">–</b><span class="muted small" id="supCarC"></span></div>
+            <div><span class="muted small">Total aprox.</span><b class="num" id="supTotal">–</b><span class="muted small" id="supPres"></span></div>
+          </div>
+          <div class="meter thick"><i id="supBar" style="width:0%"></i></div>
+          <div class="seg store-seg" id="storeSeg" role="tablist" aria-label="Tienda"></div>
         </article>
         <article class="card glass span2-md">
-          <h2>Lista <button class="link" id="supClear">Quitar comprados</button></h2>
+          <h2><span class="ttl"><svg data-i="cart" width="18"></svg> Lista</span><span><button class="link" id="supTicket">Subir ticket</button><button class="link" id="supClear">Quitar comprados</button></span></h2>
           <div id="supList"></div>
         </article>
         <article class="card glass">
-          <h2>Precios en línea</h2>
-          <button class="btn ghost full" id="preciosBtn"><svg data-i="search" width="18"></svg> Buscar precios de mi lista</button>
+          <h2>Frecuentes <span class="muted">toca para agregar</span></h2>
+          <div class="freq" id="supFreq"></div>
+          <h2 style="margin-top:16px">Precios en internet</h2>
+          <button class="btn ghost full" id="preciosBtn"><svg data-i="search" width="18"></svg> Actualizar precios de mi lista</button>
           <div class="list compact" id="preciosList"></div>
           <button class="btn pri full" id="preciosGuardar" hidden>Usar estos precios en mi lista</button>
-          <h2 style="margin-top:18px">Frecuentes <span class="muted">toca para agregar</span></h2>
-          <div class="freq" id="supFreq"></div>
+          <span id="supPend" hidden></span>
         </article>
         <article class="card glass span-all" id="cocinaCard">
           <h2>Cocina y productos con Gemini</h2>
@@ -595,7 +581,6 @@
   <div class="mas-grid">
     <button data-go="salud"><svg data-i="heart"></svg>Salud</button>
     <button data-go="super"><svg data-i="cart"></svg>Súper</button>
-    <button id="healthSync" hidden><svg data-i="repeat"></svg>Sincronizar salud</button>
   </div>
   <h3 class="mas-sub">Finanzas 🔒</h3>
   <div class="mas-grid">

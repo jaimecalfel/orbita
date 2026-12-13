@@ -609,6 +609,90 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
 .card h2{flex-wrap:wrap;row-gap:8px}
 .chispa-img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-bottom:4px;pointer-events:none}
 .card h2 .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}
+
+/* ===== v2: Inicio compacto, sin capas fantasma en el teléfono y hojas que caben en pantalla dividida ===== */
+:root{--card-solid:rgba(255,255,255,.80)}
+:root[data-theme="dark"]{--card-solid:rgba(46,42,38,.94)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--card-solid:rgba(46,42,38,.94)}}
+/* En teléfono/Fold el desenfoque de cada tarjeta deja "parches" pegados al hacer scroll (WebView) y hace lenta la app:
+   las tarjetas usan fondo sólido translúcido; el vidrio se queda solo en barra, chat y hojas. */
+@media (max-width:1099px){
+  .card.glass,.chip.glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card-solid)}
+  body::before{filter:none}
+  .screen.on .card{animation:fadeIn .25s ease both}
+  .swipe{will-change:auto}
+  :root{--gap:10px;--pad:14px}
+  .card h2{font-size:17px;margin-bottom:8px}
+  .hello{margin:2px 0 10px}
+  .hello h1{font-size:26px;margin-bottom:2px}
+  .hello p{font-size:14px}
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.card h2 > span:last-child:not(.ttl){display:flex;align-items:center;gap:2px}
+.icon-btn.sm{width:40px;height:40px;min-width:40px}
+/* Agenda arriba */
+.agenda-card .day .it{padding:8px 10px}
+details.man{margin-top:8px}
+details.man summary{min-height:40px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:14px;color:var(--ink-2);list-style:none}
+details.man summary::-webkit-details-marker{display:none}
+details.man summary::after{content:"›";margin-left:auto;transition:transform .2s;font-size:18px}
+details.man[open] summary::after{transform:rotate(90deg)}
+/* Medicamentos en una línea */
+.pill-card{padding:10px 12px}
+.pill-card .pill-body{flex-wrap:nowrap;gap:10px}
+.pill-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--warn) 25%,transparent);flex:none}
+.pill-card .pill-count{flex:1;min-width:0}
+.pill-card .pill-count b{font-size:15px;font-weight:600;letter-spacing:0}
+.pill-card .pill-count .small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill-card .pill-btn{height:44px;padding:0 14px;flex:none}
+/* Mi día compacto */
+.dia-card{padding:10px 14px;gap:2px}
+.dia-card .meter{margin:6px 0 0}
+/* Listas y próximos más compactos */
+.tl{gap:6px}
+.tl .ev{padding:7px 10px;gap:10px}
+.tl .ev .x .small{font-size:12px}
+#tareasHome .row{padding:8px 0}
+.food{min-height:0}
+.food b{font-size:16px;margin-bottom:6px}
+.chispa{padding:12px;gap:4px}
+.deck{min-height:0}
+.chispa-img{aspect-ratio:21/9}
+.rut{padding:6px 0}
+.rut .btn{height:40px;padding:0 14px}
+.money-lock{padding:12px 14px;gap:12px}
+.ml-ic{width:42px;height:42px;border-radius:14px}
+.ml-x b{font-size:16px}
+.prop{padding:8px 0}
+.prop .btn.sm{height:40px;padding:0 12px;font-size:13px}
+/* Hojas: nunca más altas que la pantalla (pantalla dividida del Fold); se desplazan por dentro */
+.sheet{max-height:calc(100dvh - 12px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media (min-width:1100px){.sheet{max-height:calc(100dvh - 48px)}}
+/* Menú Más compacto: filas de 3–4 accesos, iconos pequeños */
+#mas{padding-top:14px}
+#mas h2{margin-bottom:4px;font-size:18px}
+.mas-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.mas-grid button{padding:10px 4px;gap:4px;font-size:12.5px;min-height:64px;justify-content:center;text-align:center;line-height:1.2}
+.mas-grid button svg{width:20px;height:20px}
+.mas-sub{margin:10px 2px 6px;font-size:12px}
+[hidden]{display:none!important}
+.chispa p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.chispa ol{font-size:14px}
+#tareasHome .row b{font-size:15px}
+#ideasHome .idea{margin:8px 0 0}
+/* Súper v2 */
+.sup-add{margin-top:0}
+.sup-hint{margin:8px 2px 10px}
+.sup-tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sup-tot>div{display:flex;flex-direction:column;gap:1px;padding:10px;border-radius:14px;background:var(--glass-strong);min-width:0}
+.sup-tot b{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.sup-tot .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meter.thick{height:8px}
+.super-head .store-seg{margin-top:10px}
+.sitem.nuevo{opacity:.7}
+.sup-p{flex:none;min-width:56px;text-align:right}
+.dgroup>b{display:flex;gap:6px;align-items:baseline;margin:10px 0 2px;font-size:14px}
+@media (max-width:420px){.sup-tot b{font-size:17px}.sup-tot>div{padding:8px}}
 </style>
 
 </head>
@@ -650,68 +734,50 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
       </div>
 
       <div class="grid home-grid">
-        <button class="card glass dia-card" data-go="dia" aria-label="Abrir Mi día">
-          <span class="ttl"><svg data-i="clock" width="18"></svg> Mi día</span>
-          <span class="dia-now" id="diaNow">Toca para organizar tu día</span>
+        <article class="card glass span-all agenda-card" id="agendaCard">
+          <h2><span class="ttl"><svg data-i="calendar" width="18"></svg> Agenda de hoy</span><button class="link" data-go="agenda">Semana</button></h2>
+          <div class="day" id="agendaHoy"></div>
+          <details class="man"><summary><span>Mañana</span> <span class="muted small" id="agendaManN"></span></summary><div class="day compact" id="agendaMan"></div></details>
+        </article>
+        <article class="card glass pill-card span-all" id="pillCard" hidden>
+          <div class="pill-body">
+            <span class="pill-ic"><svg data-i="pill" width="20"></svg></span>
+            <div class="pill-count"><b id="pillTitle">Medicamentos</b><span class="muted small"><span id="pillLeft">–</span> · <span id="pillTxt">Tus medicamentos</span> <span class="streak" id="pillStreak"></span></span></div>
+            <button class="pill-btn" id="pillBtn"><svg data-i="check" width="20"></svg><span>Ya las tomé</span></button>
+          </div>
+        </article>
+        <button class="card glass dia-card span-all" id="diaCard" data-go="dia" aria-label="Abrir Mi día" hidden>
+          <span class="ttl"><svg data-i="clock" width="18"></svg> <span class="dia-now" id="diaNow">Mi día</span></span>
           <span class="dia-next muted small" id="diaNext"></span>
           <span class="meter"><i id="diaBar" style="width:0%"></i></span>
         </button>
-        <article class="card glass pill-card" id="pillCard">
-          <h2><span class="ttl"><svg data-i="pill" width="18"></svg> <span id="pillTitle">Medicamentos</span></span><span class="streak" id="pillStreak"></span></h2>
-          <div class="pill-body">
-            <div class="pill-count"><b class="num" id="pillLeft">–</b><span class="muted small" id="pillTxt">Tus medicamentos</span></div>
-            <button class="pill-btn" id="pillBtn"><svg data-i="check" width="22"></svg><span>Ya las tomé</span></button>
-          </div>
+        <article class="card glass" data-card="tareas">
+          <h2><span class="ttl"><svg data-i="check" width="18"></svg> Pendientes</span><button class="link" data-ask-fill="Mañana tengo que ">+ Agregar</button></h2>
+          <div class="list compact" id="tareasHome"></div>
         </article>
-        <article class="card glass span2-md">
-          <h2>Agenda de hoy <button class="link" data-go="agenda">Ver semana</button></h2>
-          <div class="day" id="agendaHoy"></div>
-          <h3 class="sub">Mañana</h3>
-          <div class="day compact" id="agendaMan"></div>
-        </article>
-        <article class="card glass ai-card span2-md chispa-card">
-          <h2><span class="ai-title"><svg data-i="spark" width="18"></svg> Tu asistente sugiere</span><span><button class="icon-btn sm" id="chispaOtra" aria-label="Otras sugerencias"><svg data-i="shuffle" width="18"></svg></button> <button class="link" data-go="ideas">Ideas</button></span></h2>
+        <article class="card glass ai-card chispa-card" data-card="chispas">
+          <h2><span class="ttl ai-title"><svg data-i="spark" width="18"></svg> Te sugiero</span><span><button class="icon-btn sm" id="chispaOtra" aria-label="Otras sugerencias"><svg data-i="shuffle" width="18"></svg></button><button class="icon-btn sm" data-ocultar="chispas" aria-label="Ocultar por hoy"><svg data-i="x" width="18"></svg></button></span></h2>
           <div class="deck" id="chispaDeck" aria-live="polite"><div class="muted small">Pensando en ideas para ti…</div></div>
           <div class="deck-dots" id="chispaDots"></div>
-          <p class="muted small swipe-hint">Desliza ← para la siguiente · → para guardarla</p>
           <div id="ideasHome"></div>
         </article>
-        <article class="card glass">
-          <h2>Pendientes <span class="muted">Google Tasks</span></h2>
-          <div class="list" id="tareasHome"></div>
-          <p class="muted small swipe-hint">Desliza un pendiente → para completarlo</p>
-          <button class="btn ghost full" data-ask-fill="Mañana tengo que ">+ Agregar pendiente</button>
-        </article>
-        <article class="card glass food-card">
-          <h2><span class="ttl"><svg data-i="utensils" width="18"></svg><span>¿Qué <span id="foodTime">como</span>?</span></span><button class="icon-btn sm" id="foodNext" aria-label="Otra idea"><svg data-i="shuffle" width="18"></svg></button></h2>
+        <article class="card glass food-card" data-card="comida">
+          <h2><span class="ttl"><svg data-i="utensils" width="18"></svg><span>¿Qué <span id="foodTime">como</span>?</span></span><span><button class="icon-btn sm" id="foodNext" aria-label="Otra idea"><svg data-i="shuffle" width="18"></svg></button><button class="icon-btn sm" data-ocultar="comida" aria-label="Ocultar por hoy"><svg data-i="x" width="18"></svg></button></span></h2>
           <div class="food" id="foodBox"></div>
           <div class="muted small" id="foodNote"></div>
           <div class="food-dots" id="foodDots"></div>
-          <button class="btn ghost full" id="recetasBtn"><svg data-i="search" width="18"></svg> Buscar recetas en internet</button>
+          <button class="link" id="recetasBtn"><svg data-i="search" width="16"></svg> Buscar recetas</button>
           <div class="list compact" id="recetasList"></div>
         </article>
-        <article class="card glass">
-          <h2><span class="ttl"><svg data-i="repeat" width="18"></svg> Rutinas</span></h2>
+        <article class="card glass" id="rutinasCard" data-card="rutinas" hidden>
+          <h2><span class="ttl"><svg data-i="repeat" width="18"></svg> Toca hoy</span><button class="icon-btn sm" data-ocultar="rutinas" aria-label="Ocultar por hoy"><svg data-i="x" width="18"></svg></button></h2>
           <div id="rutinasHome"></div>
         </article>
-        <article class="card glass">
-          <h2>Próximos eventos</h2>
+        <article class="card glass" data-card="proximos">
+          <h2><span class="ttl"><svg data-i="clock" width="18"></svg> Próximos</span><span class="muted small">pagos: detalle en Dinero 🔒</span></h2>
+          <div class="tl" id="pagosHome"></div>
           <div class="tl" id="eventosHome"></div>
         </article>
-        <article class="card glass">
-          <h2>Pagos próximos <span class="muted small">detalles en Dinero 🔒</span></h2>
-          <div class="tl" id="pagosHome"></div>
-        </article>
-
-
-
-
-
-
-
-
-
-
         <article class="card glass guard-card" id="guardCard" hidden>
           <h2>Rol de guardias <span class="muted" id="guardLetra"></span></h2>
           <div class="guard-now"><span class="guard-badge" id="guardHoy">–</span><span class="muted" id="guardMan"></span></div>
@@ -719,9 +785,9 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
           <div class="legend"><span><i class="lg g"></i>Guardia (todo el día)</span><span><i class="lg p"></i>Posguardia</span><span><i class="lg l"></i>Libre</span></div>
         </article>
         <button class="card glass money-lock span-all" data-go="dinero" aria-label="Abrir finanzas protegidas">
-          <span class="ml-ic"><svg data-i="lock" width="26"></svg></span>
-          <span class="ml-x"><b>Finanzas protegidas</b><span class="muted small" id="mlTxt">Saldos, deudas, presupuesto y movimientos. Se abren con Windows Hello o tu huella.</span></span>
-          <span class="ml-go"><svg data-i="right" width="22"></svg></span>
+          <span class="ml-ic"><svg data-i="lock" width="22"></svg></span>
+          <span class="ml-x"><b>Finanzas protegidas</b><span class="muted small" id="mlTxt">Se abren con Windows Hello o tu huella.</span></span>
+          <span class="ml-go"><svg data-i="right" width="20"></svg></span>
         </button>
       </div>
     </section>
@@ -817,8 +883,8 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
           <div class="cc-list" id="mbTarjetas"></div>
         </article>
 
-        <article class="card glass ai-card span-all" id="ideasFinCard" hidden>
-          <h2><span class="ai-title"><svg data-i="spark" width="18"></svg> Sugerencias para tus finanzas</span></h2>
+        <article class="card glass ai-card span-all" id="ideasFinCard">
+          <h2><span class="ai-title"><svg data-i="spark" width="18"></svg> Sugerencias para tus metas</span><button class="link" id="ideasFinBtn" type="button">Pedir a Claude</button></h2>
           <div id="ideasFin"></div>
         </article>
 
@@ -993,30 +1059,34 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
       <div class="hello"><h1 id="h-super">Súper</h1><p id="superLine">Tu lista por tienda y pasillo.</p></div>
       <div class="grid">
         <article class="card glass span-all super-head">
-          <div class="sh-row">
-            <div><div class="muted small">Total estimado</div><div class="big num" id="supTotal">–</div><div class="muted small" id="supPend"></div></div>
-            <div class="sh-bar"><div class="small muted" id="supPres">–</div></div>
-          </div>
-          <div class="seg store-seg" id="storeSeg" role="tablist" aria-label="Tienda"></div>
-          <form class="inline-add" id="superForm">
-            <label class="sr" for="superIn">Agregar producto</label>
-            <input id="superIn" placeholder="Agregar: ej. 2 yogur griego">
-            <label class="icon-btn photo" aria-label="Foto de un producto para agregarlo"><svg data-i="cart" width="20"></svg><input type="file" accept="image/*" capture="environment" data-foto="producto" hidden></label>
-            <label class="icon-btn photo" aria-label="Foto de refri o ticket"><svg data-i="camera" width="20"></svg><input type="file" accept="image/*" capture="environment" data-foto="despensa" hidden></label>
+          <form class="inline-add sup-add" id="superForm">
+            <label class="sr" for="superIn">Agregar al súper</label>
+            <input id="superIn" placeholder="Agrega: 2 yogur, leche y huevo" enterkeyhint="send" autocomplete="off">
+            <button type="button" class="icon-btn" id="supMic" aria-label="Dictar productos"><svg data-i="mic" width="20"></svg></button>
+            <label class="icon-btn photo" aria-label="Foto de lo que se te acabó"><svg data-i="camera" width="20"></svg><input type="file" accept="image/*" capture="environment" data-foto="despensa" hidden></label>
             <button class="send" aria-label="Agregar"><svg data-i="plus" width="20"></svg></button>
           </form>
+          <p class="muted small sup-hint">Escribe o dicta como hablas; calculo el precio aproximado y lo acomodo por pasillo. Foto del refri o de un empaque vacío → lo agrego solo.</p>
+          <div class="sup-tot">
+            <div><span class="muted small">Por comprar</span><b class="num" id="supPendN">–</b><span class="muted small" id="supPendC"></span></div>
+            <div><span class="muted small">En el carrito</span><b class="num" id="supCarN">–</b><span class="muted small" id="supCarC"></span></div>
+            <div><span class="muted small">Total aprox.</span><b class="num" id="supTotal">–</b><span class="muted small" id="supPres"></span></div>
+          </div>
+          <div class="meter thick"><i id="supBar" style="width:0%"></i></div>
+          <div class="seg store-seg" id="storeSeg" role="tablist" aria-label="Tienda"></div>
         </article>
         <article class="card glass span2-md">
-          <h2>Lista <button class="link" id="supClear">Quitar comprados</button></h2>
+          <h2><span class="ttl"><svg data-i="cart" width="18"></svg> Lista</span><span><button class="link" id="supTicket">Subir ticket</button><button class="link" id="supClear">Quitar comprados</button></span></h2>
           <div id="supList"></div>
         </article>
         <article class="card glass">
-          <h2>Precios en línea</h2>
-          <button class="btn ghost full" id="preciosBtn"><svg data-i="search" width="18"></svg> Buscar precios de mi lista</button>
+          <h2>Frecuentes <span class="muted">toca para agregar</span></h2>
+          <div class="freq" id="supFreq"></div>
+          <h2 style="margin-top:16px">Precios en internet</h2>
+          <button class="btn ghost full" id="preciosBtn"><svg data-i="search" width="18"></svg> Actualizar precios de mi lista</button>
           <div class="list compact" id="preciosList"></div>
           <button class="btn pri full" id="preciosGuardar" hidden>Usar estos precios en mi lista</button>
-          <h2 style="margin-top:18px">Frecuentes <span class="muted">toca para agregar</span></h2>
-          <div class="freq" id="supFreq"></div>
+          <span id="supPend" hidden></span>
         </article>
         <article class="card glass span-all" id="cocinaCard">
           <h2>Cocina y productos con Gemini</h2>
@@ -1198,7 +1268,6 @@ ul.rev{margin:8px 0;padding-left:18px}ul.rev li{margin:4px 0}
   <div class="mas-grid">
     <button data-go="salud"><svg data-i="heart"></svg>Salud</button>
     <button data-go="super"><svg data-i="cart"></svg>Súper</button>
-    <button id="healthSync" hidden><svg data-i="repeat"></svg>Sincronizar salud</button>
   </div>
   <h3 class="mas-sub">Finanzas 🔒</h3>
   <div class="mas-grid">
@@ -1267,13 +1336,32 @@ function pedirServidor(fn, args){
     return j; });
   return window.AUTH.token().then(tk => fetch(CFG.API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({fn, args, idToken: tk}) })).then(r=>r.json());
 }
+/** Solo se guardan en el teléfono/PC respuestas sin cifras financieras (Dinero nunca se guarda). */
+const CACHEABLE = new Set(['inicio','agendaDias','salud','superLista','listarIdeas','muse','ajustes','planDia','planSalud','bitacora','dict','perfil']);
+try { Object.keys(localStorage).forEach(k=>{ if (/^cache:/.test(k) && !CACHEABLE.has(k.split(':')[1])) localStorage.removeItem(k); }); } catch(e){}
 function call(fn, ...args){
   if (LIVE) return new Promise((res, rej)=> google.script.run.withSuccessHandler(res).withFailureHandler(rej).api(fn, args));
   if (REMOTE) return pedirServidor(fn, args)
-    .then(j=>{ if (j.ok) { try{ localStorage.setItem('cache:'+fn+':'+JSON.stringify(args), JSON.stringify(j.data)); }catch(e){} return j.data; } if (j.auth) window.AUTH.reset(j.error); throw new Error(j.error); })
+    .then(j=>{ if (j.ok) { if (CACHEABLE.has(fn)) try{ localStorage.setItem('cache:'+fn+':'+JSON.stringify(args), JSON.stringify(j.data)); }catch(e){} return j.data; } if (j.auth) window.AUTH.reset(j.error); throw new Error(j.error); })
     .catch(err=>{ if (!navigator.onLine){ try{ const c=localStorage.getItem('cache:'+fn+':'+JSON.stringify(args)); if(c){ toast('Sin conexión: mostrando lo último guardado', true); return JSON.parse(c);} }catch(e){} } throw err; });
   return Promise.resolve(window.MOCK_API ? window.MOCK_API(fn, args) : null);
 }
+/**
+ * Abre cada pestaña al instante: pinta lo último guardado y luego actualiza con el servidor
+ * (el servidor de Google tarda 2–8 s; así ya no te quedas esperando para tocar algo).
+ */
+function swr(fn, args, pintar, alFallar){
+  let tuvo = false;
+  if (CACHEABLE.has(fn)) try { const c = localStorage.getItem('cache:'+fn+':'+JSON.stringify(args)); if (c){ tuvo = true; pintar(JSON.parse(c), true); } } catch(e){}
+  return call(fn, ...args).then(d=>pintar(d, false)).catch(err=>{ if (!tuvo && alFallar) alFallar(err); });
+}
+/** Precarga en segundo plano las pestañas más usadas para que abran con datos. */
+function precargar(){ let u = 0; try { u = +localStorage.getItem('precarga') || 0; } catch(e){} if (Date.now() - u < 10*60000) return; try { localStorage.setItem('precarga', Date.now()); } catch(e){}
+  ['salud','superLista','planDia','listarIdeas'].forEach((f,i)=>setTimeout(()=>call(f).catch(()=>{}), 2500 + i*1500)); }
+/** Salud se sincroniza sola (APK): al abrir la app y al entrar a Salud, máximo cada 20 min. */
+function saludAuto(){ if (!window.AndroidApp || !AndroidApp.sincronizarSalud) return; let u = 0; try { u = +localStorage.getItem('hc:ult') || 0; } catch(e){} if (Date.now() - u < 20*60000) return;
+  try { localStorage.setItem('hc:ult', Date.now()); if (AndroidApp.sincronizarSaludSilencio) AndroidApp.sincronizarSaludSilencio(); else AndroidApp.sincronizarSalud(); } catch(e){}
+  setTimeout(()=>{ const s = document.getElementById('s-salud'); if (s && s.classList.contains('on')) loadSalud(); }, 9000); }
 let P = { nombre:'', iniciales:'·', tarjetas:{} };
 function pintarFoto(){ let f = ''; try { f = localStorage.getItem('foto') || ''; } catch(e){}
   if (f) $$('[data-ini]').forEach(e=>{ e.innerHTML = `<img src="${f.replace(/"/g,'')}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">`; e.classList.add('con-foto'); }); }
@@ -1342,7 +1430,7 @@ function go2(name){
   if (name==='ideas') loadIdeas();
   if (name==='tu') loadTu();
   if (name==='asistente') loadBitacora();
-  if (name==='salud') loadSalud();
+  if (name==='salud'){ loadSalud(); saludAuto(); }
   if (name==='super') loadSuper();
   if (name==='ajustes') loadAjustes();
   if (name==='dia') loadDia();
@@ -1363,24 +1451,32 @@ function renderDiarioHome(){
   let el = $('#diarioCard'); const g = $('#bandejaCard')?.parentElement || document.querySelector('#s-inicio .grid'); if (!g) return;
   if (!el){ el = document.createElement('article'); el.id='diarioCard'; el.className='card glass'; g.appendChild(el); }
   const hora = new Date().getHours(), d = H.diarioHoy;
-  el.hidden = !!d || hora < 18;
+  el.hidden = !!d || hora < 18 || oculto('diario');
   if (el.hidden) return;
   const esc5 = (k)=>[1,2,3,4,5].map(n=>`<button type="button" class="dot5" data-d${k}="${n}" aria-label="${k==='a'?'Ánimo':'Energía'} ${n}">${n}</button>`).join('');
-  el.innerHTML = `<h2><span>¿Cómo estuvo tu día?</span></h2><div class="d5"><span class="muted small">Ánimo</span><div class="d5r">${esc5('a')}</div></div><div class="d5"><span class="muted small">Energía</span><div class="d5r">${esc5('e')}</div></div><label class="sr-only" for="dNota">Nota</label><input id="dNota" placeholder="Una línea (opcional)" maxlength="280"><button class="btn sm" id="dGuardar" style="margin-top:8px">Guardar</button>`;
+  el.innerHTML = `<h2><span>¿Cómo estuvo tu día?</span><button class="icon-btn sm" data-ocultar="diario" aria-label="Ocultar por hoy"><svg data-i="x" width="18"></svg></button></h2><div class="d5"><span class="muted small">Ánimo</span><div class="d5r">${esc5('a')}</div></div><div class="d5"><span class="muted small">Energía</span><div class="d5r">${esc5('e')}</div></div><label class="sr-only" for="dNota">Nota</label><input id="dNota" placeholder="Una línea (opcional)" maxlength="280"><button class="btn sm" id="dGuardar" style="margin-top:8px">Guardar</button>`;
 }
 function climaTxt(){ const c = H && H.clima; if (!c) return ''; const m = c.dias && c.dias[1]; return ` · ${c.ahora}° ${c.cielo.toLowerCase()}` + (m && m.lluvia >= 50 ? ` · mañana ${m.lluvia}% lluvia` : ''); }
 function renderBandeja(){
   const b0 = H.bandeja || {items:[], compras:0}; const b = { items: sinHechos(b0.items, 'p:'), compras: b0.compras||0 }; let el = $('#bandejaCard');
-  if (!el){ const ref = $('#oneLiner'); const sec = ref && ref.closest('section'); const g = sec && sec.querySelector('.grid'); if (!g) return; el = document.createElement('article'); el.id='bandejaCard'; el.className='card glass span-all'; g.prepend(el); }
-  el.hidden = !b.items.length && !b.compras;
+  if (!el){ const ag = $('#agendaCard'); if (!ag) return; el = document.createElement('article'); el.id='bandejaCard'; el.className='card glass span-all'; ag.after(el); }
+  el.hidden = (!b.items.length && !b.compras) || oculto('bandeja');
+  const todos = el.dataset.todos === '1', N = 2;
   const TX = {tarea:'Tarea', evento:'Evento', aviso:'Aviso'};
-  el.innerHTML = `<h2><span>De tu correo <span class="count">${b.items.length + b.compras}</span></span><button class="btn ghost sm" data-bandeja-leer>Revisar ahora</button></h2>` +
-    b.items.map(x=>`<div class="prop"><div class="x"><span class="muted small">${TX[x.tipo]||'Aviso'} · ${esc(x.de)}${x.fecha?' · '+dShort(x.fecha)+(x.hora?' '+esc(x.hora):''):''}</span><b>${esc(x.titulo)}</b>${x.detalle?`<span class="muted small">${esc(x.detalle)}</span>`:''}</div><div class="prop-acc">` +
-      (x.tipo==='tarea' ? `<button class="btn sm" data-prop="${x.id}" data-acc="agenda">A mi agenda</button><button class="btn ghost sm" data-prop="${x.id}" data-acc="hecha">Ya la hice</button><button class="btn ghost sm" data-prop="${x.id}" data-acc="planear">Planear en Mi día</button>`
+  el.innerHTML = `<h2><span class="ttl"><svg data-i="mail" width="18"></svg> De tu correo <span class="count">${b.items.length + b.compras}</span></span><span><button class="icon-btn sm" data-bandeja-leer aria-label="Revisar correo ahora"><svg data-i="repeat" width="18"></svg></button><button class="icon-btn sm" data-ocultar="bandeja" aria-label="Ocultar por hoy"><svg data-i="x" width="18"></svg></button></span></h2>` +
+    b.items.slice(0, todos ? 99 : N).map(x=>`<div class="prop"><div class="x"><span class="muted small">${TX[x.tipo]||'Aviso'} · ${esc(x.de)}${x.fecha?' · '+dShort(x.fecha)+(x.hora?' '+esc(x.hora):''):''}</span><b>${esc(x.titulo)}</b>${x.detalle?`<span class="muted small">${esc(x.detalle)}</span>`:''}</div><div class="prop-acc">` +
+      (x.tipo==='tarea' ? `<button class="btn sm" data-prop="${x.id}" data-acc="agenda">A mi agenda</button><button class="btn ghost sm" data-prop="${x.id}" data-acc="hecha">Ya la hice</button>`
        : x.tipo==='evento' ? `<button class="btn sm" data-prop="${x.id}" data-acc="agenda">Agendar</button>` : `<button class="btn ghost sm" data-prop="${x.id}" data-acc="tarea">Hacer tarea</button>`) +
       `<button class="btn ghost sm" data-prop="${x.id}" data-acc="descartar">Descartar</button></div></div>`).join('') +
-    (b.compras ? `<p class="muted small" style="margin-top:8px">Tienes ${b.compras} compra${b.compras>1?'s':''} por revisar en Dinero.</p>` : '');
+    (b.items.length > N ? `<button class="link" data-bandeja-mas>${todos ? 'Ver menos' : 'Ver ' + (b.items.length - N) + ' más'}</button>` : '') +
+    (b.compras ? `<p class="muted small" style="margin-top:6px">Tienes ${b.compras} compra${b.compras>1?'s':''} por revisar en Dinero.</p>` : '');
+  paintIcons(el);
 }
+/** Tarjetas que ocultas con la ✕ no regresan en todo el día (se guarda en este dispositivo). */
+function ocultosHoy(){ try { const o = JSON.parse(localStorage.getItem('ocultos')||'{}'); return o.fecha === iso(new Date()) ? o : { fecha: iso(new Date()), k: {} }; } catch(e){ return { fecha: iso(new Date()), k: {} }; } }
+function oculto(k){ return !!ocultosHoy().k[k]; }
+function ocultar(k){ const o = ocultosHoy(); o.k[k] = 1; try { localStorage.setItem('ocultos', JSON.stringify(o)); } catch(e){} aplicarOcultos(); }
+function aplicarOcultos(){ $$('#s-inicio [data-card]').forEach(c=>{ if (oculto(c.dataset.card)) c.hidden = true; }); }
 function renderHome(){ try { renderBandeja(); renderDiarioHome(); } catch(e){}
   if (!H) return;
   const now = new Date(); const h = now.getHours();
@@ -1408,19 +1504,21 @@ function renderHome(){ try { renderBandeja(); renderDiarioHome(); } catch(e){}
   // Agenda
   $('#agendaHoy').innerHTML = agendaItems(H.agendaHoy) || '<div class="empty">Sin eventos hoy. Disfruta tu tiempo libre.</div>';
   $('#agendaMan').innerHTML = agendaItems(H.agendaManana) || '<div class="muted small">Nada agendado.</div>';
+  $('#agendaManN').textContent = H.agendaManana.length ? H.agendaManana.length + (H.agendaManana.length===1?' evento':' eventos') : 'libre';
 
   // Tareas
   const tHtml = tareasHtml(sinHechos(H.tareas, 't:'));
-  $('#tareasHome').innerHTML = tHtml.slice(0,6).join('') || '<div class="empty">Sin pendientes 🎉</div>';
+  $('#tareasHome').innerHTML = (tHtml.slice(0,4).join('') + (tHtml.length > 4 ? `<button class="link" data-go="agenda">Ver ${tHtml.length-4} más</button>` : '')) || '<div class="muted small">Sin pendientes 🎉</div>';
   $('#tareasAll').innerHTML = tHtml.join('') || '<div class="empty">Sin pendientes 🎉</div>';
 
   // Pagos y eventos
-  $('#pagosHome').innerHTML = H.pagos.slice(0,5).map(p=>evRow({fecha:p.fecha,dias:p.dias,tipo:'Pago',desc:p.desc})).join('') || '<div class="empty">Sin pagos próximos</div>';
-  $('#eventosHome').innerHTML = H.eventos.slice(0,5).map(evRow).join('') || '<div class="empty">Sin eventos</div>';
+  const prox = H.pagos.slice(0,3).map(p=>({fecha:p.fecha,dias:p.dias,tipo:'Pago',desc:p.desc})).concat(H.eventos.slice(0,4)).sort((a,b)=>a.dias-b.dias).slice(0,5);
+  $('#pagosHome').innerHTML = prox.map(evRow).join('') || '<div class="muted small">Nada en los próximos días.</div>';
+  $('#eventosHome').innerHTML = '';
 
   // Ideas
   const ideasV = sinHechos(H.ideas, 'i:');
-  $('#ideasHome').innerHTML = (ideasV.length?'<h3 class="sub">Por revisar</h3>':'') + ideasV.slice(0,2).map(i=>`<div class="idea"><span class="tp t${i.tipoId||1}">${esc(i.tipo)}</span><div class="x"><b>${esc(sinMonto(i.titulo))}</b>${i.detalle?`<p>${esc(sinMonto(i.detalle))}</p>`:''}<div class="idea-acts"><button class="btn pri sm" data-idea-ok="${i.id}">${i.accion==='meta'?'Crear plan':i.accion==='tarea'?'Hacerlo tarea':'Aceptar'}</button><button class="btn ghost sm" data-idea-no="${i.id}">Ahora no</button></div></div></div>`).join('') || '';
+  $('#ideasHome').innerHTML = (ideasV.length?'<h3 class="sub">Por revisar</h3>':'') + ideasV.slice(0,1).map(i=>`<div class="idea"><span class="tp t${i.tipoId||1}">${esc(i.tipo)}</span><div class="x"><b>${esc(sinMonto(i.titulo))}</b>${i.detalle?`<p>${esc(sinMonto(i.detalle))}</p>`:''}<div class="idea-acts"><button class="btn pri sm" data-idea-ok="${i.id}">${i.accion==='meta'?'Crear plan':i.accion==='tarea'?'Hacerlo tarea':'Aceptar'}</button><button class="btn ghost sm" data-idea-no="${i.id}">Ahora no</button></div></div></div>`).join('') || '';
 
   // Mi día
   renderDiaCard();
@@ -1429,21 +1527,27 @@ function renderHome(){ try { renderBandeja(); renderDiarioHome(); } catch(e){}
   // Comida
   renderFood();
   // Rutinas
-  $('#rutinasHome').innerHTML = (H.rutinas||[]).map(r=>{ const pct = r.desde==null?100:Math.min(100, r.desde/r.cada*100); const late = r.faltan<=0;
+  const rutHoy = (H.rutinas||[]).filter(r=>r.desde!=null && r.faltan<=0);
+  $('#rutinasCard').hidden = !rutHoy.length || oculto('rutinas');
+  $('#rutinasHome').innerHTML = rutHoy.map(r=>{ const pct = r.desde==null?100:Math.min(100, r.desde/r.cada*100); const late = r.faltan<=0;
     return `<div class="rut ${late?'late':''}"><div class="rut-top"><b>${esc(r.nombre)}</b><span class="small ${late?'':'muted'}">${r.desde==null?'sin registro':late?(r.faltan===0?'toca hoy':'atrasada '+(-r.faltan)+' d'):'en '+r.faltan+' d'}</span></div><div class="meter"><i class="${late?'b':pct>75?'w':''}" style="width:${pct}%"></i></div><button class="btn ghost sm" data-rut="${r.id}">Hecho hoy</button></div>`; }).join('');
   if (H.sheetUrl) $('#sheetLink').href = H.sheetUrl;
   // Dinero mini
-  $('#mlTxt').textContent = H.porConfirmar ? H.porConfirmar + ' movimientos por confirmar. Se abre con ' + (window.AndroidApp ? 'tu huella' : 'Windows Hello') + '.' : 'Saldos, deudas, presupuesto y movimientos. Se abren con ' + (window.AndroidApp ? 'tu huella' : 'Windows Hello') + '.';
+  $('#mlTxt').textContent = (H.porConfirmar ? H.porConfirmar + ' por confirmar · ' : '') + 'se abre con ' + (window.AndroidApp ? 'tu huella' : 'Windows Hello');
+  aplicarOcultos();
   paintIcons();
 }
 function renderPill(){
   const p = H.pastillas || {}; const now = new Date(); const t = new Date(); const [hh,mm] = String(p.hora||'22:00').split(':').map(Number); t.setHours(hh,mm,0,0);
   const card = $('#pillCard'); card.classList.toggle('done', !!p.tomadaHoy); card.classList.toggle('due', !p.tomadaHoy && now>=t);
+  // Solo aparece desde 30 min antes de la toma y hasta que la registras (antes no ocupa espacio).
+  card.hidden = p.activo === false || !!p.tomadaHoy || now < new Date(t.getTime() - 30*60000);
   if (p.tomadaHoy){ $('#pillLeft').textContent = 'Tomadas hoy ✓'; }
   else if (now>=t){ $('#pillLeft').textContent = 'Es hora'; }
   else { const m = Math.round((t-now)/60000); $('#pillLeft').textContent = 'En ' + (m>=60? Math.floor(m/60)+' h '+(m%60)+' min' : m+' min'); }
   $('#pillBtn').disabled = !!p.tomadaHoy; $('#pillBtn span').textContent = p.tomadaHoy ? 'Listo' : 'Ya las tomé';
   if (p.texto) $('#pillTxt').textContent = p.texto; $('#pillTitle').textContent = 'Medicamentos · ' + (p.hora||'');
+  if (!card.hidden) paintIcons(card);
   $('#pillStreak').textContent = p.racha ? '🔥 ' + p.racha + (p.racha===1?' día':' días') : '';
 }
 function renderFood(anim){
@@ -1470,19 +1574,28 @@ function evRow(e){ return `<div class="ev"><span class="tag" style="background:$
 
 // ---------- Agenda semana ----------
 function loadSemana(){
-  call('agendaDias', iso(new Date()), 7).then(arr=>{
+  swr('agendaDias', [iso(new Date()), 7], arr=>{
     const by = {}; (arr||[]).forEach(e=>{ const k=e.fecha||String(e.ini).slice(0,10); (by[k]=by[k]||[]).push(e); });
     const out=[]; const t=new Date();
     for(let i=0;i<7;i++){ const d=new Date(t); d.setDate(d.getDate()+i); const k=iso(d);
       out.push(`<div class="daygrp"><b>${i===0?'Hoy':i===1?'Mañana':d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'short'})}</b><div class="day compact">${agendaItems(by[k]||[])||'<div class="muted small">Libre</div>'}</div></div>`); }
     $('#semana').innerHTML = out.join('');
-  }).catch(err=>falla('#semana', err, 'loadSemana'));
+  }, err=>falla('#semana', err, 'loadSemana'));
 }
 /** Si una sección no carga, muestra el error y un botón de reintento en vez de dejarla en blanco. */
 function falla(sel, err, fn){ const el = $(sel); if (el) el.innerHTML = `<div class="muted small">No se pudo cargar: ${esc((err&&err.message)||err||'error')} <button class="btn sm" data-recargar="${fn}">Reintentar</button></div>`; }
 document.addEventListener('click', e=>{ const b = e.target.closest('[data-recargar]'); if (b && typeof window[b.dataset.recargar]==='function') window[b.dataset.recargar](); });
 
 // ---------- Dinero (Mobills) ----------
+const hoyISO = () => new Date().toLocaleDateString('sv');
+let ideasFinCorriendo = false;
+function pedirIdeasFin(){
+  if (ideasFinCorriendo) return; ideasFinCorriendo = true;
+  const b = $('#ideasFinBtn'); if (b) { b.disabled = true; b.textContent = 'Pensando…'; }
+  call('ideasFinancierasIA').then(r=>{ toast(r.texto); return call('dinero', ym).then(d=>{ M=d; renderDinero(); }); })
+    .catch(err=>toast('Error: '+(err.message||err), true))
+    .finally(()=>{ ideasFinCorriendo = false; if (b) { b.disabled = false; b.textContent = 'Pedir a Claude'; } });
+}
 function loadDinero(){ if (Date.now() >= dineroOkHasta) return Promise.resolve(); return call('dinero', ym).then(d=>{ M=d; renderDinero(); }).catch(err=>toast('Error: '+(err.message||err), true)); }
 function renderDinero(){
   const TU = (P && P.tarjetas) || {};
@@ -1532,7 +1645,10 @@ function renderDinero(){
   $('#mbSubs').innerHTML = d.suscripciones.map(s=>`<div class="row"><div class="x"><b>${esc(s.nombre)}</b><span class="muted small">${s.meses} meses seguidos</span></div><b class="num">${mx(s.monto)}/mes</b></div>`).join('') || '<div class="muted small">Sin cargos repetidos detectados todavía.</div>';
 
   const ifin = sinHechos(d.ideasFinanzas, 'i:');
-  $('#ideasFinCard').hidden = !ifin.length;
+  $('#ideasFinBtn').onclick = pedirIdeasFin;
+  if(!ifin.length && localStorage.getItem('ideasFinAuto')!==hoyISO()){ localStorage.setItem('ideasFinAuto',hoyISO()); setTimeout(pedirIdeasFin,400); }
+  if(!ifin.length) $('#ideasFin').innerHTML='<p class="muted">Claude revisa tus metas, deudas y gastos y te propone qué hacer.</p>';
+  else
   $('#ideasFin').innerHTML = ifin.map(i=>`<div class="idea"><span class="tp t${i.tipoId||1}">${esc(i.tipo)}</span><div class="x"><b>${esc(i.titulo)}</b>${i.detalle?`<p>${esc(i.detalle)}</p>`:''}<div class="idea-acts"><button class="btn pri sm" data-idea-ok="${i.id}">${i.accion==='meta'?'Crear plan':i.accion==='tarea'?'Hacerlo tarea':'Aceptar'}</button><button class="btn ghost sm" data-idea-no="${i.id}">Ahora no</button></div></div></div>`).join('');
   renderMovs(); paintIcons();
 }
@@ -1550,16 +1666,19 @@ const minDe = h => { const [a,b] = String(h).split(':').map(Number); return a*60
 function bloqueActual(p){ if(!p||!p.bloques) return {}; const n = new Date(); const m = n.getHours()*60+n.getMinutes(); const i = p.bloques.findIndex(b=>minDe(b.inicio)<=m && m<minDe(b.fin)); const sig = p.bloques.find(b=>minDe(b.inicio)>m && !b.hecho); return { i, ahora: p.bloques[i], sig }; }
 function renderDiaCard(){
   const p = H && H.planDia; const hoy = iso(new Date());
-  if (!p || p.fecha !== hoy){ $('#diaNow').textContent = 'Toca para organizar tu día'; $('#diaNext').textContent = 'Dime cómo quieres repartir tu tiempo y lo acomodo.'; $('#diaBar').style.width='0%'; return; }
+  const card = $('#diaCard');
+  // Sin plan de hoy la tarjeta no ocupa espacio en Inicio (se arma desde Más → Mi día o el chat).
+  if (!p || p.fecha !== hoy || !p.bloques || !p.bloques.length){ card.hidden = true; return; }
   const { ahora, sig } = bloqueActual(p); const hechos = p.bloques.filter(b=>b.hecho).length;
+  card.hidden = !ahora && !sig;
   $('#diaNow').textContent = ahora ? 'Ahora: ' + ahora.titulo : (sig ? 'Libre hasta las ' + sig.inicio : 'Día completado ✨');
   $('#diaNext').textContent = sig ? 'Sigue ' + sig.inicio + ' · ' + sig.titulo : '';
   $('#diaBar').style.width = (p.bloques.length ? hechos/p.bloques.length*100 : 0) + '%';
 }
-function loadDia(){ call('planDia').then(p=>{ PLAN_DIA = p; renderDia(); }).catch(err=>toast('Mi día: '+(err.message||err), true)); }
+function loadDia(){ swr('planDia', [], p=>{ PLAN_DIA = p; renderDia(); }, err=>toast('Mi día: '+(err.message||err), true)); }
 function renderDia(){
   const p = PLAN_DIA;
-  if (!p || p.fecha !== iso(new Date())){ $('#diaTl').innerHTML = '<div class="empty">Aún no hay plan para hoy. Escríbelo arriba o dímelo en el chat.</div>'; $('#diaAvance').textContent=''; return; }
+  if (!p || p.fecha !== iso(new Date())){ $('#diaTl').innerHTML = '<div class="empty">Aún no hay plan para hoy.<br><button class="btn pri" style="width:auto;margin-top:12px" data-dia="Organiza mi día con lo que tengo en mi agenda, pendientes y rutinas.">Armarlo con mi agenda</button></div>'; $('#diaAvance').textContent=''; return; }
   $('#diaResumen').textContent = p.resumen || 'Tu día organizado.';
   const { i: actual } = bloqueActual(p); const n = new Date(); const m = n.getHours()*60+n.getMinutes();
   $('#diaTl').innerHTML = p.bloques.map((b,i)=>{ const pr = i===actual ? Math.round((m-minDe(b.inicio))/(minDe(b.fin)-minDe(b.inicio))*100) : 0;
@@ -1645,11 +1764,11 @@ function verTarjeta(ix){
 
 // ---------- Ideas ----------
 function loadIdeas(){
-  call('listarIdeas').then(arr=>{
+  swr('listarIdeas', [], arr=>{
     $('#ideasAll').innerHTML = (arr||[]).map(i=>`<article class="card glass"><div class="idea" style="background:none;padding:0"><span class="tp t${i.tipoId}">${esc(i.tipo)}</span><div class="x"><b>${esc(sinMonto(i.titulo))}</b><p>${esc(sinMonto(i.detalle))}</p><span class="muted small">${dShort(i.fecha)}${i.fuente?' · '+esc(i.fuente):''}</span></div></div>${i.estado==='Nueva'?`<div class="idea-acts"><button class="btn pri sm" data-idea-ok="${i.id}">${i.accion==='tarea'?'Crear tarea':i.accion==='meta'?'Agregar meta':'Aceptar'}</button><button class="btn ghost sm" data-idea-no="${i.id}">Descartar</button></div>`:`<span class="soon">${esc(i.estado)}</span>`}</article>`).join('') || '<article class="card glass span-all"><div class="empty">Aún no hay ideas. Toca “Generar ideas ahora”.</div></article>';
-  }).catch(err=>falla('#ideasAll', err, 'loadIdeas'));
+  }, err=>falla('#ideasAll', err, 'loadIdeas'));
 }
-function loadBitacora(){ call('bitacora').then(arr=>{ $('#bitacora').innerHTML = (arr||[]).map(b=>`<div class="row"><div class="x"><b>${esc(b.accion)}</b><span class="muted small">${esc(b.fecha)}</span></div></div>`).join('') || '<div class="muted small">Sin actividad todavía.</div>'; }).catch(err=>falla('#bitacora', err, 'loadBitacora')); }
+function loadBitacora(){ swr('bitacora', [], arr=>{ $('#bitacora').innerHTML = (arr||[]).map(b=>`<div class="row"><div class="x"><b>${esc(b.accion)}</b><span class="muted small">${esc(b.fecha)}</span></div></div>`).join('') || '<div class="muted small">Sin actividad todavía.</div>'; }, err=>falla('#bitacora', err, 'loadBitacora')); }
 
 function loadHome(forzar){
   if (!H){ try { const c = JSON.parse(localStorage.getItem('inicio:ultimo')||'null'); if (c){ H = c; renderHome(); $('#oneLiner').dataset.cache = '1'; } } catch(e){} }
@@ -1666,7 +1785,7 @@ function spark(el, vals, lo, hi, col){
   const pts = vals.map((v,i)=>`${vals.length===1?100:i/(vals.length-1)*200},${56-(v-mn)/r*52}`).join(' ');
   el.innerHTML = `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
 }
-function loadSalud(){ if (!COACH) call('planSalud', false).then(p=>{ COACH=p; renderCoach(); $('#coachBtn').textContent='Regenerar'; }).catch(()=>{}); return call('salud').then(d=>{ S=d; renderSalud(); }).catch(err=>toast('Error: '+(err.message||err),true)); }
+function loadSalud(){ if (!COACH) swr('planSalud', [false], p=>{ if (!p) return; COACH=p; renderCoach(); $('#coachBtn').textContent='Regenerar'; }); return swr('salud', [], d=>{ S=d; renderSalud(); }, err=>toast('Error: '+(err.message||err),true)); }
 function renderSalud(){
   const d = S, m = d.metas;
   $('#nutMeta').textContent = 'Meta ' + m.kcal.toLocaleString('es-MX') + ' kcal · ' + m.prot + ' g';
@@ -1711,19 +1830,37 @@ function renderMenu(menu){
   $('#menuBox').innerHTML = menu.dias.map(x=>{ const d=dObj(x.fecha); return `<div class="mday"><b>${DIA[d.getDay()]} ${d.getDate()}</b><p><span class="muted small">Desayuno</span>${esc(x.desayuno)}</p><p><span class="muted small">Comida</span>${esc(x.comida)}</p><p><span class="muted small">Cena</span>${esc(x.cena)}</p>${x.kcal?`<span class="tagc">${x.kcal} kcal</span>`:''}</div>`; }).join('');
 }
 // ---------- Súper ----------
-function loadSuper(){ return call('superLista').then(d=>{ SP=d; renderSuper(); }).catch(err=>toast('Error: '+(err.message||err),true)); }
+function loadSuper(){ return swr('superLista', [], d=>{ SP=d; renderSuper(); }, err=>toast('Error: '+(err.message||err),true)); }
 function renderSuper(){
-  const d = SP;
-  $('#supTotal').textContent = mx(d.total); $('#supPend').textContent = 'Por comprar ' + mx(d.pendiente);
-  $('#supPres').textContent = d.cabe ? 'La lista cabe en tu presupuesto del súper.' : 'La lista pasa tu presupuesto del súper (detalle en Dinero).';
-  $('#superLine').textContent = d.cabe ? 'Tu lista cabe en el presupuesto del súper.' : 'Ojo: tu lista pasa el presupuesto del súper.';
-  const counts = {}; d.items.filter(i=>!i.hecho).forEach(i=>counts[i.tienda]=(counts[i.tienda]||0)+1);
-  $('#storeSeg').innerHTML = `<button class="${store===0?'on':''}" data-store="0">Todas</button>` + Object.entries(d.tiendas).map(([k,v])=>`<button class="${store==k?'on':''}" data-store="${k}">${esc(v)}${counts[k]?` <span class="count">${counts[k]}</span>`:''}</button>`).join('');
+  const d = SP; if (!d) return;
+  const pend = d.items.filter(i=>!i.hecho), car = d.items.filter(i=>i.hecho);
+  const suma = a => a.reduce((s,i)=>s+(i.precio||0)*(i.cant||1),0);
+  const sinP = pend.filter(i=>!i.precio).length;
+  $('#supPendN').textContent = mx(suma(pend)); $('#supPendC').textContent = pend.length + (pend.length===1?' producto':' productos') + (sinP ? ' · '+sinP+' sin precio' : '');
+  $('#supCarN').textContent = mx(suma(car)); $('#supCarC').textContent = car.length + (car.length===1?' producto':' productos');
+  $('#supTotal').textContent = mx(d.total); $('#supPres').textContent = d.cabe ? 'cabe en tu presupuesto' : 'pasa tu presupuesto';
+  $('#supPres').style.color = d.cabe ? '' : 'var(--bad-ink)';
+  $('#supBar').style.width = (d.items.length ? car.length/d.items.length*100 : 0) + '%';
+  $('#superLine').textContent = !d.items.length ? 'Tu lista está vacía: agrega como hablas.' : pend.length ? 'Te faltan ' + pend.length + ' de ' + d.items.length + ' · ≈ ' + mx(suma(pend)) : '¡Todo en el carrito! Sube tu ticket para registrar el gasto.';
+  const counts = {}; pend.forEach(i=>counts[i.tienda]=(counts[i.tienda]||0)+1);
+  $('#storeSeg').innerHTML = `<button class="${store===0?'on':''}" data-store="0">Todas</button>` + Object.entries(d.tiendas).filter(([k])=>counts[k]||store==k).map(([k,v])=>`<button class="${store==k?'on':''}" data-store="${k}">${esc(v)} <span class="count">${counts[k]||0}</span></button>`).join('');
   const items = d.items.filter(i=>!store || i.tienda==store);
-  const by = {}; items.sort((a,b)=>a.hecho-b.hecho||a.seccion-b.seccion).forEach(i=>{ const k=i.hecho?'En el carrito':i.secNombre; (by[k]=by[k]||[]).push(i); });
-  $('#supList').innerHTML = Object.keys(by).map(k=>`<div class="dgroup"><b>${esc(k)}</b><div class="list">${by[k].map(i=>`<label class="row sitem ${i.hecho?'done':''}"><input type="checkbox" class="chk" data-sup="${i.id}" ${i.hecho?'checked':''}><div class="x"><b>${esc(i.prod)}</b><span class="muted small">${i.cant>1?i.cant+' × ':''}${esc(d.tiendas[i.tienda]||'')}</span></div>${i.precio?`<span class="num">${mx(i.precio*i.cant)}</span>`:''}</label>`).join('')}</div></div>`).join('') || '<div class="empty">Tu lista está vacía. Agrega de frecuentes o dile al asistente “agrega mango congelado”.</div>';
+  const by = {}; items.slice().sort((a,b)=>a.hecho-b.hecho||a.seccion-b.seccion||String(a.prod).localeCompare(b.prod)).forEach(i=>{ const k=i.hecho?'✓ En el carrito':i.secNombre; (by[k]=by[k]||[]).push(i); });
+  $('#supList').innerHTML = Object.keys(by).map(k=>`<div class="dgroup"><b>${esc(k)} <span class="muted small">${by[k].length}</span></b><div class="list">${by[k].map(i=>`<label class="row sitem ${i.hecho?'done':''} ${i.nuevo?'nuevo':''}"><input type="checkbox" class="chk" data-sup="${i.id}" ${i.hecho?'checked':''}><div class="x"><b>${esc(i.prod)}</b><span class="muted small">${i.cant>1?i.cant+' × '+(i.precio?mx(i.precio):''):''}${i.cant>1&&i.precio?' · ':''}${esc(d.tiendas[i.tienda]||'')}</span></div><span class="num sup-p">${i.nuevo?'<span class="skel" style="width:46px"></span>':i.precio?mx(i.precio*i.cant):'<span class="muted small">—</span>'}</span></label>`).join('')}</div></div>`).join('') || '<div class="empty">Tu lista está vacía.<br>Escribe arriba “2 yogur, leche y huevo” o dímelo en el chat.</div>';
   $('#supFreq').innerHTML = d.frecuentes.map(f=>`<button class="fq" data-freq="${esc(f.prod)}" data-t="${f.tienda}" data-s="${f.seccion}" data-p="${f.precio}"><span>+ ${esc(f.prod)}</span><span class="muted small num">${mx(f.precio)}</span></button>`).join('') || '<div class="muted small">Ya tienes todos tus frecuentes.</div>';
-  paintIcons();
+  paintIcons($('#s-super'));
+}
+/** Agregar al súper: aparece al instante y luego llega el precio aproximado de la IA. */
+function agregarAlSuper(v){
+  v = String(v||'').trim(); if (!v) return;
+  if (SP){ v.split(/,|\s+y\s+/).map(t=>t.trim()).filter(Boolean).forEach((t,i)=>{ const m=t.match(/^(\d+)\s+(.*)$/); SP.items.push({ id:'tmp'+Date.now()+i, prod:m?m[2]:t, cant:m?+m[1]:1, precio:0, hecho:false, seccion:99, secNombre:'Agregando…', tienda:store||1, nuevo:true }); }); renderSuper(); }
+  call('agregarSuperIA', v).then(r=>{ toast(r.texto); loadSuper(); }).catch(err=>{ toast('No se pudo: '+errTxt(err), true); loadSuper(); });
+}
+function dictarEn(input, alTerminar){
+  const fin = t=>{ t = String(t||'').trim(); if (!t) return; input.value = t; if (alTerminar) alTerminar(t); };
+  if (window.AndroidApp && AndroidApp.dictar){ window.__androidLlamar('dictar').then(fin).catch(()=>{}); return; }
+  if (!SR){ toast('Usa el micrófono de tu teclado para dictar', true); input.focus(); return; }
+  const r = new SR(); r.lang='es-MX'; r.interimResults=false; r.onresult = e=>fin([...e.results].map(x=>x[0].transcript).join(' ')); r.onerror = ()=>toast('No pude usar el micrófono aquí', true); try { r.start(); toast('Te escucho…'); } catch(e){}
 }
 // ---------- Fotos (se reducen a 1024 px antes de enviarlas) ----------
 function fotoB64(file){ return new Promise((res,rej)=>{ const img=new Image(); const u=URL.createObjectURL(file); img.onload=()=>{ const k=Math.min(1,1024/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=img.width*k; c.height=img.height*k; c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg',.8).split(',')[1]); }; img.onerror=rej; img.src=u; }); }
@@ -1747,7 +1884,7 @@ function mostrarRecetas(r){
 // ---------- Ajustes ----------
 let AJ = null;
 function loadAjustes(){
-  call('ajustes').then(a=>{ AJ = a; renderAjustes(); notifEstado(); }).catch(err=>toast('Error: '+(err.message||err), true));
+  swr('ajustes', [], a=>{ AJ = a; renderAjustes(); notifEstado(); }, err=>toast('Error: '+(err.message||err), true));
 }
 function renderAjustes(){
   const a = AJ;
@@ -1872,6 +2009,8 @@ document.addEventListener('click', e=>{
     const run = (x)=>call('resolverPropuesta', id, acc, x).then(r=>{ if (r.duplicado){ if (confirm('Parece que ya estaba registrado. ¿Agregarlo de todos modos?')) return run(Object.assign({}, x, {forzar:true})); deshacer(); if (fila) fila.querySelectorAll('button,select').forEach(b=>b.disabled=false); return; } toast(r.texto || 'Listo'); loadHome(); if (acc==='gasto') loadDinero(); })
       .catch(err=>{ deshacer(); if (fila) fila.querySelectorAll('button,select').forEach(b=>b.disabled=false); toast('No se pudo: '+errTxt(err), true); });
     run(extra); return; }
+  const oc = T.closest('[data-ocultar]'); if (oc){ const c = oc.closest('.card'); const k = oc.dataset.ocultar; if (c) quitar(c, null, ()=>ocultar(k)); else ocultar(k); toast('Oculta por hoy'); return; }
+  if (T.closest('[data-bandeja-mas]')){ const el = $('#bandejaCard'); el.dataset.todos = el.dataset.todos === '1' ? '' : '1'; renderBandeja(); return; }
   if (T.closest('[data-bandeja-leer]')){ toast('Revisando tu correo…'); call('bandejaInteligente').then(r=>{ toast(r.texto); loadHome(true); }).catch(err=>toast('Error: '+(err.message||err),true)); return; }
   const da = T.closest('[data-da],[data-de]'); if (da){ const k = da.dataset.da ? 'da' : 'de'; da.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===da)); da.parentElement.dataset.v = da.dataset[k]; return; }
   if (T.closest('#dGuardar')){ const a = document.querySelector('[data-da].on'), e = document.querySelector('[data-de].on'); if (!a || !e){ toast('Elige ánimo y energía', true); return; }
@@ -1932,7 +2071,7 @@ document.addEventListener('click', e=>{
 });
 document.addEventListener('change', e=>{
   const bq = e.target.dataset && e.target.dataset.blq; if (bq !== undefined && PLAN_DIA){ PLAN_DIA.bloques[+bq].hecho = e.target.checked; renderDia(); if (H) { H.planDia = PLAN_DIA; renderDiaCard(); } call('marcarBloque', PLAN_DIA.fecha, +bq, e.target.checked).then(r=>e.target.checked && toast(r.texto)); return; }
-  const sup = e.target.dataset && e.target.dataset.sup; if (sup){ const it = SP.items.find(i=>i.id==sup); it.hecho = e.target.checked; renderSuper(); call('marcarSuper', +sup, e.target.checked); return; }
+  const sup = e.target.dataset && e.target.dataset.sup; if (sup){ const it = SP.items.find(i=>i.id==sup); if (!it || it.nuevo) return; it.hecho = e.target.checked; renderSuper(); call('marcarSuper', +sup, e.target.checked).then(()=>{ try { localStorage.removeItem('cache:superLista:[]'); } catch(x){} }).catch(err=>{ it.hecho = !e.target.checked; renderSuper(); toast('No se pudo: '+errTxt(err), true); }); return; }
   const fm = e.target.dataset && e.target.dataset.foto; if (fm && e.target.files[0]){ toast(fm==='comida'?'Analizando tu comida…':fm==='producto'?'Reconociendo el producto…':'Revisando tu despensa…'); fotoB64(e.target.files[0]).then(b=>call('analizarFoto', b, 'image/jpeg', fm)).then(r=>{ toast(r.texto, !r.ok); fm==='comida'?loadSalud():loadSuper(); }).catch(err=>toast('Error: '+(err.message||err),true)); e.target.value=''; return; }
   const id = e.target.dataset && e.target.dataset.task; if (id && e.target.checked){ const filas = $$('[data-task]').filter(c=>c.dataset.task===id).map(c=>c.closest('.row')); toast('Tarea completada ✓');
     const ds = filas.map((f,i)=>quitar(f, i ? null : 't:'+id)); call('completarTarea', id).then(r=>{ toast(r.texto); loadHome(); }).catch(err=>{ ds.forEach(d=>d()); e.target.checked = false; toast('No se pudo: '+errTxt(err), true); }); } });
@@ -1943,7 +2082,9 @@ onForm('#comidaForm', ()=>{ const v=$('#comidaIn').value.trim(); if(!v) return; 
 onForm('#taForm', ()=>{ const s1=+$('#taS').value, d1=+$('#taD').value; if(!s1||!d1){ toast('Escribe sistólica y diastólica',true); return; } $('#taS').value=''; $('#taD').value=''; call('registrarSalud',{tipo:2,v1:s1,v2:d1}).then(r=>{ toast(r.texto); loadSalud(); }); });
 onForm('#pesoForm', ()=>{ const v=parseFloat($('#pesoIn').value); if(!v) return; $('#pesoIn').value=''; call('registrarSalud',{tipo:1,v1:v}).then(r=>{ toast(r.texto); loadSalud(); }); });
 onForm('#suenoForm', ()=>{ const v=parseFloat($('#suenoIn').value); if(!v) return; $('#suenoIn').value=''; call('registrarSalud',{tipo:4,v1:v}).then(r=>{ toast(r.texto); loadSalud(); }); });
-onForm('#superForm', ()=>{ const v=$('#superIn').value.trim(); if(!v) return; $('#superIn').value=''; const m=v.match(/^(\d+)\s+(.*)$/); call('agregarSuper',{prod:m?m[2]:v, cant:m?+m[1]:1, tienda:store||undefined}).then(r=>{ toast(r.texto); loadSuper(); }); });
+onForm('#superForm', ()=>{ const v=$('#superIn').value.trim(); if(!v) return; $('#superIn').value=''; agregarAlSuper(v); });
+$('#supMic').addEventListener('click', ()=> dictarEn($('#superIn'), t=>{ $('#superIn').value=''; agregarAlSuper(t); }));
+$('#supTicket').addEventListener('click', ()=>{ const i=$('#chatIn'); i.value='Este es mi ticket del súper. Pagué con '; toast('Elige la foto del ticket y di con qué pagaste'); $('#chatFile').click(); });
 $('#chatForm').addEventListener('submit', e=>{ e.preventDefault(); const v=$('#chatIn').value; $('#chatIn').value=''; send(v); });
 $('#sheet').addEventListener('submit', e=>{
   e.preventDefault(); const monto = parseFloat(String($('#fMonto').value).replace(/[^0-9.]/g,''));
@@ -2015,7 +2156,7 @@ window.irRuta = function (r){
   else if (['dia','asistente','agenda','salud','super','ideas','ajustes','inicio','tu','dinero'].includes(r)) go(r);
 };
 function loadTu(){
-  call('muse').then(m=>{
+  swr('muse', [], m=>{
     const r = m.revision;
     $('#revBody').innerHTML = r ? `<p class="muted small">${dShort(r.fecha)}</p><b>${esc(r.titulo||'')}</b><ul class="rev">${(r.hallazgos||[]).map(h=>`<li>${esc(h)}</li>`).join('')}</ul><p><b>Esta semana:</b> ${esc(r.accion||'')}</p>` : 'Todavía no hay revisión. Se genera sola cada domingo.';
     $('#habList').innerHTML = (m.habitos||[]).map(h=>`<div class="hab"><div class="hab-t"><b>${esc(h.nombre)}</b><span class="muted small">${h.racha ? '🔥 '+h.racha+' días seguidos' : 'sin racha'} · ${h.mes}/30</span></div><div class="hab-d" aria-label="${h.mes} de 30 días">${h.dias.map(x=>`<i class="${x?'on':''}"></i>`).join('')}</div>${h.alerta?`<p class="small warn-t">${esc(h.alerta)}</p>`:''}</div>`).join('');
@@ -2024,7 +2165,7 @@ function loadTu(){
     const mem = m.memoria||[]; $('#memN').textContent = mem.length ? mem.length+' datos' : '';
     $('#memList').innerHTML = mem.length ? mem.map(x=>`<div class="row"><div class="x"><span>${esc(x.texto)}</span><span class="muted small">${dShort(x.fecha)} · ${esc(x.fuente||'')}</span></div><button class="icon-btn" data-olvidar="${x.id}" aria-label="Olvidar este dato"><svg data-i="x" width="18"></svg></button></div>`).join('') : '<p class="muted small">Aún no sé nada de ti. Cuéntale cosas al asistente o escríbelas aquí.</p>';
     paintIcons($('#s-tu'));
-  }).catch(err=>toast('Error: '+(err.message||err), true));
+  }, err=>toast('Error: '+(err.message||err), true));
 }
 document.addEventListener('submit', e=>{ if (e.target.id==='memForm'){ e.preventDefault(); const v = $('#memIn').value.trim(); if (!v) return; call('recordar', v, 'manual').then(r=>{ toast(r.texto); $('#memIn').value=''; loadTu(); }); } });
 // ---------- Deslizar tarjetas (dedo en la APK, mouse en PC) ----------
@@ -2089,12 +2230,11 @@ deslizable($('#foodBox'), { izq: ()=>{ const b = $('#foodNext'); if (b) b.click(
 new MutationObserver(()=>{ $$('#tareasHome .row, #tareasAll .row').forEach(r=>{ const chk = r.querySelector('[data-task]'); if (chk) deslizable(r, { der: ()=>{ chk.checked = true; chk.dispatchEvent(new Event('change', {bubbles:true})); } }); }); })
   .observe(document.body, { childList: true, subtree: true });
 
-function arrancar(){ if (location.hash) window.irRuta(location.hash); loadPerfil(); try { const dc = JSON.parse(localStorage.getItem('dict:ultimo')||'null'); if (dc){ D=dc; fillSelects(); } } catch(e){} loadHome(); loadChispas(true); setTimeout(()=>call('dict').then(d=>{ D=d; try{localStorage.setItem('dict:ultimo', JSON.stringify(d));}catch(e){} fillSelects(); }), 400); loadSemana(); }
+function arrancar(){ if (location.hash) window.irRuta(location.hash); loadPerfil(); try { const dc = JSON.parse(localStorage.getItem('dict:ultimo')||'null'); if (dc){ D=dc; fillSelects(); } } catch(e){} loadHome(); loadChispas(true); setTimeout(saludAuto, 1500); setTimeout(precargar, 4000); setTimeout(()=>call('dict').then(d=>{ D=d; try{localStorage.setItem('dict:ultimo', JSON.stringify(d));}catch(e){} fillSelects(); }), 400); loadSemana(); }
 if (REMOTE) window.AUTH.ready(()=> (window.LOCK ? LOCK.gate() : Promise.resolve()).then(arrancar)); else arrancar();
 if (window.AndroidApp){
-  $('#healthBtn').hidden = false; $('#healthSync').hidden = false;
+  $('#healthBtn').hidden = false;
   $('#healthBtn').addEventListener('click', ()=> window.AndroidApp.pedirPermisosSalud());
-  $('#healthSync').addEventListener('click', ()=>{ window.AndroidApp.sincronizarSalud(); setTimeout(()=>{ if ($('#s-salud').classList.contains('on')) loadSalud(); }, 8000); });
 }
 if (REMOTE){
   $('#signOutBtn').hidden = false; $('#signOutBtn').addEventListener('click', ()=>{ if (confirm('¿Cerrar sesión de Google en esta app?')) window.AUTH.signOut(); });

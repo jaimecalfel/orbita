@@ -35,6 +35,8 @@ function doPost(e) {
       return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
     }
     const who = verificarIdToken_(body.idToken);
+    // Leer/escribir pestañas completas es solo para la llave de administración de la PC.
+    if (body.fn === 'leerPestana' || body.fn === 'escribirFila') throw new Error('Función no permitida');
     out = { ok: true, data: api(body.fn, body.args || []), email: who.email };
   } catch (err) {
     out = { ok: false, error: String(err.message || err), auth: /^AUTH/.test(String(err.message)) };

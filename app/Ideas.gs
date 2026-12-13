@@ -72,3 +72,30 @@ function planDeAccion(meta) {
   pasos.slice(0, 5).forEach(function (p, i) { agregarTarea({ titulo: (i + 1) + '. ' + p.paso, fecha: p.fecha, notas: 'Plan: ' + String(meta).slice(0, 80) }); });
   return { ok: true, texto: 'Plan de ' + pasos.length + ' pasos creado en Google Tasks' };
 }
+
+/** Sugerencias financieras hechas por Claude a partir de TUS metas (T5), plan de pagos, deudas y gasto. Solo se ven en Dinero. */
+function ideasFinancierasIA() {
+  const r = resumen();
+  const ctx = {
+    hoy: r.hoy, gastoMes: r.gastoMes, ingresoMes: r.ingresoMes, presupuesto: r.presupuesto, deuda: r.deuda, disponible: r.disponible,
+    metas: r.metas.filter(function (m) { return m.estado !== 'cumplida'; }).map(function (m) { return { prio: m.prio, meta: m.desc, objetivo: m.objetivo, saldoCuenta: m.saldo, estado: m.estado }; }),
+    cuentas: r.cuentas.map(function (c) { return { nombre: c.nombre, tipo: c.tipo, saldo: c.saldo, linea: c.linea, tasa: c.tasa, corte: c.corte, limite: c.limite, minimo: c.minimo }; }),
+    pagos: (r.pagos || []).slice(0, 8), categoriasSobreLimite: (r.presupuesto || []).filter(function (p) { return p.gastado > p.limite; }).map(function (p) { return p.nombre; }),
+    suscripciones: detectarSuscripciones(), proyeccion: proyeccionMes_(),
+    yaPropuestas: readTab(TABS.IDE).filter(esIdeaFinanciera_).slice(-15).map(function (i) { return i.titulo; })
+  };
+  const res = anthropicAdapter_({
+    model: props_().getProperty('AI_MODEL') || 'claude-haiku-5-5', effort: props_().getProperty('AI_EFFORT') || 'high', tools: [],
+    system: [{ type: 'text', text: systemBase_(), cache_control: { type: 'ephemeral' } },
+      { type: 'text', text: 'Eres su asesor de finanzas personales. Con el JSON propone 3 sugerencias NUEVAS (no repitas yaPropuestas) que lo acerquen a SUS metas en orden de prioridad (prio 1 primero). Usa tasas, cortes y mínimos reales; prioriza deudas caras, colchón y apartados; no asumas ingresos inciertos como fijos; nunca propongas mover dinero por él. Cada una con cifra concreta, plazo y cómo medirla. Responde SOLO un JSON array: [{"tipo":4,"titulo":"≤60 caracteres","detalle":"≤240 caracteres, qué hacer, cuánto y para qué meta","accion":"tarea|ninguna"}]' }],
+    messages: [{ role: 'user', content: JSON.stringify(ctx) }]
+  });
+  logAgent('ideasFin', res.usage.in, res.usage.out, '');
+  let arr = [];
+  try { arr = JSON.parse((res.text.match(/\[[\s\S]*\]/) || ['[]'])[0]); } catch (e) { arr = []; }
+  if (arr.length) readTab(TABS.IDE).forEach(function (i) { if (Number(i.estado) === 1 && esIdeaFinanciera_(i)) updateRow(TABS.IDE, i.id, { estado: 3 }); });
+  arr.slice(0, 3).forEach(function (i) {
+    appendRow(TABS.IDE, { fecha: new Date(), tipo: 4, titulo: String(i.titulo || '').slice(0, 80), detalle: String(i.detalle || '').slice(0, 300), accion: i.accion === 'tarea' ? 'tarea' : 'ninguna', estado: 1, fuente: 'finanzas' });
+  });
+  return { ok: true, texto: arr.length ? arr.length + ' sugerencias nuevas según tus metas' : 'No hubo sugerencias nuevas' };
+}

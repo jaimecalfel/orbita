@@ -49,6 +49,9 @@ const TOOLS = [
   { name: 'recordar', description: 'Guarda un dato duradero sobre el usuario (preferencia, rutina, restricción, gusto) cuando lo mencione. No guardes montos.', input_schema: { type: 'object', properties: { texto: { type: 'string' } }, required: ['texto'] } },
   { name: 'registrar_diario', description: 'Registra cómo le fue hoy: ánimo y energía 1-5 y una nota.', input_schema: { type: 'object', properties: { animo: { type: 'integer' }, energia: { type: 'integer' }, nota: { type: 'string' } } } },
   { name: 'guardar_idea', description: 'Guarda una idea, nueva meta o propuesta para revisar después.', input_schema: { type: 'object', properties: { titulo: { type: 'string' }, detalle: { type: 'string' }, tipo: { type: 'integer', description: '1 idea, 2 meta, 3 alerta, 4 ahorro, 5 salud, 6 familia' } }, required: ['titulo'] } },
+  { name: 'agregar_super_texto', description: 'Agrega uno o varios productos a la lista del súper desde texto libre ("2 yogur, leche y huevo"); calcula precio aproximado. Úsala para "agrega…", "se me acabó…", "voy a ocupar…".', input_schema: { type: 'object', properties: { texto: { type: 'string' } }, required: ['texto'] } },
+  { name: 'ver_lista_super', description: 'Productos pendientes de la lista del súper (id, producto, cantidad, precio aproximado).', input_schema: { type: 'object', properties: {} } },
+  { name: 'marcar_comprados', description: 'Tacha de la lista del súper lo que ya compró (de un ticket o de "ya compré X"). Pasa nombres de productos y/o ids de ver_lista_super. Devuelve qué faltó.', input_schema: { type: 'object', properties: { productos: { type: 'array', items: { type: 'string' } }, ids: { type: 'array', items: { type: 'integer' } } } } },
   { name: 'agregar_a_lista_super', description: 'Agrega un producto a la lista del súper.', input_schema: { type: 'object', properties: { prod: { type: 'string' }, cant: { type: 'number' }, tienda: { type: 'integer', description: 'Código de tienda (ver Tiendas en el contexto)' }, seccion: { type: 'integer', description: '1 lácteos, 2 carnes, 3 frutas/congelados, 4 pan/tortillas, 5 despensa, 6 bebidas, 7 higiene, 8 suplementos' } }, required: ['prod'] } }
 ];
 
@@ -79,6 +82,9 @@ function runTool_(name, input) {
     case 'plan_de_accion': return planDeAccion(input.meta);
     case 'agregar_pendiente': return agregarTarea({ titulo: input.desc });
     case 'agregar_a_lista_super': return agregarSuper(input);
+    case 'agregar_super_texto': return agregarSuperIA(input.texto);
+    case 'ver_lista_super': return listaSuperPendiente();
+    case 'marcar_comprados': return marcarComprados(input.productos, input.ids);
   }
   return { error: 'herramienta desconocida' };
 }
@@ -91,7 +97,7 @@ function contextoBreve_() {
   const g = estadoGuardia(new Date());
   const pg = proximasGuardias(10).filter(function (x) { return x.estado === 'guardia'; }).map(function (x) { return x.fecha; }).join(', ');
   return 'Hoy: ' + r.hoy + ' (' + dia + ', zona America/Mexico_City). Hoy: ' + (g || 'rol de guardias sin configurar') + '. Próximas guardias: ' + (pg || '—') + '.\n' +
-    'Reglas de captura: "hoy gasté X en Y" → registrar_movimiento; "mañana tengo…/el fin haré…" con hora → agregar_evento, sin hora → agregar_tarea con fecha. Confirma en una línea qué registraste.\n' +
+    'Reglas de captura: "hoy gasté X en Y" → registrar_movimiento; "ya compré X / no compré Y" → marcar_comprados; "agrega X al súper / se me acabó X" → agregar_super_texto; "mañana tengo…/el fin haré…" con hora → agregar_evento, sin hora → agregar_tarea con fecha. Confirma en una línea qué registraste.\n' +
     'Categorías: ' + cats + '\nCuentas: ' + ctas + '\n' +
     'Tiendas:' + Object.keys(TIENDAS).map(function (k) { return k + '=' + TIENDAS[k]; }).join(', ') + '\n' +
     'Rutinas: ' + rutinasCfg_().map(function (x) { return x.id + '=' + x.nombre; }).join(', ') + '\n' +
@@ -122,14 +128,14 @@ function chat(message, history, deep, adjunto) {
   const tr = transcribir ? transcribirAdjunto_(adjunto) : null;
   if (tr) {
     msgs.push({ role: 'user', content: (String(message || '').trim() || 'Revisa este archivo.') + '\n\n[Transcripción del archivo ' + (adjunto.nombre || '') + ' hecha por Gemini, en JSON]\n' + tr.json +
-      '\n(Si es una cita, receta, oficio, tarea o clase, crea el evento o la tarea; si trae cargos, usa conciliar_cargos antes de registrar; confirma en una línea qué hiciste.)' });
+      '\n(Si es una cita, receta, oficio, tarea o clase, crea el evento o la tarea; si es un ticket de súper, usa ver_lista_super y marcar_comprados para tachar lo comprado; si trae cargos, usa conciliar_cargos antes de registrar; confirma en una línea qué hiciste.)' });
   } else if (adjunto && adjunto.b64) {
     const esPdf = /pdf/i.test(adjunto.mime || '');
     const bloque = esPdf
       ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: adjunto.b64 } }
       : { type: 'image', source: { type: 'base64', media_type: adjunto.mime || 'image/jpeg', data: adjunto.b64 } };
     msgs.push({ role: 'user', content: [bloque, { type: 'text', text: (String(message || '').trim() || 'Revisa este archivo.') +
-      ' (Archivo adjunto: ' + (adjunto.nombre || (esPdf ? 'PDF' : 'imagen')) + '. Si es un ticket o comprobante, registra el gasto (si responde que ya estaba, avísame y no lo dupliques); si es un estado de cuenta, extrae todos los cargos y usa conciliar_cargos, dime cuáles ya estaban y cuáles faltan, y pregunta antes de agregar_faltantes; si es una cita, receta u oficio, crea el evento o la tarea; confirma en una línea qué registraste.)' }] });
+      ' (Archivo adjunto: ' + (adjunto.nombre || (esPdf ? 'PDF' : 'imagen')) + '. Si es un ticket o comprobante, registra el gasto con la cuenta o tarjeta que te diga (si no la dice y el ticket muestra la terminación, úsala; si no, pregunta) y si responde que ya estaba, avísame y no lo dupliques; si es un ticket de súper o tienda, además usa ver_lista_super y marcar_comprados para tachar de mi lista lo que compré y dime qué me faltó; si es un estado de cuenta, extrae todos los cargos y usa conciliar_cargos, dime cuáles ya estaban y cuáles faltan, y pregunta antes de agregar_faltantes; si es una cita, receta u oficio, crea el evento o la tarea; confirma en una línea qué registraste.)' }] });
   } else {
     msgs.push({ role: 'user', content: String(message) });
   }
