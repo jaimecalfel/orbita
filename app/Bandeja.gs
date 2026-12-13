@@ -160,9 +160,9 @@ function resolverPropuesta(id, accion, extra) {
     });
     invalidarInicio_();
   };
-  try {
   let texto = 'Listo';
   const hoy = fmtDate_(new Date());
+  try {
   if (accion === 'agenda') {
     texto = x.hora && x.fecha
       ? agregarEventoAgenda({ desc: x.titulo, fecha: x.fecha, hora: x.hora }).texto

@@ -719,7 +719,8 @@ document.addEventListener('click', e=>{
     const repinta = ()=>{ if (fila && fila.closest('#bandejaCard')) renderBandeja(); else if (fila && fila.closest('#compras')){ const n = $$('#compras .prop:not([hidden])').length; $('#comprasN').textContent = n; $('#comprasCard').hidden = !n; } };
     const deshacer = quitar(fila, 'p:'+id, repinta);
     const run = (x)=>call('resolverPropuesta', id, acc, x).then(r=>{ if (r.duplicado){ if (confirm('Parece que ya estaba registrado. ¿Agregarlo de todos modos?')) return run(Object.assign({}, x, {forzar:true})); deshacer(); if (fila) fila.querySelectorAll('button,select').forEach(b=>b.disabled=false); return; } toast(r.texto || 'Listo'); loadHome(); if (acc==='gasto') loadDinero(); })
-      .catch(err=>{ deshacer(); if (fila) fila.querySelectorAll('button,select').forEach(b=>b.disabled=false); toast('No se pudo: '+errTxt(err), true); });
+      .catch(err=>{ if (acc==='descartar' || acc==='hecha') return;   // lo quitaste tú: se queda quitado aunque falle la red
+        deshacer(); if (fila) fila.querySelectorAll('button,select').forEach(b=>b.disabled=false); toast('No se pudo: '+errTxt(err), true); });
     run(extra); return; }
   const oc = T.closest('[data-ocultar]'); if (oc){ const c = oc.closest('.card'); const k = oc.dataset.ocultar; if (c) quitar(c, null, ()=>ocultar(k)); else ocultar(k); toast('Oculta por hoy'); return; }
   if (T.closest('[data-bandeja-mas]')){ const el = $('#bandejaCard'); el.dataset.todos = el.dataset.todos === '1' ? '' : '1'; renderBandeja(); return; }
