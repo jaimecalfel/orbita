@@ -249,7 +249,7 @@ function tiendaNutri_(t) {
 function sugerenciasSuper(vistas, tienda, rellenar) {
   if (!geminiDisponible_()) throw new Error('Falta GEMINI_API_KEY en Script Properties');
   const T = tiendaNutri_(tienda);
-  const r = poolTarjetas_('sug_super_v2_' + T.id, vistas, rellenar, 4, 8, 24, function (hist) { return generarSugSuper_(T, hist); }, completarFotos_);
+  const r = poolTarjetas_('sug_super_v3_' + T.id, vistas, rellenar, 4, 8, 24, function (hist) { return generarSugSuper_(T, hist); }, completarFotos_);
   return { tienda: T.id, nombre: T.nombre, tope: T.tope, tarjetas: r.tarjetas, quedan: r.quedan };
 }
 

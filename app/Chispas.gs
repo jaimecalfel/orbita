@@ -26,7 +26,7 @@ const CHISPA_ENFOQUES = [
  */
 function chispas(vistas, rellenar) {
   if (!Array.isArray(vistas)) vistas = [];
-  const r = poolTarjetas_('chispas_v4', vistas, !!rellenar, 6, 12, 6, generarChispas_, completarFotos_);
+  const r = poolTarjetas_('chispas_v5', vistas, !!rellenar, 6, 12, 6, generarChispas_, completarFotos_);
   return { chispas: r.tarjetas.map(function (c) { return { id: c.id, tipo: c.tipo, titulo: c.titulo, detalle: c.detalle, pasos: c.pasos || [], emoji: c.emoji || '', url: c.url || '', img: c.img || '', fuente: c.fuente || '', busqueda: !!c.busqueda }; }), quedan: r.quedan };
 }
 
