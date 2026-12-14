@@ -58,7 +58,7 @@ function nutriMigrar_() {
  * rellenar: si quedan menos de `minimo` (o la tanda es vieja), genera otra con generar(hist).
  * Devuelve { tarjetas: hasta n sin ver (no se marcan aquí), quedan }.
  */
-function poolTarjetas_(clave, vistas, rellenar, n, minimo, horas, generar) {
+function poolTarjetas_(clave, vistas, rellenar, n, minimo, horas, generar, completar) {
   const lock = LockService.getScriptLock();
   let conLock = false; try { lock.waitLock(25000); conLock = true; } catch (e) {}
   try {
@@ -82,9 +82,10 @@ function poolTarjetas_(clave, vistas, rellenar, n, minimo, horas, generar) {
       }
     }
     st.pool = libres.slice(0, 30);                                             // solo guarda las no vistas (la celda tiene límite)
-    setState(clave, JSON.stringify(st));
     // primero las más nuevas, con un poco de azar para que el orden también cambie
     const out = st.pool.slice(0, n * 2);
+    if (completar) { try { completar(out.filter(function (c) { return !c.img && !c.fotoOk; })); } catch (e) {} out.forEach(function (c) { c.fotoOk = 1; }); }
+    setState(clave, JSON.stringify(st));
     for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = out[i]; out[i] = out[j]; out[j] = t; }
     return { tarjetas: out.slice(0, n), quedan: Math.max(0, st.pool.length - n) };
   } finally { if (conLock) try { lock.releaseLock(); } catch (e) {} }
@@ -124,6 +125,10 @@ function conImagenes_(arr) {
     if (code === 404 || code === 410) { c.url = ''; return; }          // enlace inventado o roto
     if (code >= 300) return;                                            // el sitio bloquea robots: deja el enlace sin imagen
     let html = ''; try { html = r.getContentText().slice(0, 250000); } catch (e) { return; }
+    // ¿La página habla de lo mismo que la tarjeta? (evita fotos de otro platillo)
+    const tit = normT_(metaDe_(html, 'og:title') + ' ' + ((/<title[^>]*>([^<]{0,200})/i.exec(html) || [])[1] || '') + ' ' + metaDe_(html, 'description'));
+    const claves = normT_(c.titulo + ' ' + (c.imgq || '')).split(' ').filter(function (w) { return w.length > 3 && !/^(para|con|sin|como|tus?|semana|guardia|rapid[oa]s?|facil|casa|snack|reto|plan)$/.test(w); });
+    if (claves.length && tit && !claves.some(function (w) { return tit.indexOf(w.slice(0, 6)) >= 0; })) { c.url = ''; return; }
     const canon = limpiaUrl_(metaDe_(html, 'og:url'));
     if (canon && /vertexaisearch|google\./.test(hostDe_(c.url))) c.url = canon;   // redirección de búsqueda → página real
     c.img = limpiaUrl_(metaDe_(html, 'og:image') || metaDe_(html, 'og:image:url') || metaDe_(html, 'twitter:image'), canon || c.url);
@@ -154,6 +159,14 @@ function enlazarFuentes_(arr, r) {
  * Foto de respaldo (gratis, sin clave): 1) imagen principal del artículo de Wikipedia en español que
  * mejor coincide (platillos, frutas, deportes, lugares), 2) con menos palabras, 3) Wikimedia Commons.
  */
+/** Para tarjetas que ya estaban en la reserva sin foto: intenta Wikipedia con su título. */
+function completarFotos_(arr) {
+  arr.forEach(function (c) { if (!c.imgq) c.imgq = c.titulo; });
+  fotosWiki_(arr);
+  arr.forEach(function (c) { delete c.imgq; });
+  return arr;
+}
+
 function fotosWiki_(arr) {
   const corta = function (q) { return String(q || '').split(/\s+/).filter(function (w) { return w.length > 2 && !/^(con|de|del|para|sin|las|los|una|unos)$/i.test(w); }).slice(0, 2).join(' '); };
   const wiki = function (q) {
@@ -187,7 +200,9 @@ function fotosWiki_(arr) {
     arr.forEach(function (c, i) { if (c.img || !(c.imgq || c.foto)) return; const rq = ronda(c); if (rq && idx.length < 12) { idx.push(i); reqs.push(rq); } });
     if (!reqs.length) return;
     let rs = []; try { rs = UrlFetchApp.fetchAll(reqs); } catch (e) { try { logAgent('foto-wiki-error', 0, 0, String(e.message).slice(0, 120)); } catch (x) {} return; }
-    idx.forEach(function (i, k) { const u = rs[k] && rs[k].getResponseCode() < 300 ? leer(rs[k]) : ''; if (u) arr[i].img = u; });
+    let malos = 0;
+    idx.forEach(function (i, k) { const ok = rs[k] && rs[k].getResponseCode() < 300; if (!ok) malos++; const u = ok ? leer(rs[k]) : ''; if (u) arr[i].img = u; });
+    if (malos) try { logAgent('foto-wiki', 0, 0, malos + ' de ' + idx.length + ' sin respuesta (' + (rs[0] ? rs[0].getResponseCode() : '-') + ')'); } catch (x) {}
   });
   return arr;
 }
@@ -219,7 +234,7 @@ function tiendaNutri_(t) {
 function sugerenciasSuper(vistas, tienda, rellenar) {
   if (!geminiDisponible_()) throw new Error('Falta GEMINI_API_KEY en Script Properties');
   const T = tiendaNutri_(tienda);
-  const r = poolTarjetas_('sug_super_v2_' + T.id, vistas, rellenar, 4, 8, 24, function (hist) { return generarSugSuper_(T, hist); });
+  const r = poolTarjetas_('sug_super_v2_' + T.id, vistas, rellenar, 4, 8, 24, function (hist) { return generarSugSuper_(T, hist); }, completarFotos_);
   return { tienda: T.id, nombre: T.nombre, tope: T.tope, tarjetas: r.tarjetas, quedan: r.quedan };
 }
 
@@ -237,8 +252,12 @@ function generarSugSuper_(T, hist) {
     'Responde SOLO un JSON array: [{"titulo":"≤50 caracteres","emoji":"1 emoji","tiempo":"desayuno|colación|comida|cena","kcal":n,"prot":n,"minutos":n,' +
     '"detalle":"cómo prepararlo adaptado a él, ≤170 caracteres","ingredientes":[{"prod":"marca + producto + presentación","cant":n,"precio":n,"seccion":n}],' +
     '"url":"https://enlace exacto a la receta original que encontraste con la búsqueda","fuente":"nombre del sitio","imgq":"nombre genérico del platillo o ingrediente principal en 1 o 2 palabras, como el título de un artículo de Wikipedia (ej. Milanesa, Jícama, Pollo asado)"}]. Usa la búsqueda de Google para encontrar las recetas reales.';
-  const r = gemini_(prompt, { buscar: true, sistema: perfilNutri_(), temperatura: 0.95, etiqueta: 'sug-super' });
-  const arr = (jsonDe_(r.text, []) || []).filter(function (c) { return c && c.titulo; }).slice(0, 8);
+  let r = gemini_(prompt, { buscar: true, sistema: perfilNutri_(), temperatura: 0.95, etiqueta: 'sug-super' });
+  let arr = (jsonDe_(r.text, []) || []).filter(function (c) { return c && c.titulo; }).slice(0, 8);
+  if (!arr.length) {   // con búsqueda a veces no regresa JSON limpio: reintenta en modo JSON
+    r = gemini_(prompt, { json: true, sistema: perfilNutri_(), temperatura: 0.9, etiqueta: 'sug-super-json' });
+    arr = (jsonDe_(r.text, []) || []).filter(function (c) { return c && c.titulo; }).slice(0, 8);
+  }
   if (!arr.length) throw new Error('Gemini no devolvió sugerencias. Toca Reintentar.');
   const out = arr.map(function (c, i) {
     return {

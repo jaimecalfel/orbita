@@ -26,7 +26,7 @@ const CHISPA_ENFOQUES = [
  */
 function chispas(vistas, rellenar) {
   if (!Array.isArray(vistas)) vistas = [];
-  const r = poolTarjetas_('chispas_v3', vistas, !!rellenar, 6, 12, 6, generarChispas_);
+  const r = poolTarjetas_('chispas_v3', vistas, !!rellenar, 6, 12, 6, generarChispas_, completarFotos_);
   return { chispas: r.tarjetas.map(function (c) { return { id: c.id, tipo: c.tipo, titulo: c.titulo, detalle: c.detalle, pasos: c.pasos || [], emoji: c.emoji || '', url: c.url || '', img: c.img || '', fuente: c.fuente || '', busqueda: !!c.busqueda }; }), quedan: r.quedan };
 }
 
@@ -55,7 +55,11 @@ function generarChispas_(hist) {
     'Responde SOLO un JSON array: [{"tipo":"plan|comida|ejercicio|descanso|ocio|reto|aprender|familia|orden|mente","emoji":"1 emoji","titulo":"≤55 caracteres","detalle":"≤180 caracteres","pasos":["≤70","≤70","≤70"] o [],"url":"https://... o vacío","fuente":"nombre del sitio o vacío","imgq":"tema de la foto en 1 o 2 palabras, como el título de un artículo de Wikipedia (ej. Jícama, Natación, Parque, Cine, Botella de agua)"}]';
   const r = gemini_(prompt, { buscar: true, temperatura: 1.05, etiqueta: 'chispas',
     sistema: 'Perfil de nutrición y ejercicio (síguelo en todo lo de comida y ejercicio; en estas tarjetas NUNCA menciones precios ni montos):\n' + perfilNutri_() });
-  const arr = (jsonDe_(r.text, []) || []).filter(function (c) { return c && c.titulo; });
+  let r2 = r, arr = (jsonDe_(r.text, []) || []).filter(function (c) { return c && c.titulo; });
+  if (!arr.length) {
+    r2 = gemini_(prompt, { json: true, temperatura: 1, etiqueta: 'chispas-json', sistema: 'Perfil de nutrición y ejercicio (nunca menciones precios ni montos):\n' + perfilNutri_() });
+    arr = (jsonDe_(r2.text, []) || []).filter(function (c) { return c && c.titulo; });
+  }
   if (!arr.length) throw new Error('La IA no devolvió sugerencias. Toca Reintentar.');
   return vestirTarjetas_(arr.slice(0, 12).map(function (c, i) {
     return {
@@ -64,7 +68,7 @@ function generarChispas_(hist) {
       titulo: sinMontos_(String(c.titulo).slice(0, 70)), detalle: sinMontos_(String(c.detalle || '').slice(0, 220)),
       pasos: (Array.isArray(c.pasos) ? c.pasos : []).slice(0, 4).map(function (p) { return sinMontos_(String(p).slice(0, 90)); })
     };
-  }), r, function (c) { return /comida|receta|snack|cocina/i.test(c.tipo || ''); });
+  }), r2, function (c) { return /comida|receta|snack|cocina/i.test(c.tipo || ''); });
 }
 
 /** Guardar una chispa: si trae pasos, cada paso se vuelve tarea (hoy, mañana, pasado); si no, queda como idea. */
