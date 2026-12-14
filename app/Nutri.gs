@@ -176,7 +176,7 @@ function clavesFoto_(q) { return normT_(q).split(' ').filter(function (w) { retu
 function fotoRelevante_(q, titulo, desc) {
   if (FOTO_NO_.test(String(desc || '')) || FOTO_NO_.test(String(titulo || ''))) return false;
   const claves = clavesFoto_(q); if (!claves.length) return false;
-  const t = normT_(titulo + ' ' + (desc || ''));
+  const t = normT_(titulo);   // solo el título del artículo: la descripción da falsos positivos
   return claves.some(function (w) { return t.indexOf(w.slice(0, Math.min(6, w.length - 1))) >= 0; });
 }
 
