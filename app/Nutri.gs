@@ -132,6 +132,7 @@ function conImagenes_(arr) {
     const canon = limpiaUrl_(metaDe_(html, 'og:url'));
     if (canon && /vertexaisearch|google\./.test(hostDe_(c.url))) c.url = canon;   // redirección de búsqueda → página real
     c.img = limpiaUrl_(metaDe_(html, 'og:image') || metaDe_(html, 'og:image:url') || metaDe_(html, 'twitter:image'), canon || c.url);
+    if (/logo|icon|favicon|default|placeholder|share[-_]?image|brand/i.test(c.img || '')) c.img = '';   // portada genérica del sitio, no del platillo
     c.fuente = String(metaDe_(html, 'og:site_name') || c.fuente || hostDe_(canon || c.url)).replace(/&amp;/g, '&').slice(0, 40);
   });
   return arr;

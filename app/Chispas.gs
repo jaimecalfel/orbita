@@ -26,7 +26,7 @@ const CHISPA_ENFOQUES = [
  */
 function chispas(vistas, rellenar) {
   if (!Array.isArray(vistas)) vistas = [];
-  const r = poolTarjetas_('chispas_v6', vistas, !!rellenar, 6, 12, 6, generarChispas_, completarFotos_);
+  const r = poolTarjetas_('chispas_v7', vistas, !!rellenar, 6, 12, 6, generarChispas_, completarFotos_);
   return { chispas: r.tarjetas.map(function (c) { return { id: c.id, tipo: c.tipo, titulo: c.titulo, detalle: c.detalle, pasos: c.pasos || [], emoji: c.emoji || '', url: c.url || '', img: c.img || '', fuente: c.fuente || '', busqueda: !!c.busqueda }; }), quedan: r.quedan };
 }
 
@@ -68,7 +68,8 @@ function generarChispas_(hist) {
       titulo: sinMontos_(String(c.titulo).slice(0, 70)), detalle: sinMontos_(String(c.detalle || '').slice(0, 220)),
       pasos: (Array.isArray(c.pasos) ? c.pasos : []).slice(0, 4).map(function (p) { return sinMontos_(String(p).slice(0, 90)); })
     };
-  }), r2, function (c) { return /comida|receta|snack|cocina/i.test(c.tipo || ''); });
+  }), r2, function (c) { return /comida|receta|snack|cocina/i.test(c.tipo || ''); })
+    .map(function (c) { if (!/comida|receta|snack|cocina|ejercicio|ocio/i.test(c.tipo || '')) delete c.img; return c; });   // temas abstractos: solo emoji
 }
 
 /** Guardar una chispa: si trae pasos, cada paso se vuelve tarea (hoy, mañana, pasado); si no, queda como idea. */
