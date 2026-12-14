@@ -159,30 +159,45 @@ function enlazarFuentes_(arr, r) {
  * Foto de respaldo (gratis, sin clave): 1) imagen principal del artículo de Wikipedia en español que
  * mejor coincide (platillos, frutas, deportes, lugares), 2) con menos palabras, 3) Wikimedia Commons.
  */
-/** Para tarjetas que ya estaban en la reserva sin foto: intenta Wikipedia con su título. */
+/** Para tarjetas que ya estaban en la reserva sin foto: intenta Wikipedia con su título (solo temas visuales). */
 function completarFotos_(arr) {
-  arr.forEach(function (c) { if (!c.imgq) c.imgq = c.titulo; });
+  const visual = function (c) { return !c.tipo || /comida|receta|snack|cocina|ejercicio|ocio|descanso/i.test(c.tipo); };
+  arr.forEach(function (c) { if (!c.imgq && !c.img && visual(c)) c.imgq = c.titulo; });
   fotosWiki_(arr);
   arr.forEach(function (c) { delete c.imgq; });
   return arr;
 }
 
+// Palabras que no sirven para decidir si una foto corresponde (genéricas o abstractas).
+const FOTO_VACIAS_ = /^(para|con|sin|como|tus?|semana|guardia|posguardia|pre|rapid[oa]s?|facil|casa|snack|reto|plan|meta|metas|estrategia|detalle|reset|video|sorpresa|protocolo|rutina|idea|tiempo|dia|dias|hoy|manana|noche|diciembre|enero|natural(es)?|fresc[oa]s?|casera?s?|saludable|ligera?s?|tipo|estilo|minutos?|botellas?|litros?)$/;
+const FOTO_NO_ = /\b(naci[oó]|nacid[oa]|\(\d{4}|\d{4}\)|actriz|actor|escritor[a]?|novelista|poeta|periodista|presentador[a]?|cantante|m[uú]sico|futbolista|deportista|pol[ií]tic[oa]|empresari[oa]|modelo|youtuber|personaje|mineral|especie de|g[eé]nero de|banda|[aá]lbum|canci[oó]n|pel[ií]cula|serie de televisi[oó]n|videojuego|empresa|municipio|localidad|asteroide|apellido|desambiguaci[oó]n)\b/i;
+function clavesFoto_(q) { return normT_(q).split(' ').filter(function (w) { return w.length > 3 && !FOTO_VACIAS_.test(w); }); }
+/** ¿El artículo (título + descripción) es del tema que se buscó y no una persona, obra o término suelto? */
+function fotoRelevante_(q, titulo, desc) {
+  if (FOTO_NO_.test(String(desc || '')) || FOTO_NO_.test(String(titulo || ''))) return false;
+  const claves = clavesFoto_(q); if (!claves.length) return false;
+  const t = normT_(titulo + ' ' + (desc || ''));
+  return claves.some(function (w) { return t.indexOf(w.slice(0, Math.min(6, w.length - 1))) >= 0; });
+}
+
 function fotosWiki_(arr) {
-  const corta = function (q) { return String(q || '').split(/\s+/).filter(function (w) { return w.length > 2 && !/^(con|de|del|para|sin|las|los|una|unos)$/i.test(w); }).slice(0, 2).join(' '); };
+  const corta = function (q) { return clavesFoto_(q).slice(0, 2).join(' '); };
   const wiki = function (q) {
-    return { url: 'https://es.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=640&gsrsearch=' + encodeURIComponent(q),
+    return { url: 'https://es.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrlimit=4&prop=pageimages%7Cdescription&piprop=thumbnail&pithumbsize=640&gsrsearch=' + encodeURIComponent(q),
       muteHttpExceptions: true, headers: { 'User-Agent': 'orbita-personal-app/1.0 (Apps Script)' } };
   };
   const commons = function (q) {
     return { url: 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=4&prop=imageinfo&iiprop=url&iiurlwidth=640&gsrsearch=' + encodeURIComponent(q),
       muteHttpExceptions: true, headers: { 'User-Agent': 'orbita-personal-app/1.0 (Apps Script)' } };
   };
-  const leer = function (r) {
+  const leer = function (r, q) {
     try {
       const pages = (JSON.parse(r.getContentText() || '{}').query || {}).pages || {};
       const lista = Object.keys(pages).map(function (k) { return pages[k]; }).sort(function (a, b) { return (a.index || 0) - (b.index || 0); });
       for (let n = 0; n < lista.length; n++) {
         const p = lista[n];
+        const tit = String(p.title || '').replace(/^Archivo:|^File:/, '').replace(/\.[a-z]{3,4}$/i, '');
+        if (!fotoRelevante_(q, tit, p.description)) continue;
         if (p.thumbnail && p.thumbnail.source && !/\.svg/i.test(p.thumbnail.source)) return limpiaUrl_(p.thumbnail.source);
         const ii = p.imageinfo && p.imageinfo[0];
         if (ii && /\.(jpe?g|png|webp)$/i.test(ii.url || '')) return limpiaUrl_(ii.thumburl || ii.url);
@@ -191,17 +206,17 @@ function fotosWiki_(arr) {
     return '';
   };
   const rondas = [
-    function (c) { return c.imgq ? wiki(c.imgq) : null; },
-    function (c) { const q = corta(c.imgq || c.titulo); return q ? wiki(q) : null; },
-    function (c) { const q = corta(c.imgq || c.titulo); return q ? commons(q) : null; }
+    function (c) { return c.imgq ? [wiki(c.imgq), c.imgq] : null; },
+    function (c) { const q = corta(c.imgq); return q ? [wiki(q), q] : null; },
+    function (c) { const q = corta(c.imgq); return q ? [commons(q), q] : null; }
   ];
   rondas.forEach(function (ronda) {
-    const idx = [], reqs = [];
-    arr.forEach(function (c, i) { if (c.img || !(c.imgq || c.foto)) return; const rq = ronda(c); if (rq && idx.length < 12) { idx.push(i); reqs.push(rq); } });
+    const idx = [], reqs = [], qs = [];
+    arr.forEach(function (c, i) { if (c.img || !c.imgq) return; const rq = ronda(c); if (rq && idx.length < 12) { idx.push(i); reqs.push(rq[0]); qs.push(rq[1]); } });
     if (!reqs.length) return;
     let rs = []; try { rs = UrlFetchApp.fetchAll(reqs); } catch (e) { try { logAgent('foto-wiki-error', 0, 0, String(e.message).slice(0, 120)); } catch (x) {} return; }
     let malos = 0;
-    idx.forEach(function (i, k) { const ok = rs[k] && rs[k].getResponseCode() < 300; if (!ok) malos++; const u = ok ? leer(rs[k]) : ''; if (u) arr[i].img = u; });
+    idx.forEach(function (i, k) { const ok = rs[k] && rs[k].getResponseCode() < 300; if (!ok) malos++; const u = ok ? leer(rs[k], qs[k]) : ''; if (u) arr[i].img = u; });
     if (malos) try { logAgent('foto-wiki', 0, 0, malos + ' de ' + idx.length + ' sin respuesta (' + (rs[0] ? rs[0].getResponseCode() : '-') + ')'); } catch (x) {}
   });
   return arr;
