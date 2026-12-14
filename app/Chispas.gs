@@ -52,14 +52,14 @@ function generarChispas_(hist) {
     'Adáptalos a su día y su energía; si tiene guardia, cosas cortas y prácticas. Nada genérico ("toma agua" no sirve; "lleva 2 botellas de 1 L y termina una antes de las 14:00" sí). ' +
     'NUNCA menciones dinero, montos, precios, deudas ni finanzas. No repitas ni parafrasees estos títulos recientes: ' + JSON.stringify((hist || []).slice(-40)) + '. ' +
     'Contexto: ' + JSON.stringify(ctx) + '. ' +
-    'Responde SOLO un JSON array: [{"tipo":"plan|comida|ejercicio|descanso|ocio|reto|aprender|familia|orden|mente","emoji":"1 emoji","titulo":"≤55 caracteres","detalle":"≤180 caracteres","pasos":["≤70","≤70","≤70"] o [],"url":"https://... o vacío","fuente":"nombre del sitio o vacío","imgq":"2 a 4 palabras para buscar una foto (platillo, ejercicio, lugar o tema); vacío si no aplica"}]';
+    'Responde SOLO un JSON array: [{"tipo":"plan|comida|ejercicio|descanso|ocio|reto|aprender|familia|orden|mente","emoji":"1 emoji","titulo":"≤55 caracteres","detalle":"≤180 caracteres","pasos":["≤70","≤70","≤70"] o [],"url":"https://... o vacío","fuente":"nombre del sitio o vacío","imgq":"tema de la foto en 1 o 2 palabras, como el título de un artículo de Wikipedia (ej. Jícama, Natación, Parque, Cine, Botella de agua)"}]';
   const r = gemini_(prompt, { buscar: true, temperatura: 1.05, etiqueta: 'chispas',
     sistema: 'Perfil de nutrición y ejercicio (síguelo en todo lo de comida y ejercicio; en estas tarjetas NUNCA menciones precios ni montos):\n' + perfilNutri_() });
   const arr = (jsonDe_(r.text, []) || []).filter(function (c) { return c && c.titulo; });
   if (!arr.length) throw new Error('La IA no devolvió sugerencias. Toca Reintentar.');
   return vestirTarjetas_(arr.slice(0, 12).map(function (c, i) {
     return {
-      url: String(c.url || ''), fuente: String(c.fuente || '').slice(0, 40), imgq: String(c.imgq || '').slice(0, 60),
+      url: String(c.url || ''), fuente: String(c.fuente || '').slice(0, 40), imgq: String(c.imgq || c.titulo || '').slice(0, 60),
       id: 'c' + Date.now().toString(36) + i, tipo: String(c.tipo || 'idea').slice(0, 12), emoji: String(c.emoji || '').slice(0, 4),
       titulo: sinMontos_(String(c.titulo).slice(0, 70)), detalle: sinMontos_(String(c.detalle || '').slice(0, 220)),
       pasos: (Array.isArray(c.pasos) ? c.pasos : []).slice(0, 4).map(function (p) { return sinMontos_(String(p).slice(0, 90)); })

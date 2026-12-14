@@ -150,22 +150,44 @@ function enlazarFuentes_(arr, r) {
   return arr;
 }
 
-/** Foto de respaldo: busca en Wikimedia Commons (gratis, sin clave) con las palabras clave que dio la IA. */
-function fotosCommons_(arr) {
-  const idx = []; arr.forEach(function (c, i) { if (!c.img && c.imgq && idx.length < 12) idx.push(i); });
-  if (!idx.length) return arr;
-  const req = function (q) {
-    return { url: 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=4&prop=imageinfo&iiprop=url&iiurlwidth=640&gsrsearch=' +
-      encodeURIComponent('filetype:bitmap ' + String(q).slice(0, 60)), muteHttpExceptions: true, headers: { 'User-Agent': 'orbita-personal-app/1.0' } };
+/**
+ * Foto de respaldo (gratis, sin clave): 1) imagen principal del artículo de Wikipedia en español que
+ * mejor coincide (platillos, frutas, deportes, lugares), 2) con menos palabras, 3) Wikimedia Commons.
+ */
+function fotosWiki_(arr) {
+  const corta = function (q) { return String(q || '').split(/\s+/).filter(function (w) { return w.length > 2 && !/^(con|de|del|para|sin|las|los|una|unos)$/i.test(w); }).slice(0, 2).join(' '); };
+  const wiki = function (q) {
+    return { url: 'https://es.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=640&gsrsearch=' + encodeURIComponent(q),
+      muteHttpExceptions: true, headers: { 'User-Agent': 'orbita-personal-app/1.0 (Apps Script)' } };
   };
-  let rs = []; try { rs = UrlFetchApp.fetchAll(idx.map(function (i) { return req(arr[i].imgq); })); } catch (e) { return arr; }
-  idx.forEach(function (i, k) {
+  const commons = function (q) {
+    return { url: 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=4&prop=imageinfo&iiprop=url&iiurlwidth=640&gsrsearch=' + encodeURIComponent(q),
+      muteHttpExceptions: true, headers: { 'User-Agent': 'orbita-personal-app/1.0 (Apps Script)' } };
+  };
+  const leer = function (r) {
     try {
-      const pages = (JSON.parse(rs[k].getContentText() || '{}').query || {}).pages || {};
-      const lista = Object.keys(pages).map(function (p) { return pages[p]; }).sort(function (a, b) { return (a.index || 0) - (b.index || 0); });
-      const p = lista.find(function (x) { return x.imageinfo && x.imageinfo[0] && /\.(jpe?g|png|webp)$/i.test(x.imageinfo[0].url || ''); });
-      if (p) arr[i].img = limpiaUrl_(p.imageinfo[0].thumburl || p.imageinfo[0].url);
+      const pages = (JSON.parse(r.getContentText() || '{}').query || {}).pages || {};
+      const lista = Object.keys(pages).map(function (k) { return pages[k]; }).sort(function (a, b) { return (a.index || 0) - (b.index || 0); });
+      for (let n = 0; n < lista.length; n++) {
+        const p = lista[n];
+        if (p.thumbnail && p.thumbnail.source && !/\.svg/i.test(p.thumbnail.source)) return limpiaUrl_(p.thumbnail.source);
+        const ii = p.imageinfo && p.imageinfo[0];
+        if (ii && /\.(jpe?g|png|webp)$/i.test(ii.url || '')) return limpiaUrl_(ii.thumburl || ii.url);
+      }
     } catch (e) {}
+    return '';
+  };
+  const rondas = [
+    function (c) { return c.imgq ? wiki(c.imgq) : null; },
+    function (c) { const q = corta(c.imgq || c.titulo); return q ? wiki(q) : null; },
+    function (c) { const q = corta(c.imgq || c.titulo); return q ? commons(q) : null; }
+  ];
+  rondas.forEach(function (ronda) {
+    const idx = [], reqs = [];
+    arr.forEach(function (c, i) { if (c.img || !(c.imgq || c.foto)) return; const rq = ronda(c); if (rq && idx.length < 12) { idx.push(i); reqs.push(rq); } });
+    if (!reqs.length) return;
+    let rs = []; try { rs = UrlFetchApp.fetchAll(reqs); } catch (e) { try { logAgent('foto-wiki-error', 0, 0, String(e.message).slice(0, 120)); } catch (x) {} return; }
+    idx.forEach(function (i, k) { const u = rs[k] && rs[k].getResponseCode() < 300 ? leer(rs[k]) : ''; if (u) arr[i].img = u; });
   });
   return arr;
 }
@@ -174,7 +196,7 @@ function fotosCommons_(arr) {
 function vestirTarjetas_(arr, r, esReceta) {
   enlazarFuentes_(arr, r);
   conImagenes_(arr);
-  fotosCommons_(arr);
+  fotosWiki_(arr);
   arr.forEach(function (c) {
     if (!c.url && esReceta(c)) { c.url = 'https://www.google.com/search?q=' + encodeURIComponent('receta ' + c.titulo); c.busqueda = true; c.fuente = ''; }
     delete c.imgq;
@@ -214,7 +236,7 @@ function generarSugSuper_(T, hist) {
     'Secciones: 1 lácteos, 2 carnes y salchichonería, 3 frutas/verduras/congelados, 4 pan y tortillas, 5 despensa, 6 bebidas, 7 higiene y limpieza, 8 suplementos. ' +
     'Responde SOLO un JSON array: [{"titulo":"≤50 caracteres","emoji":"1 emoji","tiempo":"desayuno|colación|comida|cena","kcal":n,"prot":n,"minutos":n,' +
     '"detalle":"cómo prepararlo adaptado a él, ≤170 caracteres","ingredientes":[{"prod":"marca + producto + presentación","cant":n,"precio":n,"seccion":n}],' +
-    '"url":"https://enlace exacto a la receta original que encontraste con la búsqueda","fuente":"nombre del sitio","imgq":"2 a 4 palabras para buscar una foto del platillo, ej. milanesa de pollo"}]. Usa la búsqueda de Google para encontrar las recetas reales.';
+    '"url":"https://enlace exacto a la receta original que encontraste con la búsqueda","fuente":"nombre del sitio","imgq":"nombre genérico del platillo o ingrediente principal en 1 o 2 palabras, como el título de un artículo de Wikipedia (ej. Milanesa, Jícama, Pollo asado)"}]. Usa la búsqueda de Google para encontrar las recetas reales.';
   const r = gemini_(prompt, { buscar: true, sistema: perfilNutri_(), temperatura: 0.95, etiqueta: 'sug-super' });
   const arr = (jsonDe_(r.text, []) || []).filter(function (c) { return c && c.titulo; }).slice(0, 8);
   if (!arr.length) throw new Error('Gemini no devolvió sugerencias. Toca Reintentar.');
