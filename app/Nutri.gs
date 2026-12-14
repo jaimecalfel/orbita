@@ -132,6 +132,56 @@ function conImagenes_(arr) {
   return arr;
 }
 
+function normT_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+
+/** Si Gemini no escribió la url, usa la página que la búsqueda de Google citó para el texto de esa tarjeta. */
+function enlazarFuentes_(arr, r) {
+  const sop = ((r && r.soportes) || []).map(function (s) { return { t: normT_(s.texto), u: s.urls }; });
+  if (!sop.length) return arr;
+  const usadas = {};
+  arr.forEach(function (c) {
+    if (limpiaUrl_(c.url)) return;
+    const claves = [normT_(c.titulo), normT_(c.detalle).slice(0, 60)].filter(function (k) { return k.length > 8; });
+    const s = sop.find(function (x) { return claves.some(function (k) { return x.t.indexOf(k.slice(0, 40)) >= 0 || (x.t.length > 15 && k.indexOf(x.t.slice(0, 40)) >= 0); }); });
+    if (!s) return;
+    const u = s.u.find(function (y) { return !usadas[y.url]; }) || s.u[0];
+    usadas[u.url] = 1; c.url = u.url; c.fuente = c.fuente || u.titulo || '';
+  });
+  return arr;
+}
+
+/** Foto de respaldo: busca en Wikimedia Commons (gratis, sin clave) con las palabras clave que dio la IA. */
+function fotosCommons_(arr) {
+  const idx = []; arr.forEach(function (c, i) { if (!c.img && c.imgq && idx.length < 12) idx.push(i); });
+  if (!idx.length) return arr;
+  const req = function (q) {
+    return { url: 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=4&prop=imageinfo&iiprop=url&iiurlwidth=640&gsrsearch=' +
+      encodeURIComponent('filetype:bitmap ' + String(q).slice(0, 60)), muteHttpExceptions: true, headers: { 'User-Agent': 'orbita-personal-app/1.0' } };
+  };
+  let rs = []; try { rs = UrlFetchApp.fetchAll(idx.map(function (i) { return req(arr[i].imgq); })); } catch (e) { return arr; }
+  idx.forEach(function (i, k) {
+    try {
+      const pages = (JSON.parse(rs[k].getContentText() || '{}').query || {}).pages || {};
+      const lista = Object.keys(pages).map(function (p) { return pages[p]; }).sort(function (a, b) { return (a.index || 0) - (b.index || 0); });
+      const p = lista.find(function (x) { return x.imageinfo && x.imageinfo[0] && /\.(jpe?g|png|webp)$/i.test(x.imageinfo[0].url || ''); });
+      if (p) arr[i].img = limpiaUrl_(p.imageinfo[0].thumburl || p.imageinfo[0].url);
+    } catch (e) {}
+  });
+  return arr;
+}
+
+/** Enlace + foto para cada tarjeta: fuente citada → portada real de la página → foto de Commons → búsqueda de la receta. */
+function vestirTarjetas_(arr, r, esReceta) {
+  enlazarFuentes_(arr, r);
+  conImagenes_(arr);
+  fotosCommons_(arr);
+  arr.forEach(function (c) {
+    if (!c.url && esReceta(c)) { c.url = 'https://www.google.com/search?q=' + encodeURIComponent('receta ' + c.titulo); c.busqueda = true; c.fuente = ''; }
+    delete c.imgq;
+  });
+  return arr;
+}
+
 // ===================== Súper: sugerencias de Gemini =====================
 function tiendaNutri_(t) {
   t = Number(t) === 2 ? 2 : 1;
@@ -147,7 +197,7 @@ function tiendaNutri_(t) {
 function sugerenciasSuper(vistas, tienda, rellenar) {
   if (!geminiDisponible_()) throw new Error('Falta GEMINI_API_KEY en Script Properties');
   const T = tiendaNutri_(tienda);
-  const r = poolTarjetas_('sug_super_' + T.id, vistas, rellenar, 4, 8, 24, function (hist) { return generarSugSuper_(T, hist); });
+  const r = poolTarjetas_('sug_super_v2_' + T.id, vistas, rellenar, 4, 8, 24, function (hist) { return generarSugSuper_(T, hist); });
   return { tienda: T.id, nombre: T.nombre, tope: T.tope, tarjetas: r.tarjetas, quedan: r.quedan };
 }
 
@@ -164,7 +214,7 @@ function generarSugSuper_(T, hist) {
     'Secciones: 1 lácteos, 2 carnes y salchichonería, 3 frutas/verduras/congelados, 4 pan y tortillas, 5 despensa, 6 bebidas, 7 higiene y limpieza, 8 suplementos. ' +
     'Responde SOLO un JSON array: [{"titulo":"≤50 caracteres","emoji":"1 emoji","tiempo":"desayuno|colación|comida|cena","kcal":n,"prot":n,"minutos":n,' +
     '"detalle":"cómo prepararlo adaptado a él, ≤170 caracteres","ingredientes":[{"prod":"marca + producto + presentación","cant":n,"precio":n,"seccion":n}],' +
-    '"url":"https://enlace exacto a la receta original","fuente":"nombre del sitio"}]';
+    '"url":"https://enlace exacto a la receta original que encontraste con la búsqueda","fuente":"nombre del sitio","imgq":"2 a 4 palabras para buscar una foto del platillo, ej. milanesa de pollo"}]. Usa la búsqueda de Google para encontrar las recetas reales.';
   const r = gemini_(prompt, { buscar: true, sistema: perfilNutri_(), temperatura: 0.95, etiqueta: 'sug-super' });
   const arr = (jsonDe_(r.text, []) || []).filter(function (c) { return c && c.titulo; }).slice(0, 8);
   if (!arr.length) throw new Error('Gemini no devolvió sugerencias. Toca Reintentar.');
@@ -176,10 +226,10 @@ function generarSugSuper_(T, hist) {
       ingredientes: (Array.isArray(c.ingredientes) ? c.ingredientes : []).filter(function (x) { return x && x.prod; }).slice(0, 8).map(function (x) {
         return { prod: String(x.prod).slice(0, 70), cant: Math.max(1, Math.round(Number(x.cant) || 1)), precio: Math.max(0, Math.round(Number(x.precio) || 0)), seccion: Number(x.seccion) || 5 };
       }),
-      url: String(c.url || ''), fuente: String(c.fuente || '').slice(0, 40), tienda: T.id
+      url: String(c.url || ''), fuente: String(c.fuente || '').slice(0, 40), imgq: String(c.imgq || c.titulo || '').slice(0, 60), tienda: T.id
     };
   });
-  return conImagenes_(out);
+  return vestirTarjetas_(out, r, function () { return true; });
 }
 
 /** "Agregar a mi lista" desde una tarjeta: mete sus ingredientes al súper en la tienda de la tarjeta. */

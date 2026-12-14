@@ -2244,12 +2244,12 @@ function chispaHtml(c){
   const pasos = c.pasos || [], url = urlS(c.url), img = urlS(c.img);
   const media = img ? `<a class="chispa-media" ${url?`href="${esc(url)}" target="_blank" rel="noopener"`:''}><img class="chispa-img" loading="lazy" referrerpolicy="no-referrer" alt="" src="${esc(img)}" onerror="this.parentNode.remove()"></a>`
     : CHIMG[c.id] ? `<img class="chispa-img" alt="" src="${CHIMG[c.id]}">` : '';
-  return `<div class="chispa">${media}<span class="tp">${esc(c.emoji||'✦')} ${esc(c.tipo||'idea')}</span><b>${esc(sinMonto(c.titulo))}</b>${c.detalle?`<p>${esc(sinMonto(c.detalle))}</p>`:''}${pasos.length?`<ol>${pasos.map(p=>`<li>${esc(sinMonto(p))}</li>`).join('')}</ol>`:''}<div class="idea-acts"><button class="btn pri sm" data-chispa-ok>${pasos.length?'Hacerlo plan':'Guardar'}</button><button class="btn ghost sm" data-chispa-next>Otra</button>${url?`<a class="link small fuente" href="${esc(url)}" target="_blank" rel="noopener">${esc(c.fuente?('Ver en '+c.fuente):'Ver más')} ↗</a>`:''}</div></div>`;
+  return `<div class="chispa">${media}<span class="tp">${esc(c.emoji||'✦')} ${esc(c.tipo||'idea')}</span><b>${esc(sinMonto(c.titulo))}</b>${c.detalle?`<p>${esc(sinMonto(c.detalle))}</p>`:''}${pasos.length?`<ol>${pasos.map(p=>`<li>${esc(sinMonto(p))}</li>`).join('')}</ol>`:''}<div class="idea-acts"><button class="btn pri sm" data-chispa-ok>${pasos.length?'Hacerlo plan':'Guardar'}</button><button class="btn ghost sm" data-chispa-next>Otra</button>${url?`<a class="link small fuente" href="${esc(url)}" target="_blank" rel="noopener">${esc(c.busqueda?'Buscar receta':c.fuente?('Ver en '+c.fuente):'Ver más')} ↗</a>`:''}</div></div>`;
 }
 /** Marca como vista la tarjeta que se muestra: sale de la reserva y se avisa al servidor en la siguiente llamada. */
 function chispaVista(c){
   if (!c) return; const v = lsJ('chispas:vistas', []); if (v.indexOf(c.id) < 0){ v.push(c.id); lsS('chispas:vistas', v.slice(-40)); }
-  lsS('chispas:reserva', lsJ('chispas:reserva', []).filter(x=>x.id !== c.id));
+  lsS('chispas:res2', lsJ('chispas:res2', []).filter(x=>x.id !== c.id));
 }
 function pintarChispa(){
   const deck = $('#chispaDeck'); if (!deck || !CH.length) return;
@@ -2264,9 +2264,9 @@ function rellenarChispas(){
   const vistas = lsJ('chispas:vistas', []);
   return call('chispas', vistas, true).then(r=>{
     lsS('chispas:vistas', lsJ('chispas:vistas', []).filter(id=>vistas.indexOf(id) < 0));
-    const vis = new Set(lsJ('chispas:vistas', [])), res = lsJ('chispas:reserva', []), ya = new Set(res.map(c=>c.id));
+    const vis = new Set(lsJ('chispas:vistas', [])), res = lsJ('chispas:res2', []), ya = new Set(res.map(c=>c.id));
     ((r && r.chispas) || []).forEach(c=>{ if (!ya.has(c.id) && !vis.has(c.id)) res.push(c); });
-    lsS('chispas:reserva', res.slice(0, 12));
+    lsS('chispas:res2', res.slice(0, 12));
     const enDeck = new Set(CH.map(c=>c.id)); res.forEach(c=>{ if (!enDeck.has(c.id)) CH.push(c); });
     if ($('#chispaDots') && CH.length) $('#chispaDots').innerHTML = CH.map((_,i)=>`<i class="${i===chI?'on':''}"></i>`).join('');
   }).catch(()=>{});
@@ -2274,7 +2274,7 @@ function rellenarChispas(){
 function loadChispas(forzar){
   if (chCargando) return; if (!forzar && CH.length && Date.now() - chUlt < 90000) return;
   chUlt = Date.now();
-  const res = lsJ('chispas:reserva', []);
+  const res = lsJ('chispas:res2', []);
   if (res.length){ CH = res.slice(); chI = 0; pintarChispa(); lsS('chispas:ultimo', CH); chCargando = true; rellenarChispas().finally(()=>{ chCargando = false; }); return; }
   chCargando = true;
   if (!CH.length) { const d = $('#chispaDeck'); if (d) d.innerHTML = '<div class="muted small">Pensando en ideas nuevas para ti…</div>'; }
@@ -2299,7 +2299,7 @@ function sugSuperHtml(c){
   const meta = [c.tiempo, c.kcal?('~'+c.kcal+' kcal'):'', c.prot?(c.prot+' g prot'):'', c.minutos?(c.minutos+' min'):''].filter(Boolean).join(' · ');
   return `<article class="sugc">${media}<div class="sugc-b"><span class="tp">${esc(meta)}</span><b>${esc(c.titulo)}</b>${c.detalle?`<p>${esc(c.detalle)}</p>`:''}`+
     (ings.length?`<details><summary>${ings.length} ${ings.length===1?'ingrediente':'ingredientes'}${tot?' · ≈ '+mx(tot):''}</summary><ul>${ings.map(x=>`<li>${x.cant>1?x.cant+' × ':''}${esc(x.prod)}${x.precio?` <span class="muted num">${mx(x.precio)}</span>`:''}</li>`).join('')}</ul></details>`:'')+
-    `<div class="idea-acts">${ings.length?`<button class="btn pri sm" data-sug-add="${esc(c.id)}">Agregar a mi lista</button>`:''}${url?`<a class="link small fuente" href="${esc(url)}" target="_blank" rel="noopener">${esc(c.fuente?('Receta en '+c.fuente):'Ver receta')} ↗</a>`:''}</div></div></article>`;
+    `<div class="idea-acts">${ings.length?`<button class="btn pri sm" data-sug-add="${esc(c.id)}">Agregar a mi lista</button>`:''}${url?`<a class="link small fuente" href="${esc(url)}" target="_blank" rel="noopener">${esc(c.busqueda?'Buscar receta':c.fuente?('Receta en '+c.fuente):'Ver receta')} ↗</a>`:''}</div></div></article>`;
 }
 function pintarSugSuper(){
   const box = $('#sugSuper'); if (!box) return; const t = sgT();
@@ -2307,21 +2307,21 @@ function pintarSugSuper(){
   if (!SG.length){ box.innerHTML = '<div class="muted small">Pensando qué te conviene comprar para preparar…</div>'; return; }
   box.innerHTML = SG.map(sugSuperHtml).join(''); box.scrollLeft = 0;
   const v = lsJ('sug:vistas:'+t, []); SG.forEach(c=>{ if (v.indexOf(c.id) < 0) v.push(c.id); }); lsS('sug:vistas:'+t, v.slice(-40));
-  lsS('sug:reserva:'+t, lsJ('sug:reserva:'+t, []).filter(x=>!SG.some(c=>c.id===x.id)));
+  lsS('sug:res2:'+t, lsJ('sug:res2:'+t, []).filter(x=>!SG.some(c=>c.id===x.id)));
 }
 function rellenarSugSuper(t){
   const vistas = lsJ('sug:vistas:'+t, []);
   return call('sugerenciasSuper', vistas, t, true).then(r=>{
     lsS('sug:vistas:'+t, lsJ('sug:vistas:'+t, []).filter(id=>vistas.indexOf(id) < 0));
-    const vis = new Set(lsJ('sug:vistas:'+t, [])), res = lsJ('sug:reserva:'+t, []), ya = new Set(res.map(c=>c.id));
+    const vis = new Set(lsJ('sug:vistas:'+t, [])), res = lsJ('sug:res2:'+t, []), ya = new Set(res.map(c=>c.id));
     ((r && r.tarjetas) || []).forEach(c=>{ if (!ya.has(c.id) && !vis.has(c.id) && !SG.some(x=>x.id===c.id)) res.push(c); });
-    lsS('sug:reserva:'+t, res.slice(0, 8));
+    lsS('sug:res2:'+t, res.slice(0, 8));
   }).catch(()=>{});
 }
 function loadSugSuper(forzar){
   if (sgCargando) return; if (!forzar && SG.length && Date.now() - sgUlt < 90000) return;
   sgUlt = Date.now(); const t = sgT();
-  const res = lsJ('sug:reserva:'+t, []);
+  const res = lsJ('sug:res2:'+t, []);
   if (res.length){ SG = res.slice(0, 4); pintarSugSuper(); sgCargando = true; rellenarSugSuper(t).finally(()=>{ sgCargando = false; }); return; }
   sgCargando = true; SG = []; pintarSugSuper();
   call('sugerenciasSuper', lsJ('sug:vistas:'+t, []), t, false).then(r=>{ if (sgT() !== t) return; SG = (r && r.tarjetas) || []; pintarSugSuper(); return rellenarSugSuper(t); })
@@ -2330,7 +2330,7 @@ function loadSugSuper(forzar){
 }
 window.loadSugSuperForzar = ()=>loadSugSuper(true);
 /** Al abrir la app, deja lista la reserva del súper (sin mostrarla) para que el Súper abra con ideas nuevas. */
-function precargaSugSuper(){ const t = sgT(); if (lsJ('sug:reserva:'+t, []).length) return; rellenarSugSuper(t); }
+function precargaSugSuper(){ const t = sgT(); if (lsJ('sug:res2:'+t, []).length) return; rellenarSugSuper(t); }
 document.addEventListener('click', e=>{
   const tb = e.target.closest('[data-sugt]'); if (tb){ lsS('sug:tienda', +tb.dataset.sugt); SG = []; loadSugSuper(true); return; }
   if (e.target.closest('#sugSuperOtra')){ loadSugSuper(true); return; }

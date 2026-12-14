@@ -129,9 +129,14 @@ function gemini_(prompt, op) {
     }
     const cand = (j.candidates || [])[0] || {};
     const text = ((cand.content || {}).parts || []).map(function (p) { return p.text || ''; }).join('');
-    const fuentes = (((cand.groundingMetadata || {}).groundingChunks) || []).map(function (c) { return c.web ? { titulo: c.web.title, url: c.web.uri } : null; }).filter(Boolean);
+    const chunks = ((cand.groundingMetadata || {}).groundingChunks) || [];
+    const fuentes = chunks.map(function (c) { return c.web ? { titulo: c.web.title, url: c.web.uri } : null; }).filter(Boolean);
+    // Qué parte del texto respalda cada página encontrada (para ponerle a cada tarjeta su enlace real)
+    const soportes = (((cand.groundingMetadata || {}).groundingSupports) || []).map(function (s) {
+      return { texto: String((s.segment || {}).text || ''), urls: (s.groundingChunkIndices || []).map(function (i) { const c = chunks[i]; return c && c.web ? { url: c.web.uri, titulo: c.web.title } : null; }).filter(Boolean) };
+    }).filter(function (s) { return s.urls.length; });
     logAgent('gemini:' + (op.etiqueta || 'consulta'), 0, 0, modelo);
-    return { text: text, fuentes: fuentes, modelo: modelo };
+    return { text: text, fuentes: fuentes, soportes: soportes, busco: !!body.tools, modelo: modelo };
   }
   throw new Error(ultimo || 'Ningún modelo de Gemini respondió. Ejecuta probarGemini().');
 }
