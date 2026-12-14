@@ -161,7 +161,7 @@ function enlazarFuentes_(arr, r) {
  */
 /** Para tarjetas que ya estaban en la reserva sin foto: intenta Wikipedia con su título (solo temas visuales). */
 function completarFotos_(arr) {
-  const visual = function (c) { return !c.tipo || /comida|receta|snack|cocina|ejercicio|ocio|descanso/i.test(c.tipo); };
+  const visual = function (c) { return !c.tipo || /comida|receta|snack|cocina|ejercicio|ocio/i.test(c.tipo); };
   arr.forEach(function (c) { if (!c.imgq && !c.img && visual(c)) c.imgq = c.titulo; });
   fotosWiki_(arr);
   arr.forEach(function (c) { delete c.imgq; });

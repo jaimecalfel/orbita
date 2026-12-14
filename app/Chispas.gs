@@ -26,7 +26,7 @@ const CHISPA_ENFOQUES = [
  */
 function chispas(vistas, rellenar) {
   if (!Array.isArray(vistas)) vistas = [];
-  const r = poolTarjetas_('chispas_v5', vistas, !!rellenar, 6, 12, 6, generarChispas_, completarFotos_);
+  const r = poolTarjetas_('chispas_v6', vistas, !!rellenar, 6, 12, 6, generarChispas_, completarFotos_);
   return { chispas: r.tarjetas.map(function (c) { return { id: c.id, tipo: c.tipo, titulo: c.titulo, detalle: c.detalle, pasos: c.pasos || [], emoji: c.emoji || '', url: c.url || '', img: c.img || '', fuente: c.fuente || '', busqueda: !!c.busqueda }; }), quedan: r.quedan };
 }
 
@@ -63,7 +63,7 @@ function generarChispas_(hist) {
   if (!arr.length) throw new Error('La IA no devolvió sugerencias. Toca Reintentar.');
   return vestirTarjetas_(arr.slice(0, 12).map(function (c, i) {
     return {
-      url: String(c.url || ''), fuente: String(c.fuente || '').slice(0, 40), imgq: String(c.imgq || '').slice(0, 60),
+      url: String(c.url || ''), fuente: String(c.fuente || '').slice(0, 40), imgq: /comida|receta|snack|cocina|ejercicio|ocio/i.test(c.tipo || '') ? String(c.imgq || '').slice(0, 60) : '',   // solo temas fotografiables; el resto se queda con emoji
       id: 'c' + Date.now().toString(36) + i, tipo: String(c.tipo || 'idea').slice(0, 12), emoji: String(c.emoji || '').slice(0, 4),
       titulo: sinMontos_(String(c.titulo).slice(0, 70)), detalle: sinMontos_(String(c.detalle || '').slice(0, 220)),
       pasos: (Array.isArray(c.pasos) ? c.pasos : []).slice(0, 4).map(function (p) { return sinMontos_(String(p).slice(0, 90)); })
