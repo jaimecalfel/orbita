@@ -1,28 +1,60 @@
 /**
- * Agenda.gs — Rol de guardias, Google Calendar (día/semana) y Google Tasks.
- * Guardia: ciclo de 5 días (rol A-B-C-D-E). Se configura con la fecha de tu PRÓXIMA guardia.
- * Estado en T10: guardia_letra, guardia_ref (yyyy-MM-dd de una guardia tuya), guardia_ciclo (5).
+ * Agenda.gs — Guardias (leídas de tu Google Calendar), Calendar (día/semana) y Google Tasks.
+ * Guardias: la app NO las inventa ni las crea. Las lee del calendario "Familia" (PERFIL.calGuardiasFuente):
+ * todo evento cuyo título diga "guardia" es día de guardia; el día siguiente es posguardia.
+ * Días después de la última guardia registrada quedan "sin dato" (null).
  */
 
 // ================= Guardias =================
-function configurarGuardia(p) {
-  if (p.letra) setState('guardia_letra', String(p.letra).toUpperCase());
-  if (p.fecha) setState('guardia_ref', String(p.fecha).slice(0, 10));
-  if (p.ciclo) setState('guardia_ciclo', Number(p.ciclo));
-  const r = syncGuardias(true);
-  return { ok: true, texto: 'Rol ' + (getState('guardia_letra') || '?') + ' configurado; ' + r.texto };
+let GUARD_MEMO_ = null;
+
+/** Calendario donde registras tus guardias (por nombre; "Familia" por defecto). */
+function calFuenteGuardias_() {
+  const nombre = (typeof PERFIL !== 'undefined' && PERFIL.calGuardiasFuente) || 'Familia';
+  const c = CalendarApp.getCalendarsByName(nombre)[0];
+  if (c) return c;
+  const id = calMap_().guardias;
+  return id ? CalendarApp.getCalendarById(id) : null;
 }
 
-/** Estado de guardia para una fecha: 'guardia' | 'posguardia' | 'libre' | null (sin configurar). */
+/** {fechas:{'yyyy-MM-dd':1}, hasta:'yyyy-MM-dd'|'', fuente:'Familia'} · caché 30 min. */
+function guardiasCal_() {
+  if (GUARD_MEMO_) return GUARD_MEMO_;
+  const cache = CacheService.getScriptCache();
+  try { const c = cache.get('guardias_cal_v1'); if (c) return (GUARD_MEMO_ = JSON.parse(c)); } catch (e) {}
+  const out = { fechas: {}, hasta: '', fuente: '' };
+  try {
+    const cal = calFuenteGuardias_();
+    if (cal) {
+      out.fuente = cal.getName();
+      const ini = new Date(); ini.setDate(ini.getDate() - 40); ini.setHours(0, 0, 0, 0);
+      const fin = new Date(); fin.setDate(fin.getDate() + 180);
+      cal.getEvents(ini, fin).forEach(function (e) {
+        const t = String(e.getTitle() || '');
+        if (!/guardia/i.test(t) || /pos\s*-?\s*guardia/i.test(t)) return;
+        if (e.isAllDayEvent()) {
+          const a = new Date(e.getAllDayStartDate()), b = new Date(e.getAllDayEndDate());
+          a.setHours(12, 0, 0, 0); b.setHours(0, 0, 0, 0);
+          for (let d = new Date(a); d < b; d.setDate(d.getDate() + 1)) out.fechas[fmtDate_(d)] = 1;
+        } else out.fechas[fmtDate_(e.getStartTime())] = 1;
+      });
+      const ks = Object.keys(out.fechas).sort(); out.hasta = ks.length ? ks[ks.length - 1] : '';
+    }
+  } catch (e) { try { logAgent('guardias-cal-error', 0, 0, e.message); } catch (x) {} }
+  try { cache.put('guardias_cal_v1', JSON.stringify(out), 1800); } catch (e) {}
+  return (GUARD_MEMO_ = out);
+}
+
+function sumaDia_(k, n) { const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() + n); return fmtDate_(d); }
+
+/** Estado de guardia para una fecha: 'guardia' | 'posguardia' | 'libre' | null (sin dato en el calendario). */
 function estadoGuardia(fecha) {
-  const ref = getState('guardia_ref');
-  if (!ref) return null;
-  const ciclo = Number(getState('guardia_ciclo')) || 5;
-  const d0 = new Date(String(ref).slice(0, 10) + 'T12:00:00');
-  const d = new Date(fmtDate_(fecha) + 'T12:00:00');
-  const n = ((Math.round((d - d0) / 864e5) % ciclo) + ciclo) % ciclo;
-  if (n === 0) return 'guardia';
-  if (n === 1) return 'posguardia';
+  const g = guardiasCal_();
+  if (!g.hasta) return null;
+  const k = fmtDate_(fecha);
+  if (g.fechas[k]) return 'guardia';
+  if (g.fechas[sumaDia_(k, -1)]) return 'posguardia';
+  if (k > sumaDia_(g.hasta, 1)) return null;
   return 'libre';
 }
 
@@ -36,48 +68,47 @@ function proximasGuardias(dias) {
   return out;
 }
 
-/** Calendario dedicado de guardias (PERFIL.calGuardias) (se crea si no existe, color rojo). */
-function calGuardias_() {
-  const elegido = calMap_().guardias;
-  if (elegido) { const c = CalendarApp.getCalendarById(elegido); if (c) return c; }
-  const name = PERFIL.calGuardias;
-  const c = CalendarApp.getCalendarsByName(name)[0];
-  if (c) return c;
-  const nc = CalendarApp.createCalendar(name, { color: CalendarApp.Color.RED, timeZone: tz_() });
-  return nc;
+/** Los próximos n días con su estado (null = sin dato), para la tira de Inicio y Agenda. */
+function diasGuardia_(n) {
+  const out = []; const hoy = new Date();
+  for (let i = 0; i < (n || 14); i++) { const d = new Date(hoy); d.setDate(d.getDate() + i); out.push({ fecha: fmtDate_(d), estado: estadoGuardia(d) }); }
+  return out;
 }
 
-/** Crea guardias y posguardias de los próximos 60 días en el calendario de guardias (sin duplicar). */
-function syncGuardias(force) {
-  if (!getState('guardia_ref')) return { ok: false, texto: 'Rol de guardias sin configurar' };
-  const cal = calGuardias_();
-  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-  const fin = new Date(hoy); fin.setDate(fin.getDate() + 60);
-  // Se reconocen por su marca en la descripción (o por el ícono, en las creadas antes)
-  const tipoDe = function (e) { const d = e.getDescription() || '', t = e.getTitle();
-    return d.indexOf('#orbita-guardia') >= 0 || /^🩺/.test(t) ? 'G' : d.indexOf('#orbita-posguardia') >= 0 || /^😴/.test(t) ? 'P' : ''; };
-  cal.getEvents(hoy, fin).forEach(function (e) {
-    // force: rehace todo (p. ej. al cambiar el nombre); además quita guardias viejas con horario
-    if (tipoDe(e) && (force || !e.isAllDayEvent())) e.deleteEvent();
-  });
-  const existentes = {};
-  cal.getEvents(hoy, fin).forEach(function (e) { const t = tipoDe(e); if (t) existentes[fmtDate_(e.getStartTime()) + t] = 1; });
-  const nombreG = tituloDe_('guardias', '🩺 Guardia'), nombreP = tituloDe_('posguardias', '😴 Posguardia');
-  const letra = getState('guardia_letra') || '';
-  let n = 0;
-  for (let i = 0; i < 60; i++) {
-    const d = new Date(hoy); d.setDate(d.getDate() + i);
-    const e = estadoGuardia(d); const key = fmtDate_(d);
-    if (e === 'guardia' && !existentes[key + 'G']) {
-      // Guardia = evento de TODO EL DÍA el día que te toca; aviso la noche anterior (20:00)
-      const ev = cal.createAllDayEvent(nombreG + (letra ? ' (rol ' + letra + ')' : ''), d, { description: 'Generado por ' + PERFIL.app + ' #orbita-guardia' });
-      ev.removeAllReminders(); ev.addPopupReminder(4 * 60); n++;
-    }
-    if (e === 'posguardia' && !existentes[key + 'P']) {
-      cal.createAllDayEvent(nombreP, d, { description: 'Día libre tras guardia. Protege tu descanso. #orbita-posguardia' }); n++;
-    }
-  }
-  return { ok: true, texto: n + ' guardias/posguardias en Calendar' };
+/** Ya no se configura un rol en la app: tus guardias viven en tu calendario Familia. */
+function configurarGuardia() {
+  return { ok: true, texto: 'Tus guardias se leen de tu calendario ' + (guardiasCal_().fuente || 'Familia') + '. Agrégalas ahí con el título "Guardia".' };
+}
+
+/**
+ * Relee las guardias del calendario Familia (borra la caché) y quita los duplicados que la app
+ * creaba antes (solo eventos marcados #orbita-guardia / #orbita-posguardia). Ya no crea eventos.
+ */
+function syncGuardias() {
+  try { CacheService.getScriptCache().remove('guardias_cal_v1'); } catch (e) {}
+  GUARD_MEMO_ = null;
+  let quitados = 0;
+  try {
+    const fuente = calFuenteGuardias_();
+    const cals = [];
+    const viejo = (typeof PERFIL !== 'undefined' && PERFIL.calGuardias) ? CalendarApp.getCalendarsByName(PERFIL.calGuardias)[0] : null;
+    if (viejo) cals.push(viejo);
+    const idMap = calMap_().guardias; const porId = idMap ? CalendarApp.getCalendarById(idMap) : null;
+    if (porId && cals.every(function (c) { return c.getId() !== porId.getId(); })) cals.push(porId);
+    if (fuente && cals.every(function (c) { return c.getId() !== fuente.getId(); })) cals.push(fuente);
+    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    const fin = new Date(hoy); fin.setDate(fin.getDate() + 120);
+    cals.forEach(function (c) {
+      c.getEvents(hoy, fin).forEach(function (e) {
+        const d = e.getDescription() || '';
+        if (d.indexOf('#orbita-guardia') >= 0 || d.indexOf('#orbita-posguardia') >= 0) { try { e.deleteEvent(); quitados++; } catch (x) {} }
+      });
+    });
+  } catch (e) {}
+  invalidarInicio_();
+  const g = guardiasCal_();
+  const n = proximasGuardias(30).filter(function (x) { return x.estado === 'guardia'; }).length;
+  return { ok: true, texto: g.fuente ? (n + ' guardias en los próximos 30 días (calendario ' + g.fuente + ')' + (quitados ? '; quité ' + quitados + ' duplicadas' : '')) : 'No encontré tu calendario Familia' };
 }
 
 // ================= Calendar: día y semana =================
@@ -85,6 +116,8 @@ function agendaDias(desde, dias) {
   const ini = new Date(desde || new Date()); ini.setHours(0, 0, 0, 0);
   const fin = new Date(ini); fin.setDate(fin.getDate() + (dias || 1));
   const elegidos = Object.keys(calMap_()).map(function (k) { return calMap_()[k]; });
+  let fuenteG = null; try { fuenteG = calFuenteGuardias_(); } catch (e) {}
+  if (fuenteG) elegidos.push(fuenteG.getId());
   const cals = CalendarApp.getAllCalendars().filter(function (c) { return !c.isHidden() && (c.isOwnedByMe() || elegidos.indexOf(c.getId()) >= 0); });
   const out = [];
   cals.forEach(function (c) {
@@ -94,7 +127,7 @@ function agendaDias(desde, dias) {
         ini: e.getStartTime().toISOString(), fin: e.getEndTime().toISOString(),
         hora: e.isAllDayEvent() ? '' : Utilities.formatDate(e.getStartTime(), tz_(), 'HH:mm'),
         lugar: e.getLocation() || '', cal: c.getName(), color: c.getColor(),
-        guardia: c.getName() === PERFIL.calGuardias
+        guardia: !!fuenteG && c.getId() === fuenteG.getId() && /guardia/i.test(e.getTitle())
       });
     });
   });

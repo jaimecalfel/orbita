@@ -243,6 +243,9 @@ button{cursor:pointer}
 .guard-strip .gd.g i{background:var(--bad)} .guard-strip .gd.p i{background:var(--warn)}
 .guard-strip .gd.t b{color:var(--ink)}
 .guard-strip.big .gd i{height:44px}
+.guard-strip .gd.n i{background:color-mix(in srgb,var(--ink-2) 12%,transparent);outline:1px dashed color-mix(in srgb,var(--ink-2) 40%,transparent);outline-offset:-1px}
+.lg.n{background:color-mix(in srgb,var(--ink-2) 25%,transparent)}
+.sitem.swipe{position:relative}
 .lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .lg.g{background:var(--bad)} .lg.p{background:var(--warn)} .lg.l{background:color-mix(in srgb,var(--ok) 40%,transparent)}
 .lg.in{background:var(--ok)} .lg.out{background:var(--bad)}
@@ -675,4 +678,27 @@ details.man[open] summary::after{transform:rotate(90deg)}
 .sup-p{flex:none;min-width:56px;text-align:right}
 .dgroup>b{display:flex;gap:6px;align-items:baseline;margin:10px 0 2px;font-size:14px}
 @media (max-width:420px){.sup-tot b{font-size:17px}.sup-tot>div{padding:8px}}
+
+/* ===== Tarjetas IA con foto real y enlace a la fuente (dic-2026) ===== */
+.chispa-media{display:block;border-radius:12px;overflow:hidden;margin-bottom:4px}
+.chispa-media .chispa-img{margin:0;display:block}
+.chispa .idea-acts{flex-wrap:wrap;align-items:center}
+.link.fuente{margin-left:auto;min-height:44px;display:inline-flex;align-items:center;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sug-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:-2px 0 10px}
+.sug-top p{margin:0;flex:1 1 220px}
+.sug-seg button{padding:6px 16px}
+.sug-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,78%);gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:thin;overscroll-behavior-x:contain}
+@media (min-width:700px){.sug-strip{grid-auto-columns:minmax(240px,calc((100% - 20px)/3))}}
+@media (min-width:1200px){.sug-strip{grid-auto-columns:calc((100% - 30px)/4)}}
+.sugc{scroll-snap-align:start;display:flex;flex-direction:column;border-radius:var(--r-md);background:var(--glass-strong);border:1px solid var(--line);overflow:hidden;min-width:0}
+.sugc-img{position:relative;display:grid;place-items:center;aspect-ratio:2/1;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 30%,transparent),color-mix(in srgb,var(--accent) 8%,transparent));font-size:38px;text-decoration:none}
+.sugc-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sugc-b{display:flex;flex-direction:column;gap:4px;padding:10px 12px 8px;flex:1;min-width:0}
+.sugc-b b{font-size:15px;line-height:1.3}
+.sugc-b p{margin:0;font-size:13.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sugc-b .tp{align-self:flex-start;font-size:11.5px;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.sugc details{font-size:13px}
+.sugc summary{cursor:pointer;min-height:36px;display:flex;align-items:center;opacity:.85}
+.sugc ul{margin:0 0 4px;padding-left:18px;display:grid;gap:2px}
+.sugc .idea-acts{margin-top:auto;flex-wrap:wrap;align-items:center;gap:6px}
 </style>

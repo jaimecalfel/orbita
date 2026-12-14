@@ -59,7 +59,11 @@ const COMIDAS = {
   cena: [{ n: 'Huevo revuelto con tortillas', kcal: 450, p: 25, t: 10 }]
 };
 
-const PERFIL_COMIDA = 'Usuario adulto. Meta: comer con más proteína. Sin restricciones registradas.';
+// Prompt de nutrición (solo servidor). Pon aquí tu perfil, alimentos permitidos, marcas y rutina.
+const PROMPT_NUTRICION = `Eres un asistente de nutrición para un adulto. Meta: comer con más proteína. Sin restricciones registradas.`;
+const NUTRI_METAS = { kcal: 2000, prot: 120, carbs: 200, grasa: 65, peso: 70 };
+const NUTRI_TIENDAS = { 1: { nombre: 'Súper cercano', tope: 800, cada: 'cada semana' }, 2: { nombre: 'Club de precios', tope: 2000, cada: 'cada mes' } };
+const PERFIL_COMIDA = PROMPT_NUTRICION;
 
 const FRECUENTES = [
   { prod: 'Leche 1 L', tienda: 1, seccion: 1, precio: 30 },

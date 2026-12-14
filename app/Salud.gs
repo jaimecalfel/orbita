@@ -4,8 +4,9 @@
  */
 
 function metasSalud_() {
+  try { nutriMigrar_(); } catch (e) {}
   return {
-    kcal: Number(getState('meta_kcal')) || 2100, prot: Number(getState('meta_prot')) || 160,
+    kcal: Number(getState('meta_kcal')) || 1700, prot: Number(getState('meta_prot')) || 170,
     peso: Number(getState('meta_peso')) || 83, agua: Number(getState('meta_agua')) || 2500,
     pasos: Number(getState('meta_pasos')) || 8000
   };
@@ -80,7 +81,7 @@ function tiempoActual_() {
 function registrarComida(p) {
   let kcal = Number(p.kcal) || 0, prot = Number(p.prot) || 0, desc = p.desc;
   if (!kcal && ia_('salud') === 'gemini') {
-    const jg = jsonDe_(gemini_('Estima calorías y proteína de esta comida mexicana en porciones típicas: ' + p.desc + '. Responde SOLO JSON {"kcal":n,"prot":n,"desc":"resumen corto"}.', { etiqueta: 'comida', temperatura: 0.2 }).text, {}) || {};
+    const jg = jsonDe_(gemini_('Estima calorías y proteína de esta comida mexicana en porciones típicas (usa las marcas y porciones de su perfil si aplica): ' + p.desc + '. Responde SOLO JSON {"kcal":n,"prot":n,"desc":"resumen corto"}.', { sistema: perfilNutri_(), etiqueta: 'comida', temperatura: 0.2 }).text, {}) || {};
     kcal = Number(jg.kcal) || 0; prot = Number(jg.prot) || 0; desc = jg.desc || desc;
   }
   if (!kcal) {
@@ -103,12 +104,12 @@ function analizarFoto(b64, mime, modo) {
   const prompts = {
     despensa: 'Es una foto de un refrigerador, alacena o ticket. Lista los productos que se ven casi vacíos o que faltan de los habituales del perfil. Responde SOLO JSON [{"prod":"nombre con marca si aplica","cant":1,"seccion":1-8}]. Secciones: 1 lácteos, 2 carnes, 3 frutas/congelados, 4 pan/tortillas, 5 despensa, 6 bebidas, 7 higiene, 8 suplementos.',
     producto: 'Es la foto de uno o varios productos que quiero comprar. Identifica cada producto con marca y presentación. Responde SOLO JSON [{"prod":"marca + producto + presentación","cant":1,"seccion":1-8}]. Secciones: 1 lácteos, 2 carnes, 3 frutas/congelados, 4 pan/tortillas, 5 despensa, 6 bebidas, 7 higiene, 8 suplementos.',
-    comida: 'Es una foto de una comida. Identifícala y estima porciones. Responde SOLO JSON {"desc":"qué es","kcal":n,"prot":n}.'
+    comida: 'Es una foto de una comida. Identifica los alimentos visibles, estima porciones con honestidad (usa rangos reales, no inventes) y calcula kcal y proteína. Responde SOLO JSON {"desc":"alimentos con porción, ej. Arroz blanco ~1 taza + bistec ~150 g + 2 tortillas","kcal":n,"prot":n}.'
   };
   const prompt = prompts[modo] || prompts.comida;
   let texto;
   if (ia_(apartado) === 'gemini') {
-    texto = gemini_(PERFIL_COMIDA + '\n' + prompt, { imagen: { b64: b64, mime: mime }, etiqueta: 'foto-' + modo, temperatura: 0.2 }).text;
+    texto = gemini_(prompt, { sistema: perfilNutri_(), imagen: { b64: b64, mime: mime }, etiqueta: 'foto-' + modo, temperatura: 0.2 }).text;
   } else {
     const r = anthropicAdapter_({ model: props_().getProperty('AI_MODEL') || 'claude-haiku-5-5', effort: 'low', tools: [],
       system: [{ type: 'text', text: PERFIL_COMIDA }],

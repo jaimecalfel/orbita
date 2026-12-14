@@ -6,11 +6,10 @@
 
 const SECCIONES_CAL = {
   eventos: 'Cumpleaños, viajes y eventos',
-  citas: 'Citas que crea el asistente',
-  guardias: 'Guardias y posguardias'
+  citas: 'Citas que crea el asistente'
 };
-// Nombre (prefijo) de los eventos por apartado; los de guardias son el título completo
-const TITULOS_DEF = { eventos: '', citas: '', guardias: '🩺 Guardia', posguardias: '😴 Posguardia' };
+// Nombre (prefijo) de los eventos por apartado
+const TITULOS_DEF = { eventos: '', citas: '' };   // las guardias ya no se crean: se leen de tu calendario Familia
 
 function titulosCfg_() { try { return JSON.parse(getState('cfg_titulos') || '{}'); } catch (e) { return {}; } }
 function tituloDe_(sec, def) { const t = titulosCfg_()[sec]; return t === undefined || t === null ? def : String(t); }
@@ -51,15 +50,11 @@ function ajustes() {
 }
 
 function guardarAjustes(a) {
-  const calGuardAntes = calMap_().guardias || '';
   if (a.ia) setState('cfg_ia', JSON.stringify(a.ia));
   if (a.calMap) setState('cfg_calendarios', JSON.stringify(a.calMap));
   if (a.titulos) {
-    const antes = JSON.stringify(titulosCfg_());
     const t = {}; Object.keys(TITULOS_DEF).forEach(function (k) { if (a.titulos[k] !== undefined) t[k] = String(a.titulos[k]).slice(0, 40); });
     setState('cfg_titulos', JSON.stringify(t));
-    // Si cambió el nombre o el calendario de las guardias, se rehacen con el nuevo nombre
-    if (antes !== JSON.stringify(t) || (a.calMap && (a.calMap.guardias || '') !== calGuardAntes)) { try { syncGuardias(true); } catch (e) {} }
   }
   if (a.rutinas) {
     const limpias = a.rutinas.filter(function (r) { return r.nombre && Number(r.cada) > 0; }).map(function (r, i) {

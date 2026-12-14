@@ -18,6 +18,17 @@ function agregarSuper(p) {
 
 function marcarSuper(id, hecho) { updateRow(TABS.SUP, id, { hecho: hecho ? 1 : '' }); return { ok: true, texto: hecho ? 'En el carrito ✓' : 'Regresado a la lista' }; }
 
+/** Quita un producto de la lista (al deslizarlo en la app). */
+function borrarSuper(id) {
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const r = readTab(TABS.SUP).find(function (k) { return String(k.id) === String(id); });
+    if (!r) return { ok: true, texto: 'Ya no estaba en la lista' };
+    ss_().getSheetByName(TABS.SUP).deleteRow(r._row);
+    return { ok: true, texto: r.prod + ' quitado de la lista' };
+  } finally { lock.releaseLock(); }
+}
+
 function limpiarSuper() {
   const sh = ss_().getSheetByName(TABS.SUP);
   readTab(TABS.SUP).filter(function (r) { return r.hecho; }).reverse().forEach(function (r) { sh.deleteRow(r._row); });
@@ -47,10 +58,10 @@ function generarMenuSemanal() {
   const usarGemini = ia_('recetas') === 'gemini';
   const r = usarGemini ? null : anthropicAdapter_({ model: props_().getProperty('AI_MODEL') || 'claude-haiku-5-5', effort: props_().getProperty('AI_EFFORT') || 'high', tools: [],
     system: [{ type: 'text', text: PERFIL_COMIDA }],
-    messages: [{ role: 'user', content: 'Hoy ' + fmtDate_(new Date()) + '. Guardias: ' + (guardias || 'sin dato') + '. Meta diaria ~' + m.kcal + ' kcal y ' + m.prot + ' g proteína. Presupuesto súper ~$3,000/mes. Diseña un menú sencillo y repetible de 7 días (desayuno, comida, cena), en días de guardia opciones para llevar. Responde SOLO JSON {"dias":[{"fecha":"YYYY-MM-DD","desayuno":"","comida":"","cena":"","kcal":n}],"lista":[{"prod":"","cant":n,"seccion":1-8,"tienda":1|2}]}' }] });
+    messages: [{ role: 'user', content: 'Hoy ' + fmtDate_(new Date()) + '. Guardias: ' + (guardias || 'sin dato') + '. Meta diaria ~' + m.kcal + ' kcal y ' + m.prot + ' g proteína. Compra en ' + TIENDAS[1] + ' (tienda 1, cada 7-10 días) o ' + TIENDAS[2] + ' (tienda 2, compra basal cada 3-4 semanas), con marcas exactas. Diseña un menú sencillo y repetible de 7 días (desayuno, comida, cena), en días de guardia opciones para llevar. Responde SOLO JSON {"dias":[{"fecha":"YYYY-MM-DD","desayuno":"","comida":"","cena":"","kcal":n}],"lista":[{"prod":"","cant":n,"seccion":1-8,"tienda":1|2}]}' }] });
   let texto;
   if (usarGemini) {
-    texto = gemini_(PERFIL_COMIDA + '\nHoy ' + fmtDate_(new Date()) + '. Guardias: ' + (guardias || 'sin dato') + '. Meta diaria ~' + m.kcal + ' kcal y ' + m.prot + ' g proteína. Presupuesto súper moderado. Diseña un menú sencillo y repetible de 7 días (desayuno, comida, cena), en días de guardia opciones para llevar. Responde SOLO JSON {"dias":[{"fecha":"YYYY-MM-DD","desayuno":"","comida":"","cena":"","kcal":n}],"lista":[{"prod":"","cant":n,"seccion":1-8,"tienda":1|2}]}', { etiqueta: 'menu', temperatura: 0.5 }).text;
+    texto = gemini_(PERFIL_COMIDA + '\nHoy ' + fmtDate_(new Date()) + '. Guardias: ' + (guardias || 'sin dato') + '. Meta diaria ~' + m.kcal + ' kcal y ' + m.prot + ' g proteína. Compra en ' + TIENDAS[1] + ' (tienda 1, cada 7-10 días) o ' + TIENDAS[2] + ' (tienda 2, compra basal cada 3-4 semanas), con marcas exactas. Diseña un menú sencillo y repetible de 7 días (desayuno, comida, cena), en días de guardia opciones para llevar. Responde SOLO JSON {"dias":[{"fecha":"YYYY-MM-DD","desayuno":"","comida":"","cena":"","kcal":n}],"lista":[{"prod":"","cant":n,"seccion":1-8,"tienda":1|2}]}', { etiqueta: 'menu', temperatura: 0.5 }).text;
   } else { logAgent('menu', r.usage.in, r.usage.out, ''); texto = r.text; }
   let j = jsonDe_(texto, null);
   if (!j || !j.dias) return { ok: false, texto: 'No pude generar el menú; intenta de nuevo' };

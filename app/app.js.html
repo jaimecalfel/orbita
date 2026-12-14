@@ -93,8 +93,8 @@ const sinMonto = s => String(s==null?'':s).replace(/\$\s?[\d.,]+(\s?(mil|k|MXN|U
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const EVCOL = {Pago:'var(--bad)',Cumpleaños:'#e08a3c',Vacaciones:'var(--ok)',Rotación:'#8a6d4a',Viaje:'var(--accent)',Carro:'#6b7280',Otro:'#9a8f83',Corte:'var(--warn)'};
 const CATCOL = ['#2f80ed','#d6453d','#1f9d63','#e08a3c','#8a6d4a','#0e9fa8','#c2417a','#6b7280','#b08a00','#4b6cb7','#7a8f3a','#a0522d'];
-const GTXT = {guardia:'Guardia', posguardia:'Posguardia', libre:'Libre'};
-const GCLS = {guardia:'g', posguardia:'p', libre:'l'};
+const GTXT = {guardia:'Guardia', posguardia:'Posguardia', libre:'Libre', nd:'Sin dato'};
+const GCLS = {guardia:'g', posguardia:'p', libre:'l', nd:'n'};
 
 let foodIdx = 0, PRECIOS = [], CUENTAS = [], TARJ = [], H = null, M = null, D = null, tipoSel = 2, ym = iso(new Date()).slice(0,7), movF = 0; const history = [];
 
@@ -143,7 +143,7 @@ function go2(name){
   if (name==='tu') loadTu();
   if (name==='asistente') loadBitacora();
   if (name==='salud'){ loadSalud(); saludAuto(); }
-  if (name==='super') loadSuper();
+  if (name==='super'){ loadSuper(); loadSugSuper(false); }
   if (name==='ajustes') loadAjustes();
   if (name==='dia') loadDia();
   if (name==='agenda') loadSemana();
@@ -152,8 +152,9 @@ function go2(name){
 // ---------- Guardias ----------
 function guardStrip(g){
   const map = {}; (g.proximas||[]).forEach(x=>map[x.fecha]=x.estado);
+  const est = {}; (g.dias||[]).forEach(x=>est[x.fecha]=x.estado||'nd');
   const out = []; const t = new Date();
-  for (let i=0;i<14;i++){ const d=new Date(t); d.setDate(d.getDate()+i); const k=iso(d); const e=map[k]||'libre';
+  for (let i=0;i<14;i++){ const d=new Date(t); d.setDate(d.getDate()+i); const k=iso(d); const e=est[k]||map[k]||(g.dias?'nd':'libre');
     out.push(`<div class="gd ${GCLS[e]} ${i===0?'t':''}" title="${DIA[d.getDay()]} ${d.getDate()} · ${GTXT[e]}"><i></i><b>${d.getDate()}</b><span>${DIA[d.getDay()]}</span></div>`); }
   return out.join('');
 }
@@ -197,20 +198,20 @@ function renderHome(){ try { renderBandeja(); renderDiarioHome(); } catch(e){}
   const nEv = H.agendaHoy.filter(e=>!e.guardia).length;
   const nT = H.tareas.filter(t=>t.hoy||t.vencida).length;
   const p0 = H.pagos[0];
-  const gl = g.hoy==='guardia' ? 'Hoy estás de guardia' : g.hoy==='posguardia' ? 'Hoy es posguardia: descansa' : g.hoy ? 'Hoy estás libre de guardia' : 'Configura tu rol de guardias';
+  const gl = g.hoy==='guardia' ? 'Hoy estás de guardia' : g.hoy==='posguardia' ? 'Hoy es posguardia: descansa' : g.hoy ? 'Hoy estás libre de guardia' : 'Sin guardias en tu calendario ' + (g.fuente||'Familia');
   $('#oneLiner').textContent = gl + ' · ' + nEv + (nEv===1?' evento':' eventos') + ', ' + nT + (nT===1?' pendiente para hoy':' pendientes para hoy') + (p0 ? ' · ' + p0.desc + (p0.dias===0?' vence hoy.':' en '+p0.dias+' d.') : '.') + climaTxt();
 
   const chip = $('#chipGuardia'); chip.className = 'chip glass guard-chip ' + (g.hoy==='guardia'?'g':g.hoy==='posguardia'?'p':'');
-  chip.querySelector('span').textContent = g.hoy ? GTXT[g.hoy] + (g.letra?' · rol '+g.letra:'') : 'Guardia: configurar';
+  chip.querySelector('span').textContent = g.hoy ? GTXT[g.hoy] : 'Guardia: sin dato';
   $('#chipDate').textContent = now.toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'}) + ' · ' + now.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
   $('#chipTareas').textContent = H.tareas.length + ' pendientes';
   $('#chipPago').textContent = p0 ? p0.desc + ' · ' + (p0.dias===0?'hoy':p0.dias+' d') : 'Sin pagos';
   $('#ideaDot').hidden = !H.ideas.length;
 
   // Guardia
-  $('#guardLetra').textContent = g.letra ? 'Rol ' + g.letra : '';
-  const gb = $('#guardHoy'); gb.className = 'guard-badge ' + (GCLS[g.hoy]||''); gb.textContent = g.hoy ? 'Hoy: ' + GTXT[g.hoy] : 'Sin configurar';
-  $('#guardMan').textContent = g.manana ? 'Mañana: ' + GTXT[g.manana] : 'Dile al asistente: “mi próxima guardia es el …”';
+  $('#guardLetra').textContent = 'de tu calendario ' + (g.fuente||'Familia');
+  const gb = $('#guardHoy'); gb.className = 'guard-badge ' + (GCLS[g.hoy]||''); gb.textContent = g.hoy ? 'Hoy: ' + GTXT[g.hoy] : 'Sin dato';
+  $('#guardMan').textContent = g.manana ? 'Mañana: ' + GTXT[g.manana] : 'Agrega tus guardias en tu calendario ' + (g.fuente||'Familia') + ' (título “Guardia”)';
   $('#guardStrip').innerHTML = guardStrip(g); $('#guardStrip2').innerHTML = guardStrip(g);
 
   // Agenda
@@ -542,7 +543,7 @@ function renderMenu(menu){
   $('#menuBox').innerHTML = menu.dias.map(x=>{ const d=dObj(x.fecha); return `<div class="mday"><b>${DIA[d.getDay()]} ${d.getDate()}</b><p><span class="muted small">Desayuno</span>${esc(x.desayuno)}</p><p><span class="muted small">Comida</span>${esc(x.comida)}</p><p><span class="muted small">Cena</span>${esc(x.cena)}</p>${x.kcal?`<span class="tagc">${x.kcal} kcal</span>`:''}</div>`; }).join('');
 }
 // ---------- Súper ----------
-function loadSuper(){ return swr('superLista', [], d=>{ SP=d; renderSuper(); }, err=>toast('Error: '+(err.message||err),true)); }
+function loadSuper(){ return swr('superLista', [], d=>{ SP=d; renderSuper(); if (SG.length) pintarSugSuper(); }, err=>toast('Error: '+(err.message||err),true)); }
 function renderSuper(){
   const d = SP; if (!d) return;
   const pend = d.items.filter(i=>!i.hecho), car = d.items.filter(i=>i.hecho);
@@ -558,9 +559,17 @@ function renderSuper(){
   $('#storeSeg').innerHTML = `<button class="${store===0?'on':''}" data-store="0">Todas</button>` + Object.entries(d.tiendas).filter(([k])=>counts[k]||store==k).map(([k,v])=>`<button class="${store==k?'on':''}" data-store="${k}">${esc(v)} <span class="count">${counts[k]||0}</span></button>`).join('');
   const items = d.items.filter(i=>!store || i.tienda==store);
   const by = {}; items.slice().sort((a,b)=>a.hecho-b.hecho||a.seccion-b.seccion||String(a.prod).localeCompare(b.prod)).forEach(i=>{ const k=i.hecho?'✓ En el carrito':i.secNombre; (by[k]=by[k]||[]).push(i); });
-  $('#supList').innerHTML = Object.keys(by).map(k=>`<div class="dgroup"><b>${esc(k)} <span class="muted small">${by[k].length}</span></b><div class="list">${by[k].map(i=>`<label class="row sitem ${i.hecho?'done':''} ${i.nuevo?'nuevo':''}"><input type="checkbox" class="chk" data-sup="${i.id}" ${i.hecho?'checked':''}><div class="x"><b>${esc(i.prod)}</b><span class="muted small">${i.cant>1?i.cant+' × '+(i.precio?mx(i.precio):''):''}${i.cant>1&&i.precio?' · ':''}${esc(d.tiendas[i.tienda]||'')}</span></div><span class="num sup-p">${i.nuevo?'<span class="skel" style="width:46px"></span>':i.precio?mx(i.precio*i.cant):'<span class="muted small">—</span>'}</span></label>`).join('')}</div></div>`).join('') || '<div class="empty">Tu lista está vacía.<br>Escribe arriba “2 yogur, leche y huevo” o dímelo en el chat.</div>';
+  $('#supList').innerHTML = (items.some(i=>!i.nuevo) ? '<p class="swipe-hint muted">Desliza un producto a un lado para quitarlo de la lista</p>' : '') + Object.keys(by).map(k=>`<div class="dgroup"><b>${esc(k)} <span class="muted small">${by[k].length}</span></b><div class="list">${by[k].map(i=>`<label class="row sitem ${i.hecho?'done':''} ${i.nuevo?'nuevo':''}" data-sid="${esc(i.id)}"><input type="checkbox" class="chk" data-sup="${i.id}" ${i.hecho?'checked':''}><div class="x"><b>${esc(i.prod)}</b><span class="muted small">${i.cant>1?i.cant+' × '+(i.precio?mx(i.precio):''):''}${i.cant>1&&i.precio?' · ':''}${esc(d.tiendas[i.tienda]||'')}</span></div><span class="num sup-p">${i.nuevo?'<span class="skel" style="width:46px"></span>':i.precio?mx(i.precio*i.cant):'<span class="muted small">—</span>'}</span></label>`).join('')}</div></div>`).join('') || '<div class="empty">Tu lista está vacía.<br>Escribe arriba “2 yogur, leche y huevo” o dímelo en el chat.</div>';
   $('#supFreq').innerHTML = d.frecuentes.map(f=>`<button class="fq" data-freq="${esc(f.prod)}" data-t="${f.tienda}" data-s="${f.seccion}" data-p="${f.precio}"><span>+ ${esc(f.prod)}</span><span class="muted small num">${mx(f.precio)}</span></button>`).join('') || '<div class="muted small">Ya tienes todos tus frecuentes.</div>';
+  $('#supList').querySelectorAll('.sitem[data-sid]:not(.nuevo)').forEach(el=>{ const q = ()=>quitarDelSuper(el.dataset.sid); deslizable(el, { izq:q, der:q }); });
   paintIcons($('#s-super'));
+}
+/** Deslizar un producto: se quita al instante y se borra en el servidor (si falla, regresa). */
+function quitarDelSuper(id){
+  if (!SP) return; const ix = SP.items.findIndex(i=>String(i.id)===String(id)); if (ix<0) return;
+  const [it] = SP.items.splice(ix,1); renderSuper(); try { navigator.vibrate && navigator.vibrate(15); } catch(e){}
+  call('borrarSuper', it.id).then(r=>{ toast(r.texto || (it.prod+' quitado')); try { localStorage.removeItem('cache:superLista:[]'); } catch(x){} })
+    .catch(err=>{ SP.items.splice(ix,0,it); renderSuper(); toast('No se pudo quitar: '+errTxt(err), true); });
 }
 /** Agregar al súper: aparece al instante y luego llega el precio aproximado de la IA. */
 function agregarAlSuper(v){
@@ -603,8 +612,8 @@ function renderAjustes(){
   $('#ajMedTxt').value = a.pastillas.texto || ''; $('#ajMedHora').value = a.pastillas.hora || '22:00'; $('#ajMedOn').checked = a.pastillas.activo !== false;
   const tit = a.titulos || {};
   $('#ajCals').innerHTML = Object.entries(a.secciones).map(([k,v])=>`<div class="aj-cal"><label for="cal-${k}">${esc(v)}</label><div class="aj-cal-c"><select id="cal-${k}" data-sec="${k}"><option value="">Calendario principal</option>${a.calendarios.map(c=>`<option value="${esc(c.id)}" ${a.calMap[k]===c.id?'selected':''}>${esc(c.nombre)}${c.propio?'':' (compartido)'}</option>`).join('')}</select><input data-tit="${k}" aria-label="Nombre del evento: ${esc(v)}" placeholder="${k==='citas'?'Sin prefijo':'Nombre del evento'}" value="${esc(tit[k]||'')}"></div></div>`).join('')
-    + `<div class="aj-cal"><label for="tit-pos">Nombre de la posguardia</label><div class="aj-cal-c"><input id="tit-pos" data-tit="posguardias" value="${esc(tit.posguardias||'')}"></div></div>`
-    + '<p class="muted small">En cumpleaños y eventos el nombre va antes del título (ej. “Mi · Cumpleaños de mamá”). En guardias es el título completo. Los calendarios compartidos de solo lectura no aceptan eventos.</p>';
+    + '<p class="muted small">En cumpleaños y eventos el nombre va antes del título (ej. “Mi · Cumpleaños de mamá”). Los calendarios compartidos de solo lectura no aceptan eventos.</p>'
+    + '<p class="muted small">Guardias: se leen de tu calendario Familia (eventos con “Guardia” en el título); el día siguiente cuenta como posguardia. La app ya no crea guardias.</p>';
   $('#ajRutinas').innerHTML = a.rutinas.map((r,i)=>`<div class="aj-rut" data-i="${i}" data-id="${esc(r.id)}"><input aria-label="Nombre de la rutina" class="rn" value="${esc(r.nombre)}"><input aria-label="Cada cuántos días" class="rc" inputmode="numeric" value="${r.cada}"><button class="icon-btn" aria-label="Quitar rutina" data-rut-del="${i}"><svg data-i="x" width="18"></svg></button><input aria-label="Palabras para detectarla" class="kw rk" placeholder="Palabras (separadas por coma)" value="${esc(Array.isArray(r.k) ? r.k.join(', ') : String(r.k||''))}"></div>`).join('') || '<div class="muted small">Sin rutinas.</div>';
   const c = a.consumo || {}; const usd = n => '$' + (Number(n)||0).toFixed(2) + ' USD';
   $('#iaRest').textContent = c.restante == null ? 'Pon tu crédito' : usd(c.restante); $('#iaRest').style.color = c.restante != null && c.restante < 2 ? 'var(--bad-ink)' : '';
@@ -779,7 +788,7 @@ document.addEventListener('click', e=>{
   if (T.closest('#pdfBtn')){ toast('Generando PDF…'); call('exportarMesPDF', ym).then(r=>{ toast(r.texto); if (r.url) window.open(r.url, '_blank'); }).catch(err=>toast('Error: '+(err.message||err), true)); return; }
   if (T.closest('#readMail')){ toast('Leyendo correos…'); call('leerCorreosBancarios').then(r=>{ toast(r.texto); loadDinero(); }); return; }
   if (T.closest('#genIdeas')){ toast('Pensando ideas…'); call('generarIdeas').then(r=>{ toast(r.texto); loadIdeas(); loadHome(); }).catch(err=>toast('Error: '+(err.message||err),true)); return; }
-  if (T.closest('#syncAll')){ toast('Sincronizando…'); Promise.all([call('syncGuardias', false), call('syncCalendar')]).then(r=>{ toast(r.map(x=>x.texto).join(' · ')); reloadAll(); }); return; }
+  if (T.closest('#syncAll')){ toast('Sincronizando…'); Promise.all([call('syncGuardias'), call('syncCalendar')]).then(r=>{ toast(r.map(x=>x.texto).join(' · ')); reloadAll(); }); return; }
   if (T.id==='sheetBg' || T.id==='masBg' || T.id==='detBg' || T.closest('#detCerrar')) closeSheets();
 });
 document.addEventListener('change', e=>{
@@ -885,11 +894,12 @@ document.addEventListener('submit', e=>{ if (e.target.id==='memForm'){ e.prevent
 function deslizable(el, op){
   if (!el || el.dataset.swipe) return; el.dataset.swipe = 1; el.classList.add('swipe');
   let x0 = null, y0 = 0, dx = 0, eje = null;
-  const fin = ()=>{ if (x0==null) return; const d = dx; x0 = null; eje = null; el.style.transition = 'transform .22s ease, opacity .22s ease'; el.classList.remove('arrastrando'); dx = 0;
+  const fin = ()=>{ if (x0==null) return; const d = dx; el._arrastro = Math.abs(d) > 8; x0 = null; eje = null; el.style.transition = 'transform .22s ease, opacity .22s ease'; el.classList.remove('arrastrando'); dx = 0;
     if (d < -70 && op.izq){ el.style.transform = 'translateX(-110%)'; el.style.opacity = '0'; setTimeout(()=>{ el.style.transition='none'; el.style.transform=''; el.style.opacity=''; op.izq(); }, 200); }
     else if (d > 70 && op.der){ el.style.transform = 'translateX(110%)'; el.style.opacity = '0'; setTimeout(()=>{ el.style.transition='none'; el.style.transform=''; el.style.opacity=''; op.der(); }, 200); }
     else el.style.transform = ''; };
-  el.addEventListener('pointerdown', e=>{ if (e.target.closest('button,a,input,select,textarea,label')) return; x0 = e.clientX; y0 = e.clientY; dx = 0; eje = null; el.style.transition = 'none'; });
+  el.addEventListener('click', e=>{ if (el._arrastro){ el._arrastro = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  el.addEventListener('pointerdown', e=>{ const c = e.target.closest('button,a,input,select,textarea,label'); if (c && c !== el) return; x0 = e.clientX; y0 = e.clientY; dx = 0; eje = null; el.style.transition = 'none'; });
   el.addEventListener('pointermove', e=>{ if (x0==null) return; const mx_ = e.clientX - x0, my = e.clientY - y0;
     if (!eje){ if (Math.abs(mx_) < 8 && Math.abs(my) < 8) return; eje = Math.abs(mx_) > Math.abs(my) ? 'x' : 'y'; if (eje==='x'){ try{ el.setPointerCapture(e.pointerId); }catch(_){} el.classList.add('arrastrando'); } }
     if (eje !== 'x'){ x0 = null; return; }
@@ -899,34 +909,114 @@ function deslizable(el, op){
 }
 
 // ---------- Tu asistente sugiere: chispas de IA que cambian en cada ingreso ----------
+// Reserva local: lo que el servidor ya generó y aún no has visto. Al abrir se muestra al instante
+// (siempre tarjetas nuevas) y en segundo plano se marcan las vistas y se pide la siguiente reserva.
 let CH = [], chI = 0, chUlt = 0, chCargando = false;
 const CHIMG = {};
+const lsJ = (k, d)=>{ try { const v = JSON.parse(localStorage.getItem(k)||'null'); return v==null ? d : v; } catch(e){ return d; } };
+const lsS = (k, v)=>{ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+const urlS = u => /^https:\/\//.test(String(u||'')) ? String(u) : '';   // solo https (imágenes y fuentes de tarjetas IA)
 function imgChispa(c){
-  if (!c || CHIMG[c.id] !== undefined) return; let off = 0; try { off = +localStorage.getItem('img:off') || 0; } catch(e){} if (Date.now() < off) return;
+  if (!c || c.img || CHIMG[c.id] !== undefined) return; let off = 0; try { off = +localStorage.getItem('img:off') || 0; } catch(e){} if (Date.now() < off) return;
   CHIMG[c.id] = null; call('imagenIA', (c.titulo||'') + '. ' + (c.detalle||'')).then(r=>{ if (r && r.img){ CHIMG[c.id] = r.img; if (CH[chI] && CH[chI].id === c.id) { const d = $('#chispaDeck .chispa'); if (d && !d.querySelector('.chispa-img')) d.insertAdjacentHTML('afterbegin', `<img class="chispa-img" alt="" src="${r.img}">`); } } else { try { localStorage.setItem('img:off', Date.now() + 12*3600e3); } catch(e){} } }).catch(()=>{});
 }
-function chispaHtml(c){ const pasos = c.pasos || []; return `<div class="chispa">${CHIMG[c.id]?`<img class="chispa-img" alt="" src="${CHIMG[c.id]}">`:''}<span class="tp">${esc(c.emoji||'✦')} ${esc(c.tipo||'idea')}</span><b>${esc(sinMonto(c.titulo))}</b>${c.detalle?`<p>${esc(sinMonto(c.detalle))}</p>`:''}${pasos.length?`<ol>${pasos.map(p=>`<li>${esc(sinMonto(p))}</li>`).join('')}</ol>`:''}<div class="idea-acts"><button class="btn pri sm" data-chispa-ok>${pasos.length?'Hacerlo plan':'Guardar'}</button><button class="btn ghost sm" data-chispa-next>Otra</button></div></div>`; }
+function chispaHtml(c){
+  const pasos = c.pasos || [], url = urlS(c.url), img = urlS(c.img);
+  const media = img ? `<a class="chispa-media" ${url?`href="${esc(url)}" target="_blank" rel="noopener"`:''}><img class="chispa-img" loading="lazy" referrerpolicy="no-referrer" alt="" src="${esc(img)}" onerror="this.parentNode.remove()"></a>`
+    : CHIMG[c.id] ? `<img class="chispa-img" alt="" src="${CHIMG[c.id]}">` : '';
+  return `<div class="chispa">${media}<span class="tp">${esc(c.emoji||'✦')} ${esc(c.tipo||'idea')}</span><b>${esc(sinMonto(c.titulo))}</b>${c.detalle?`<p>${esc(sinMonto(c.detalle))}</p>`:''}${pasos.length?`<ol>${pasos.map(p=>`<li>${esc(sinMonto(p))}</li>`).join('')}</ol>`:''}<div class="idea-acts"><button class="btn pri sm" data-chispa-ok>${pasos.length?'Hacerlo plan':'Guardar'}</button><button class="btn ghost sm" data-chispa-next>Otra</button>${url?`<a class="link small fuente" href="${esc(url)}" target="_blank" rel="noopener">${esc(c.fuente?('Ver en '+c.fuente):'Ver más')} ↗</a>`:''}</div></div>`;
+}
+/** Marca como vista la tarjeta que se muestra: sale de la reserva y se avisa al servidor en la siguiente llamada. */
+function chispaVista(c){
+  if (!c) return; const v = lsJ('chispas:vistas', []); if (v.indexOf(c.id) < 0){ v.push(c.id); lsS('chispas:vistas', v.slice(-40)); }
+  lsS('chispas:reserva', lsJ('chispas:reserva', []).filter(x=>x.id !== c.id));
+}
 function pintarChispa(){
   const deck = $('#chispaDeck'); if (!deck || !CH.length) return;
   if (chI >= CH.length){ loadChispas(true); return; }
-  deck.innerHTML = chispaHtml(CH[chI]); imgChispa(CH[chI]);
+  deck.innerHTML = chispaHtml(CH[chI]); imgChispa(CH[chI]); chispaVista(CH[chI]);
   $('#chispaDots').innerHTML = CH.map((_,i)=>`<i class="${i===chI?'on':''}"></i>`).join('');
   deslizable(deck.firstElementChild, { izq: ()=>{ chI++; pintarChispa(); }, der: ()=>guardarChispaActual() });
 }
 function guardarChispaActual(){ const c = CH[chI]; if (!c) return; call('guardarChispa', c).then(r=>{ toast(r.texto); chI++; pintarChispa(); }).catch(err=>toast('Error: '+(err.message||err), true)); }
+/** Pide al servidor las siguientes (marca las vistas) y las guarda como reserva para la próxima apertura. */
+function rellenarChispas(){
+  const vistas = lsJ('chispas:vistas', []);
+  return call('chispas', vistas, true).then(r=>{
+    lsS('chispas:vistas', lsJ('chispas:vistas', []).filter(id=>vistas.indexOf(id) < 0));
+    const vis = new Set(lsJ('chispas:vistas', [])), res = lsJ('chispas:reserva', []), ya = new Set(res.map(c=>c.id));
+    ((r && r.chispas) || []).forEach(c=>{ if (!ya.has(c.id) && !vis.has(c.id)) res.push(c); });
+    lsS('chispas:reserva', res.slice(0, 12));
+    const enDeck = new Set(CH.map(c=>c.id)); res.forEach(c=>{ if (!enDeck.has(c.id)) CH.push(c); });
+    if ($('#chispaDots') && CH.length) $('#chispaDots').innerHTML = CH.map((_,i)=>`<i class="${i===chI?'on':''}"></i>`).join('');
+  }).catch(()=>{});
+}
 function loadChispas(forzar){
   if (chCargando) return; if (!forzar && CH.length && Date.now() - chUlt < 90000) return;
-  chCargando = true; chUlt = Date.now();
-  if (!CH.length){ try { const c = JSON.parse(localStorage.getItem('chispas:ultimo')||'null'); if (c && c.length){ CH = c; chI = 0; pintarChispa(); } } catch(e){} }
-  call('chispas').then(r=>{ const n = (r && r.chispas) || []; if (n.length){ CH = n; chI = 0; try{ localStorage.setItem('chispas:ultimo', JSON.stringify(n)); }catch(e){} pintarChispa(); } })
-    .catch(err=>{ if (!CH.length) falla('#chispaDeck', err, 'loadChispasForzar'); })
+  chUlt = Date.now();
+  const res = lsJ('chispas:reserva', []);
+  if (res.length){ CH = res.slice(); chI = 0; pintarChispa(); lsS('chispas:ultimo', CH); chCargando = true; rellenarChispas().finally(()=>{ chCargando = false; }); return; }
+  chCargando = true;
+  if (!CH.length) { const d = $('#chispaDeck'); if (d) d.innerHTML = '<div class="muted small">Pensando en ideas nuevas para ti…</div>'; }
+  call('chispas', lsJ('chispas:vistas', []), false).then(r=>{ const n = (r && r.chispas) || []; if (n.length){ CH = n; chI = 0; lsS('chispas:ultimo', n); pintarChispa(); } return rellenarChispas(); })
+    .catch(err=>{ if (!CH.length){ const u = lsJ('chispas:ultimo', []); if (u.length){ CH = u; chI = 0; pintarChispa(); } else falla('#chispaDeck', err, 'loadChispasForzar'); } })
     .finally(()=>{ chCargando = false; });
 }
 window.loadChispasForzar = ()=>loadChispas(true);
 document.addEventListener('click', e=>{
   if (e.target.closest('[data-chispa-ok]')){ guardarChispaActual(); return; }
   if (e.target.closest('[data-chispa-next]')){ chI++; pintarChispa(); return; }
-  if (e.target.closest('#chispaOtra')){ loadChispas(true); return; }
+  if (e.target.closest('#chispaOtra')){ chI = CH.length; loadChispas(true); return; }
+});
+
+// ---------- Súper: sugerencias de Gemini (qué comprar para preparar) ----------
+let SG = [], sgCargando = false, sgUlt = 0;
+const sgT = ()=> +(lsJ('sug:tienda', 1)) === 2 ? 2 : 1;
+function sugSuperHtml(c){
+  const url = urlS(c.url), img = urlS(c.img), ings = c.ingredientes || [];
+  const tot = ings.reduce((s,x)=>s+(x.precio||0)*(x.cant||1), 0);
+  const media = `<a class="sugc-img" ${url?`href="${esc(url)}" target="_blank" rel="noopener"`:''}><span aria-hidden="true">${esc(c.emoji||'🛒')}</span>${img?`<img loading="lazy" referrerpolicy="no-referrer" alt="" src="${esc(img)}" onerror="this.remove()">`:''}</a>`;
+  const meta = [c.tiempo, c.kcal?('~'+c.kcal+' kcal'):'', c.prot?(c.prot+' g prot'):'', c.minutos?(c.minutos+' min'):''].filter(Boolean).join(' · ');
+  return `<article class="sugc">${media}<div class="sugc-b"><span class="tp">${esc(meta)}</span><b>${esc(c.titulo)}</b>${c.detalle?`<p>${esc(c.detalle)}</p>`:''}`+
+    (ings.length?`<details><summary>${ings.length} ${ings.length===1?'ingrediente':'ingredientes'}${tot?' · ≈ '+mx(tot):''}</summary><ul>${ings.map(x=>`<li>${x.cant>1?x.cant+' × ':''}${esc(x.prod)}${x.precio?` <span class="muted num">${mx(x.precio)}</span>`:''}</li>`).join('')}</ul></details>`:'')+
+    `<div class="idea-acts">${ings.length?`<button class="btn pri sm" data-sug-add="${esc(c.id)}">Agregar a mi lista</button>`:''}${url?`<a class="link small fuente" href="${esc(url)}" target="_blank" rel="noopener">${esc(c.fuente?('Receta en '+c.fuente):'Ver receta')} ↗</a>`:''}</div></div></article>`;
+}
+function pintarSugSuper(){
+  const box = $('#sugSuper'); if (!box) return; const t = sgT();
+  $$('#sugTienda [data-sugt]').forEach(b=>{ const on = +b.dataset.sugt === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); const nm = SP && SP.tiendas && SP.tiendas[b.dataset.sugt]; if (nm) b.textContent = String(nm).split(' ')[0]; });
+  if (!SG.length){ box.innerHTML = '<div class="muted small">Pensando qué te conviene comprar para preparar…</div>'; return; }
+  box.innerHTML = SG.map(sugSuperHtml).join(''); box.scrollLeft = 0;
+  const v = lsJ('sug:vistas:'+t, []); SG.forEach(c=>{ if (v.indexOf(c.id) < 0) v.push(c.id); }); lsS('sug:vistas:'+t, v.slice(-40));
+  lsS('sug:reserva:'+t, lsJ('sug:reserva:'+t, []).filter(x=>!SG.some(c=>c.id===x.id)));
+}
+function rellenarSugSuper(t){
+  const vistas = lsJ('sug:vistas:'+t, []);
+  return call('sugerenciasSuper', vistas, t, true).then(r=>{
+    lsS('sug:vistas:'+t, lsJ('sug:vistas:'+t, []).filter(id=>vistas.indexOf(id) < 0));
+    const vis = new Set(lsJ('sug:vistas:'+t, [])), res = lsJ('sug:reserva:'+t, []), ya = new Set(res.map(c=>c.id));
+    ((r && r.tarjetas) || []).forEach(c=>{ if (!ya.has(c.id) && !vis.has(c.id) && !SG.some(x=>x.id===c.id)) res.push(c); });
+    lsS('sug:reserva:'+t, res.slice(0, 8));
+  }).catch(()=>{});
+}
+function loadSugSuper(forzar){
+  if (sgCargando) return; if (!forzar && SG.length && Date.now() - sgUlt < 90000) return;
+  sgUlt = Date.now(); const t = sgT();
+  const res = lsJ('sug:reserva:'+t, []);
+  if (res.length){ SG = res.slice(0, 4); pintarSugSuper(); sgCargando = true; rellenarSugSuper(t).finally(()=>{ sgCargando = false; }); return; }
+  sgCargando = true; SG = []; pintarSugSuper();
+  call('sugerenciasSuper', lsJ('sug:vistas:'+t, []), t, false).then(r=>{ if (sgT() !== t) return; SG = (r && r.tarjetas) || []; pintarSugSuper(); return rellenarSugSuper(t); })
+    .catch(err=>{ if (!SG.length) falla('#sugSuper', err, 'loadSugSuperForzar'); })
+    .finally(()=>{ sgCargando = false; });
+}
+window.loadSugSuperForzar = ()=>loadSugSuper(true);
+/** Al abrir la app, deja lista la reserva del súper (sin mostrarla) para que el Súper abra con ideas nuevas. */
+function precargaSugSuper(){ const t = sgT(); if (lsJ('sug:reserva:'+t, []).length) return; rellenarSugSuper(t); }
+document.addEventListener('click', e=>{
+  const tb = e.target.closest('[data-sugt]'); if (tb){ lsS('sug:tienda', +tb.dataset.sugt); SG = []; loadSugSuper(true); return; }
+  if (e.target.closest('#sugSuperOtra')){ loadSugSuper(true); return; }
+  const add = e.target.closest('[data-sug-add]'); if (add){ const c = SG.find(x=>x.id===add.dataset.sugAdd); if (!c) return; add.disabled = true;
+    call('agregarIngredientes', c.ingredientes || [], c.tienda || sgT()).then(r=>{ toast(r.texto); add.textContent = 'En tu lista ✓'; try { localStorage.removeItem('cache:superLista:[]'); } catch(x){} loadSuper(); })
+      .catch(err=>{ add.disabled = false; toast('No se pudo: '+errTxt(err), true); }); return; }
 });
 
 // ---------- Pestañas de Salud: Hoy · Alimentación · Ejercicio · Mediciones ----------
@@ -943,7 +1033,7 @@ deslizable($('#foodBox'), { izq: ()=>{ const b = $('#foodNext'); if (b) b.click(
 new MutationObserver(()=>{ $$('#tareasHome .row, #tareasAll .row').forEach(r=>{ const chk = r.querySelector('[data-task]'); if (chk) deslizable(r, { der: ()=>{ chk.checked = true; chk.dispatchEvent(new Event('change', {bubbles:true})); } }); }); })
   .observe(document.body, { childList: true, subtree: true });
 
-function arrancar(){ if (location.hash) window.irRuta(location.hash); loadPerfil(); try { const dc = JSON.parse(localStorage.getItem('dict:ultimo')||'null'); if (dc){ D=dc; fillSelects(); } } catch(e){} loadHome(); loadChispas(true); setTimeout(saludAuto, 1500); setTimeout(precargar, 4000); setTimeout(()=>call('dict').then(d=>{ D=d; try{localStorage.setItem('dict:ultimo', JSON.stringify(d));}catch(e){} fillSelects(); }), 400); loadSemana(); }
+function arrancar(){ if (location.hash) window.irRuta(location.hash); loadPerfil(); try { const dc = JSON.parse(localStorage.getItem('dict:ultimo')||'null'); if (dc){ D=dc; fillSelects(); } } catch(e){} loadHome(); loadChispas(true); setTimeout(saludAuto, 1500); setTimeout(precargar, 4000); setTimeout(precargaSugSuper, 9000); setTimeout(()=>call('dict').then(d=>{ D=d; try{localStorage.setItem('dict:ultimo', JSON.stringify(d));}catch(e){} fillSelects(); }), 400); loadSemana(); }
 if (REMOTE) window.AUTH.ready(()=> (window.LOCK ? LOCK.gate() : Promise.resolve()).then(arrancar)); else arrancar();
 if (window.AndroidApp){
   $('#healthBtn').hidden = false;

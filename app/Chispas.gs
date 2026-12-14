@@ -3,9 +3,10 @@
  *
  * - Cada vez que abres Inicio llega una tanda distinta (ideas, planes de 3 pasos, retos, comida,
  *   ejercicio, tiempo libre, aprendizaje, pareja/familia, orden), mezclada al azar.
- * - Se genera con Gemini (gratis) en tandas de 12 y se guarda una reserva: mientras haya chispas
- *   sin ver, se sirven de ahí (rápido); cuando se acaban o pasan 6 h, se pide una tanda nueva
- *   con otros enfoques. Nunca repite lo que ya viste (historial de 60 títulos).
+ * - Se genera con Gemini (gratis, con búsqueda de Google) en tandas de 12 y se guarda una reserva
+ *   (poolTarjetas_ en Nutri.gs). La app muestra al abrir la reserva que ya trae (nuevas) y en segundo
+ *   plano pide la siguiente. Las que traen enlace muestran la foto real de la página (receta, etc.).
+ * - Lo de comida y ejercicio sigue el prompt de nutrición privado (PROMPT_NUTRICION).
  * - Sin montos ni datos financieros (regla de privacidad).
  */
 
@@ -18,34 +19,15 @@ const CHISPA_ENFOQUES = [
   'un snack saludable para llevar a la guardia', 'una rutina de movilidad/estiramiento de 10 minutos', 'un plan para hidratarse y dormir mejor esta semana'
 ];
 
-function chispaEstado_() { try { return JSON.parse(getState('chispas') || '{}'); } catch (e) { return {}; } }
-
-/** Devuelve 4 chispas nuevas en cada llamada (nunca las mismas que la vez anterior). */
-function chispas(otra) {
-  const lock = LockService.getScriptLock();
-  try { lock.waitLock(8000); } catch (e) {}
-  try {
-    let st = chispaEstado_();
-    const vieja = !st.gen || (Date.now() - st.gen) > 6 * 3600 * 1000;
-    let pool = (st.pool || []).filter(function (c) { return !c.visto; });
-    if (vieja || pool.length < 6) {
-      try {
-        const nuevas = generarChispas_(st.hist || []);
-        st.pool = (vieja ? [] : pool).concat(nuevas); st.gen = Date.now();
-      } catch (e) {
-        if (!pool.length && !(st.pool || []).length) throw e;           // sin reserva y sin IA: avisa
-        st.pool = (st.pool || []).map(function (c) { c.visto = false; return c; });   // sin IA: recicla la última tanda
-      }
-      pool = st.pool.filter(function (c) { return !c.visto; });
-    }
-    // mezcla al azar para que el orden también cambie
-    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
-    const out = pool.slice(0, 6);
-    out.forEach(function (c) { c.visto = true; });
-    st.hist = (st.hist || []).concat(out.map(function (c) { return c.titulo; })).slice(-60);
-    setState('chispas', JSON.stringify(st));
-    return { chispas: out.map(function (c) { return { id: c.id, tipo: c.tipo, titulo: c.titulo, detalle: c.detalle, pasos: c.pasos || [], emoji: c.emoji || '' }; }), quedan: pool.length - out.length };
-  } finally { try { lock.releaseLock(); } catch (e) {} }
+/**
+ * Devuelve 6 chispas sin ver. vistas: ids que la app ya mostró (se marcan). rellenar: genera otra
+ * tanda en segundo plano si quedan pocas. La app guarda la respuesta como reserva y la muestra al
+ * instante en la siguiente apertura: siempre tarjetas nuevas, sin esperar a que descartes.
+ */
+function chispas(vistas, rellenar) {
+  if (!Array.isArray(vistas)) vistas = [];
+  const r = poolTarjetas_('chispas_v2', vistas, !!rellenar, 6, 12, 6, generarChispas_);
+  return { chispas: r.tarjetas.map(function (c) { return { id: c.id, tipo: c.tipo, titulo: c.titulo, detalle: c.detalle, pasos: c.pasos || [], emoji: c.emoji || '', url: c.url || '', img: c.img || '', fuente: c.fuente || '' }; }), quedan: r.quedan };
 }
 
 function generarChispas_(hist) {
@@ -60,26 +42,29 @@ function generarChispas_(hist) {
     fecha: Utilities.formatDate(hoy, tz_(), "EEEE d 'de' MMMM, HH:mm"),
     dia: g === 'guardia' ? 'hoy tiene guardia' : g === 'posguardia' ? 'hoy es posguardia (cansado)' : 'hoy está libre',
     proximasGuardias: (proximasGuardias(7) || []).filter(function (x) { return x.estado === 'guardia'; }).map(function (x) { return x.fecha; }),
-    agenda: agenda, clima: clima, habitos: habs, diario: diario,
-    gustosComida: typeof PERFIL_COMIDA !== 'undefined' ? PERFIL_COMIDA : ''
+    agenda: agenda, clima: clima, habitos: habs, diario: diario
   };
   const prompt = 'Eres su asistente personal: creativo, cálido y MUY concreto. Sobre él: ' + ((typeof PERFIL !== 'undefined' && PERFIL.contextoGemini) || '') + '. ' +
     'Genera 12 aportes distintos entre sí, uno o dos por cada enfoque: ' + enf.join(' | ') + '. ' +
     'Varía el formato: algunos con "pasos" (3 pasos cortos y accionables), otros una sola idea con un detalle útil (cantidades, minutos, lugar, receta o título exacto). ' +
+    'Lo de comida, snacks, súper y ejercicio debe seguir AL PIE DE LA LETRA su perfil de nutrición (lista blanca, marcas, rutina, 1,700 kcal; nada de la lista NUNCA). ' +
+    'Cuando sea una receta, lectura, video, lugar o rutina, busca una página REAL y pon su enlace exacto en "url" (recetas de sitios mexicanos como Kiwilimón, Cocina Delirante o Recetas Nestlé, adaptadas a su perfil). ' +
     'Adáptalos a su día y su energía; si tiene guardia, cosas cortas y prácticas. Nada genérico ("toma agua" no sirve; "lleva 2 botellas de 1 L y termina una antes de las 14:00" sí). ' +
     'NUNCA menciones dinero, montos, precios, deudas ni finanzas. No repitas ni parafrasees estos títulos recientes: ' + JSON.stringify((hist || []).slice(-40)) + '. ' +
     'Contexto: ' + JSON.stringify(ctx) + '. ' +
-    'Responde SOLO un JSON array: [{"tipo":"plan|comida|ejercicio|descanso|ocio|reto|aprender|familia|orden|mente","emoji":"1 emoji","titulo":"≤55 caracteres","detalle":"≤180 caracteres","pasos":["≤70","≤70","≤70"] o []}]';
-  const r = gemini_(prompt, { json: true, temperatura: 1.05, etiqueta: 'chispas' });
+    'Responde SOLO un JSON array: [{"tipo":"plan|comida|ejercicio|descanso|ocio|reto|aprender|familia|orden|mente","emoji":"1 emoji","titulo":"≤55 caracteres","detalle":"≤180 caracteres","pasos":["≤70","≤70","≤70"] o [],"url":"https://... o vacío","fuente":"nombre del sitio o vacío"}]';
+  const r = gemini_(prompt, { buscar: true, temperatura: 1.05, etiqueta: 'chispas',
+    sistema: 'Perfil de nutrición y ejercicio (síguelo en todo lo de comida y ejercicio; en estas tarjetas NUNCA menciones precios ni montos):\n' + perfilNutri_() });
   const arr = (jsonDe_(r.text, []) || []).filter(function (c) { return c && c.titulo; });
   if (!arr.length) throw new Error('La IA no devolvió sugerencias. Toca Reintentar.');
-  return arr.slice(0, 12).map(function (c, i) {
+  return conImagenes_(arr.slice(0, 12).map(function (c, i) {
     return {
+      url: String(c.url || ''), fuente: String(c.fuente || '').slice(0, 40),
       id: 'c' + Date.now().toString(36) + i, tipo: String(c.tipo || 'idea').slice(0, 12), emoji: String(c.emoji || '').slice(0, 4),
       titulo: sinMontos_(String(c.titulo).slice(0, 70)), detalle: sinMontos_(String(c.detalle || '').slice(0, 220)),
       pasos: (Array.isArray(c.pasos) ? c.pasos : []).slice(0, 4).map(function (p) { return sinMontos_(String(p).slice(0, 90)); })
     };
-  });
+  }));
 }
 
 /** Guardar una chispa: si trae pasos, cada paso se vuelve tarea (hoy, mañana, pasado); si no, queda como idea. */

@@ -92,10 +92,10 @@
           <div class="tl" id="eventosHome"></div>
         </article>
         <article class="card glass guard-card" id="guardCard" hidden>
-          <h2>Rol de guardias <span class="muted" id="guardLetra"></span></h2>
+          <h2>Guardias <span class="muted small" id="guardLetra"></span></h2>
           <div class="guard-now"><span class="guard-badge" id="guardHoy">–</span><span class="muted" id="guardMan"></span></div>
           <div class="guard-strip" id="guardStrip" aria-label="Próximos 14 días"></div>
-          <div class="legend"><span><i class="lg g"></i>Guardia (todo el día)</span><span><i class="lg p"></i>Posguardia</span><span><i class="lg l"></i>Libre</span></div>
+          <div class="legend"><span><i class="lg g"></i>Guardia (todo el día)</span><span><i class="lg p"></i>Posguardia</span><span><i class="lg l"></i>Libre</span><span><i class="lg n"></i>Sin dato</span></div>
         </article>
         <button class="card glass money-lock span-all" data-go="dinero" aria-label="Abrir finanzas protegidas">
           <span class="ml-ic"><svg data-i="lock" width="22"></svg></span>
@@ -110,9 +110,9 @@
       <div class="hello"><h1 id="h-agenda">Agenda</h1><p>Guardias, citas y pendientes de la semana.</p></div>
       <div class="grid">
         <article class="card glass span-all">
-          <h2>Rol de guardias · 14 días <button class="btn ghost sm" data-ask-fill="Mi próxima guardia es el ">Configurar rol</button></h2>
+          <h2>Guardias · 14 días <span class="muted small">de tu calendario Familia</span></h2>
           <div class="guard-strip big" id="guardStrip2"></div>
-          <div class="legend"><span><i class="lg g"></i>Guardia</span><span><i class="lg p"></i>Posguardia</span><span><i class="lg l"></i>Libre</span></div>
+          <div class="legend"><span><i class="lg g"></i>Guardia</span><span><i class="lg p"></i>Posguardia</span><span><i class="lg l"></i>Libre</span><span><i class="lg n"></i>Sin dato</span></div>
         </article>
         <button class="card glass dia-card span-all" data-go="dia" aria-label="Abrir Mi día"><span class="ttl"><svg data-i="clock" width="18"></svg> Mi día: bloques de hoy</span><span class="muted small">Organiza tu día con IA y marca lo que vas haciendo</span></button>
         <article class="card glass span2-md"><h2>Semana <button class="btn ghost sm" id="syncAll">Sincronizar Calendar</button></h2><div id="semana"></div></article>
@@ -387,6 +387,12 @@
           </div>
           <div class="meter thick"><i id="supBar" style="width:0%"></i></div>
           <div class="seg store-seg" id="storeSeg" role="tablist" aria-label="Tienda"></div>
+        </article>
+        <article class="card glass span-all sug-card" id="sugSuperCard">
+          <h2><span class="ttl ai-title"><svg data-i="spark" width="18"></svg> Sugerencias de Gemini</span><span><button class="icon-btn sm" id="sugSuperOtra" aria-label="Otras sugerencias"><svg data-i="shuffle" width="18"></svg></button></span></h2>
+          <div class="sug-top"><p class="muted small">Qué comprar para preparar, con tu lista blanca y marcas. Cambian cada vez que entras.</p>
+            <div class="seg sug-seg" id="sugTienda" role="tablist" aria-label="Tienda de esta semana"><button data-sugt="1" role="tab">Súper</button><button data-sugt="2" role="tab">Mayoreo</button></div></div>
+          <div class="sug-strip" id="sugSuper" aria-live="polite"><div class="muted small">Pensando qué te conviene comprar para preparar…</div></div>
         </article>
         <article class="card glass span2-md">
           <h2><span class="ttl"><svg data-i="cart" width="18"></svg> Lista</span><span><button class="link" id="supTicket">Subir ticket</button><button class="link" id="supClear">Quitar comprados</button></span></h2>

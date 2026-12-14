@@ -38,7 +38,6 @@ const TOOLS = [
   { name: 'agregar_tarea', description: 'Crea una tarea/pendiente en Google Tasks, opcionalmente con fecha. Úsala para "mañana tengo que…", "recuérdame…", "pendiente:".', input_schema: { type: 'object', properties: { titulo: { type: 'string' }, fecha: { type: 'string', description: 'YYYY-MM-DD' }, notas: { type: 'string' } }, required: ['titulo'] } },
   { name: 'listar_tareas', description: 'Lista tareas abiertas de Google Tasks.', input_schema: { type: 'object', properties: {} } },
   { name: 'ver_agenda', description: 'Eventos de Google Calendar desde una fecha por N días, incluye guardias.', input_schema: { type: 'object', properties: { fecha: { type: 'string' }, dias: { type: 'integer' } } } },
-  { name: 'configurar_guardia', description: 'Configura el rol de guardias: letra (A-E) y la fecha de una guardia suya (la próxima). Ciclo de 5 días por defecto.', input_schema: { type: 'object', properties: { letra: { type: 'string' }, fecha: { type: 'string' }, ciclo: { type: 'integer' } }, required: ['fecha'] } },
   { name: 'registrar_salud', description: 'Registra salud: tipo 1 peso kg (v1), 2 TA (v1 sistólica, v2 diastólica), 3 agua ml (v1), 4 sueño horas (v1).', input_schema: { type: 'object', properties: { tipo: { type: 'integer' }, v1: { type: 'number' }, v2: { type: 'number' }, nota: { type: 'string' } }, required: ['tipo', 'v1'] } },
   { name: 'ver_actividad', description: 'Pasos, ejercicio, frecuencia cardiaca en reposo y SpO2 sincronizados desde Health Connect (Samsung Health).', input_schema: { type: 'object', properties: {} } },
   { name: 'registrar_comida', description: 'Registra lo que comió; estima kcal y proteína si no se dan. tiempo: 1 desayuno, 2 comida, 3 cena, 4 colación.', input_schema: { type: 'object', properties: { desc: { type: 'string' }, tiempo: { type: 'integer' }, kcal: { type: 'number' }, prot: { type: 'number' } }, required: ['desc'] } },
@@ -69,7 +68,6 @@ function runTool_(name, input) {
     case 'agregar_tarea': return agregarTarea(input);
     case 'listar_tareas': return listarTareas();
     case 'ver_agenda': return agendaDias(input.fecha ? new Date(input.fecha + 'T12:00:00') : new Date(), input.dias || 1);
-    case 'configurar_guardia': return configurarGuardia(input);
     case 'guardar_idea': return agregarIdea(input);
     case 'recordar': return recordar(input.texto, 'chat');
     case 'registrar_diario': return registrarDiario(input);
@@ -143,6 +141,13 @@ function chat(message, history, deep, adjunto) {
     { type: 'text', text: systemBase_(), cache_control: { type: 'ephemeral' } },
     { type: 'text', text: contextoBreve_() }
   ];
+  // Comida, calorías, súper o ejercicio (o foto que no es ticket): carga el prompt de nutrición privado.
+  const recientes = (history || []).slice(-4).map(function (h) { return String(h.content || ''); }).join(' ');
+  const fotoComida = adjunto && adjunto.b64 && !/pdf/i.test(adjunto.mime || '') && !RE_FIN.test(String(message || ''));
+  if (esTemaNutri_(String(message || '') + ' ' + recientes) || fotoComida) {
+    system.push({ type: 'text', text: 'ASISTENTE DE NUTRICIÓN Y EJERCICIO (aplica a todo lo de comida, calorías, súper y ejercicio):\n' + perfilNutri_(), cache_control: { type: 'ephemeral' } });
+    try { system.push({ type: 'text', text: bloqueNutriChat_() }); } catch (e) {}
+  }
   const adapter = provider === 'openai' ? openaiAdapter_ : anthropicAdapter_;
   const acciones = [];
   for (let i = 0; i < 5; i++) {

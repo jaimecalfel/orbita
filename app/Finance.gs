@@ -176,7 +176,7 @@ function inicioCalc_() {
     .map(function (i) { return { id: i.id, tipo: TIPO_IDEA[i.tipo], tipoId: Number(i.tipo), titulo: i.titulo, detalle: i.detalle, accion: i.accion }; });
   const porConfirmar = readTab(TABS.MOV).filter(function (m) { return Number(m.estado) === 2; }).length;
   return {
-    hoy: r.hoy, guardia: { hoy: estadoGuardia(hoy), manana: estadoGuardia(man), letra: getState('guardia_letra') || '', proximas: proximasGuardias(14) },
+    hoy: r.hoy, guardia: { hoy: estadoGuardia(hoy), manana: estadoGuardia(man), letra: '', proximas: proximasGuardias(14), dias: diasGuardia_(14), fuente: guardiasCal_().fuente || 'Familia' },
     agendaHoy: agendaHoy, agendaManana: agendaMan, tareas: tareas, ideas: ideas,
     // Solo qué y cuándo: sin montos, saldos ni deudas (eso se ve en Dinero tras huella / Windows Hello)
     pagos: r.pagos.map(function (p) { return { fecha: p.fecha, dias: p.dias, desc: nombrePago_(p.desc) }; }),
