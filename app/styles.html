@@ -701,4 +701,29 @@ details.man[open] summary::after{transform:rotate(90deg)}
 .sugc summary{cursor:pointer;min-height:36px;display:flex;align-items:center;opacity:.85}
 .sugc ul{margin:0 0 4px;padding-left:18px;display:grid;gap:2px}
 .sugc .idea-acts{margin-top:auto;flex-wrap:wrap;align-items:center;gap:6px}
+
+/* ===== Dic-2026: carrusel de tarjetas, Dinero con esqueleto, Ideas y metas compactas ===== */
+.deck{overflow:hidden;border-radius:var(--r-md)}
+.chispa.entra-der{animation:entraDer .3s cubic-bezier(.2,.8,.2,1) both}
+.chispa.entra-izq{animation:entraIzq .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes entraDer{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes entraIzq{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+.deck-dots button{width:7px;height:7px;padding:0;border:0;border-radius:4px;background:currentColor;opacity:.25;transition:width .25s ease,opacity .25s ease;cursor:pointer;position:relative}
+.deck-dots button::after{content:"";position:absolute;inset:-9px -4px}
+.deck-dots button.on{opacity:.9;width:18px}
+.chispa [data-chispa-ok].hecho,.chispa [data-chispa-ok]:disabled{background:var(--ok);color:#fff;opacity:1}
+/* Dinero: esqueleto mientras llegan las cifras */
+#s-dinero.cargando #mbSaldo,#s-dinero.cargando #mbIn,#s-dinero.cargando #mbOut{color:transparent!important;border-radius:10px;background:linear-gradient(90deg,rgba(127,127,127,.12),rgba(127,127,127,.28),rgba(127,127,127,.12));background-size:200% 100%;animation:shim 1.1s linear infinite;min-width:96px;display:inline-block}
+#s-dinero.cargando #mbCuentas:empty,#s-dinero.cargando #mbTarjetas:empty,#s-dinero.cargando #mbMetas:empty{min-height:88px;border-radius:12px;background:linear-gradient(90deg,rgba(127,127,127,.10),rgba(127,127,127,.22),rgba(127,127,127,.10));background-size:200% 100%;animation:shim 1.1s linear infinite}
+/* Ideas y metas: botones a la medida, acciones en una fila */
+.idea-acts{flex-wrap:wrap;align-items:center}
+.idea-acts .btn,.idea-acts .btn.pri{width:auto;flex:none;height:38px;padding:0 16px;font-size:13.5px}
+#s-ideas .row-actions{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:2px 16px}
+#s-ideas .row-actions::-webkit-scrollbar{display:none}
+#s-ideas .row-actions .btn{width:auto;flex:none;height:40px;padding:0 16px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+#s-ideas .card{transition:transform .18s ease,box-shadow .18s ease}
+#s-ideas .card:active{transform:scale(.985)}
+#s-ideas .card.saliendo{transition:transform .28s ease,opacity .28s ease;transform:translateX(30px);opacity:0}
+#genIdeas.pensando svg{animation:girar 1s linear infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
 </style>

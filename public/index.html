@@ -719,6 +719,31 @@ details.man[open] summary::after{transform:rotate(90deg)}
 .sugc summary{cursor:pointer;min-height:36px;display:flex;align-items:center;opacity:.85}
 .sugc ul{margin:0 0 4px;padding-left:18px;display:grid;gap:2px}
 .sugc .idea-acts{margin-top:auto;flex-wrap:wrap;align-items:center;gap:6px}
+
+/* ===== Dic-2026: carrusel de tarjetas, Dinero con esqueleto, Ideas y metas compactas ===== */
+.deck{overflow:hidden;border-radius:var(--r-md)}
+.chispa.entra-der{animation:entraDer .3s cubic-bezier(.2,.8,.2,1) both}
+.chispa.entra-izq{animation:entraIzq .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes entraDer{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes entraIzq{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+.deck-dots button{width:7px;height:7px;padding:0;border:0;border-radius:4px;background:currentColor;opacity:.25;transition:width .25s ease,opacity .25s ease;cursor:pointer;position:relative}
+.deck-dots button::after{content:"";position:absolute;inset:-9px -4px}
+.deck-dots button.on{opacity:.9;width:18px}
+.chispa [data-chispa-ok].hecho,.chispa [data-chispa-ok]:disabled{background:var(--ok);color:#fff;opacity:1}
+/* Dinero: esqueleto mientras llegan las cifras */
+#s-dinero.cargando #mbSaldo,#s-dinero.cargando #mbIn,#s-dinero.cargando #mbOut{color:transparent!important;border-radius:10px;background:linear-gradient(90deg,rgba(127,127,127,.12),rgba(127,127,127,.28),rgba(127,127,127,.12));background-size:200% 100%;animation:shim 1.1s linear infinite;min-width:96px;display:inline-block}
+#s-dinero.cargando #mbCuentas:empty,#s-dinero.cargando #mbTarjetas:empty,#s-dinero.cargando #mbMetas:empty{min-height:88px;border-radius:12px;background:linear-gradient(90deg,rgba(127,127,127,.10),rgba(127,127,127,.22),rgba(127,127,127,.10));background-size:200% 100%;animation:shim 1.1s linear infinite}
+/* Ideas y metas: botones a la medida, acciones en una fila */
+.idea-acts{flex-wrap:wrap;align-items:center}
+.idea-acts .btn,.idea-acts .btn.pri{width:auto;flex:none;height:38px;padding:0 16px;font-size:13.5px}
+#s-ideas .row-actions{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:2px 16px}
+#s-ideas .row-actions::-webkit-scrollbar{display:none}
+#s-ideas .row-actions .btn{width:auto;flex:none;height:40px;padding:0 16px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+#s-ideas .card{transition:transform .18s ease,box-shadow .18s ease}
+#s-ideas .card:active{transform:scale(.985)}
+#s-ideas .card.saliendo{transition:transform .28s ease,opacity .28s ease;transform:translateX(30px);opacity:0}
+#genIdeas.pensando svg{animation:girar 1s linear infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
 </style>
 
 </head>
@@ -979,8 +1004,8 @@ details.man[open] summary::after{transform:rotate(90deg)}
     </section>
 
     <section class="screen" id="s-ideas" aria-labelledby="h-ideas">
-      <div class="hello"><h1 id="h-ideas">Ideas y metas</h1><p>Lo que tu asistente detecta en tus finanzas, agenda, guardias y correos. Acepta para convertirlo en tarea o meta.</p></div>
-      <div class="row-actions"><button class="btn pri sm" id="genIdeas"><svg data-i="spark" width="18"></svg> Generar ideas ahora</button> <button class="btn ghost sm" id="sugBtn"><svg data-i="search" width="18"></svg> Qué comprar y qué hacer</button></div>
+      <div class="hello"><h1 id="h-ideas">Ideas y metas</h1><p>Lo que tu asistente detecta en tu agenda, guardias, correos y finanzas. Toca una para convertirla en tarea o meta.</p></div>
+      <div class="row-actions"><button class="btn pri sm" id="genIdeas"><svg data-i="spark" width="18"></svg> Nuevas ideas</button> <button class="btn ghost sm" id="sugBtn"><svg data-i="search" width="18"></svg> Qué comprar y hacer</button></div>
       <div class="grid" id="sugAll" style="margin-bottom:14px"></div>
       <div class="grid" id="ideasAll"></div>
     </section>
@@ -1446,19 +1471,23 @@ document.addEventListener('visibilitychange', ()=>{ if (document.hidden) { diner
 function go(name){
   if (name==='dinero' && Date.now() >= dineroOkHasta){
     closeSheets();
-    puertaDinero().then(()=>go2(name)).catch(e=>toast((e && e.message && !/abort|cancel|NotAllowed/i.test(e.message)) ? e.message : 'Verificación cancelada', true));
+    // Mientras pones la huella / Windows Hello, los datos ya vienen en camino (solo en memoria;
+    // no se pintan ni se guardan hasta que te verificas, y si cancelas se descartan).
+    const pre = pedirDinero().catch(()=>null);
+    puertaDinero().then(()=>{ go2(name, true); return pre; }).then(d=>{ if (d && Date.now() < dineroOkHasta){ M = d; renderDinero(); quitarCargaDinero(); } else loadDinero(); })
+      .catch(e=>toast((e && e.message && !/abort|cancel|NotAllowed/i.test(e.message)) ? e.message : 'Verificación cancelada', true));
     return;
   }
   go2(name);
 }
-function go2(name){
+function go2(name, precargando){
   closeSheets();
   if (name==='mas'){ openSheet('mas'); return; }
   $$('.screen').forEach(s=>s.classList.toggle('on', s.id==='s-'+name));
   $$('[data-go]').forEach(b=>b.classList.toggle('on', b.dataset.go===name && !b.closest('.chips')));
   window.scrollTo({top:0});
   if (name==='inicio' && window.loadChispasForzar) setTimeout(()=>loadChispas(false), 50);
-  if (name==='dinero' && !M) loadDinero();
+  if (name==='dinero' && !M){ ponerCargaDinero(); if (!precargando) loadDinero(); }
   if (name==='ideas') loadIdeas();
   if (name==='tu') loadTu();
   if (name==='asistente') loadBitacora();
@@ -1480,15 +1509,8 @@ function guardStrip(g){
 }
 
 // ---------- Render Inicio ----------
-function renderDiarioHome(){
-  let el = $('#diarioCard'); const g = $('#bandejaCard')?.parentElement || document.querySelector('#s-inicio .grid'); if (!g) return;
-  if (!el){ el = document.createElement('article'); el.id='diarioCard'; el.className='card glass'; g.appendChild(el); }
-  const hora = new Date().getHours(), d = H.diarioHoy;
-  el.hidden = !!d || hora < 18 || oculto('diario');
-  if (el.hidden) return;
-  const esc5 = (k)=>[1,2,3,4,5].map(n=>`<button type="button" class="dot5" data-d${k}="${n}" aria-label="${k==='a'?'Ánimo':'Energía'} ${n}">${n}</button>`).join('');
-  el.innerHTML = `<h2><span>¿Cómo estuvo tu día?</span><button class="icon-btn sm" data-ocultar="diario" aria-label="Ocultar por hoy"><svg data-i="x" width="18"></svg></button></h2><div class="d5"><span class="muted small">Ánimo</span><div class="d5r">${esc5('a')}</div></div><div class="d5"><span class="muted small">Energía</span><div class="d5r">${esc5('e')}</div></div><label class="sr-only" for="dNota">Nota</label><input id="dNota" placeholder="Una línea (opcional)" maxlength="280"><button class="btn sm" id="dGuardar" style="margin-top:8px">Guardar</button>`;
-}
+/** El cuestionario “¿Cómo estuvo tu día?” se quitó de Inicio. */
+function renderDiarioHome(){ const el = $('#diarioCard'); if (el) el.remove(); }
 function climaTxt(){ const c = H && H.clima; if (!c) return ''; const m = c.dias && c.dias[1]; return ` · ${c.ahora}° ${c.cielo.toLowerCase()}` + (m && m.lluvia >= 50 ? ` · mañana ${m.lluvia}% lluvia` : ''); }
 function renderBandeja(){
   const b0 = H.bandeja || {items:[], compras:0}; const b = { items: sinHechos(b0.items, 'p:'), compras: b0.compras||0 }; let el = $('#bandejaCard');
@@ -1629,7 +1651,13 @@ function pedirIdeasFin(){
     .catch(err=>toast('Error: '+(err.message||err), true))
     .finally(()=>{ ideasFinCorriendo = false; if (b) { b.disabled = false; b.textContent = 'Pedir a Claude'; } });
 }
-function loadDinero(){ if (Date.now() >= dineroOkHasta) return Promise.resolve(); return call('dinero', ym).then(d=>{ M=d; renderDinero(); }).catch(err=>toast('Error: '+(err.message||err), true)); }
+/** Una sola petición de Dinero a la vez por mes (si ya va en camino, se reutiliza). */
+let dineroVuelo = null;
+function pedirDinero(){ const k = ym; if (dineroVuelo && dineroVuelo.k === k) return dineroVuelo.p; const p = call('dinero', k); dineroVuelo = { k, p }; const fin = ()=>{ if (dineroVuelo && dineroVuelo.p === p) dineroVuelo = null; }; p.then(fin, fin); return p; }
+function loadDinero(){ if (Date.now() >= dineroOkHasta) return Promise.resolve(); return pedirDinero().then(d=>{ M=d; renderDinero(); }).catch(err=>toast('Error: '+(err.message||err), true)).finally(quitarCargaDinero); }
+/** Mientras llegan las cifras, Dinero muestra un esqueleto animado en vez de quedarse quieto. */
+function ponerCargaDinero(){ const s = $('#s-dinero'); if (s) s.classList.add('cargando'); }
+function quitarCargaDinero(){ const s = $('#s-dinero'); if (s) s.classList.remove('cargando'); }
 function renderDinero(){
   const TU = (P && P.tarjetas) || {};
   const d = M; const [y,m] = d.ym.split('-').map(Number);
@@ -2107,7 +2135,8 @@ document.addEventListener('click', e=>{
   if (T.closest('#mPrev') || T.closest('#mNext')){ const [y,m]=ym.split('-').map(Number); const d=new Date(y, m-1+(T.closest('#mNext')?1:-1), 1); ym=iso(d).slice(0,7); loadDinero(); return; }
   if (T.closest('#pdfBtn')){ toast('Generando PDF…'); call('exportarMesPDF', ym).then(r=>{ toast(r.texto); if (r.url) window.open(r.url, '_blank'); }).catch(err=>toast('Error: '+(err.message||err), true)); return; }
   if (T.closest('#readMail')){ toast('Leyendo correos…'); call('leerCorreosBancarios').then(r=>{ toast(r.texto); loadDinero(); }); return; }
-  if (T.closest('#genIdeas')){ toast('Pensando ideas…'); call('generarIdeas').then(r=>{ toast(r.texto); loadIdeas(); loadHome(); }).catch(err=>toast('Error: '+(err.message||err),true)); return; }
+  if (T.closest('#genIdeas')){ const g = $('#genIdeas'); if (g.classList.contains('pensando')) return; g.classList.add('pensando'); const lb = g.lastChild; const t0 = lb.textContent; lb.textContent = ' Pensando…';
+    call('generarIdeas').then(r=>{ toast(r.texto); loadIdeas(); loadHome(); }).catch(err=>toast('Error: '+(err.message||err),true)).finally(()=>{ g.classList.remove('pensando'); lb.textContent = t0; }); return; }
   if (T.closest('#syncAll')){ toast('Sincronizando…'); Promise.all([call('syncGuardias'), call('syncCalendar')]).then(r=>{ toast(r.map(x=>x.texto).join(' · ')); reloadAll(); }); return; }
   if (T.id==='sheetBg' || T.id==='masBg' || T.id==='detBg' || T.closest('#detCerrar')) closeSheets();
 });
@@ -2203,7 +2232,7 @@ function loadTu(){
     $('#revBody').innerHTML = r ? `<p class="muted small">${dShort(r.fecha)}</p><b>${esc(r.titulo||'')}</b><ul class="rev">${(r.hallazgos||[]).map(h=>`<li>${esc(h)}</li>`).join('')}</ul><p><b>Esta semana:</b> ${esc(r.accion||'')}</p>` : 'Todavía no hay revisión. Se genera sola cada domingo.';
     $('#habList').innerHTML = (m.habitos||[]).map(h=>`<div class="hab"><div class="hab-t"><b>${esc(h.nombre)}</b><span class="muted small">${h.racha ? '🔥 '+h.racha+' días seguidos' : 'sin racha'} · ${h.mes}/30</span></div><div class="hab-d" aria-label="${h.mes} de 30 días">${h.dias.map(x=>`<i class="${x?'on':''}"></i>`).join('')}</div>${h.alerta?`<p class="small warn-t">${esc(h.alerta)}</p>`:''}</div>`).join('');
     const d = m.diario||[];
-    $('#diarioHist').innerHTML = d.length ? `<div class="dh">${d.slice(-14).map(x=>`<div class="dh-c" title="${x.fecha}: ánimo ${x.animo}, energía ${x.energia}"><i style="height:${x.animo*18}%" class="a"></i><i style="height:${x.energia*18}%" class="e"></i><span>${x.fecha.slice(8)}</span></div>`).join('')}</div><p class="small"><span class="lg a"></span> Ánimo <span class="lg e"></span> Energía</p>` : 'Sin registros todavía. En la tarde te pregunto en Inicio.';
+    $('#diarioHist').innerHTML = d.length ? `<div class="dh">${d.slice(-14).map(x=>`<div class="dh-c" title="${x.fecha}: ánimo ${x.animo}, energía ${x.energia}"><i style="height:${x.animo*18}%" class="a"></i><i style="height:${x.energia*18}%" class="e"></i><span>${x.fecha.slice(8)}</span></div>`).join('')}</div><p class="small"><span class="lg a"></span> Ánimo <span class="lg e"></span> Energía</p>` : 'Sin registros todavía.';
     const mem = m.memoria||[]; $('#memN').textContent = mem.length ? mem.length+' datos' : '';
     $('#memList').innerHTML = mem.length ? mem.map(x=>`<div class="row"><div class="x"><span>${esc(x.texto)}</span><span class="muted small">${dShort(x.fecha)} · ${esc(x.fuente||'')}</span></div><button class="icon-btn" data-olvidar="${x.id}" aria-label="Olvidar este dato"><svg data-i="x" width="18"></svg></button></div>`).join('') : '<p class="muted small">Aún no sé nada de ti. Cuéntale cosas al asistente o escríbelas aquí.</p>';
     paintIcons($('#s-tu'));
@@ -2214,7 +2243,7 @@ document.addEventListener('submit', e=>{ if (e.target.id==='memForm'){ e.prevent
 function deslizable(el, op){
   if (!el || el.dataset.swipe) return; el.dataset.swipe = 1; el.classList.add('swipe');
   let x0 = null, y0 = 0, dx = 0, eje = null;
-  const fin = ()=>{ if (x0==null) return; const d = dx; el._arrastro = Math.abs(d) > 8; x0 = null; eje = null; el.style.transition = 'transform .22s ease, opacity .22s ease'; el.classList.remove('arrastrando'); dx = 0;
+  const fin = ()=>{ if (x0==null) return; const d = dx; el._arrastro = Math.abs(d) > 8; setTimeout(()=>{ el._arrastro = false; }, 80); x0 = null; eje = null; el.style.transition = 'transform .22s ease, opacity .22s ease'; el.classList.remove('arrastrando'); dx = 0;
     if (d < -70 && op.izq){ el.style.transform = 'translateX(-110%)'; el.style.opacity = '0'; setTimeout(()=>{ el.style.transition='none'; el.style.transform=''; el.style.opacity=''; op.izq(); }, 200); }
     else if (d > 70 && op.der){ el.style.transform = 'translateX(110%)'; el.style.opacity = '0'; setTimeout(()=>{ el.style.transition='none'; el.style.transform=''; el.style.opacity=''; op.der(); }, 200); }
     else el.style.transform = ''; };
@@ -2251,14 +2280,24 @@ function chispaVista(c){
   if (!c) return; const v = lsJ('chispas:vistas', []); if (v.indexOf(c.id) < 0){ v.push(c.id); lsS('chispas:vistas', v.slice(-40)); }
   lsS('chispas:res2', lsJ('chispas:res2', []).filter(x=>x.id !== c.id));
 }
-function pintarChispa(){
+/** Carrusel de tarjetas: deslizar a la izquierda = siguiente, a la derecha = anterior. Deslizar nunca guarda: solo el botón. */
+function pintarChispa(dir){
   const deck = $('#chispaDeck'); if (!deck || !CH.length) return;
+  if (chI < 0) chI = 0;
   if (chI >= CH.length){ loadChispas(true); return; }
   deck.innerHTML = chispaHtml(CH[chI]); imgChispa(CH[chI]); chispaVista(CH[chI]);
-  $('#chispaDots').innerHTML = CH.map((_,i)=>`<i class="${i===chI?'on':''}"></i>`).join('');
-  deslizable(deck.firstElementChild, { izq: ()=>{ chI++; pintarChispa(); }, der: ()=>guardarChispaActual() });
+  const card = deck.firstElementChild;
+  if (dir && card){ card.classList.add(dir > 0 ? 'entra-der' : 'entra-izq'); card.addEventListener('animationend', ()=>card.classList.remove('entra-der','entra-izq'), {once:true}); }
+  if (GUARDADAS.has(CH[chI].id)){ const ok = card.querySelector('[data-chispa-ok]'); if (ok){ ok.textContent = 'Guardada ✓'; ok.disabled = true; } }
+  pintarDots();
+  deslizable(card, { izq: ()=>chispaIr(1), der: chI > 0 ? ()=>chispaIr(-1) : null });
 }
-function guardarChispaActual(){ const c = CH[chI]; if (!c) return; call('guardarChispa', c).then(r=>{ toast(r.texto); chI++; pintarChispa(); }).catch(err=>toast('Error: '+(err.message||err), true)); }
+function pintarDots(){ const d = $('#chispaDots'); if (!d) return; d.innerHTML = CH.map((_,i)=>`<button type="button" class="${i===chI?'on':''}" data-chispa-ir="${i}" aria-label="Tarjeta ${i+1}"></button>`).join(''); }
+function chispaIr(paso){ const n = chI + paso; if (n < 0) return; chI = n; pintarChispa(paso); }
+const GUARDADAS = new Set();
+function guardarChispaActual(){ const c = CH[chI]; if (!c || GUARDADAS.has(c.id)) return; const b = $('#chispaDeck [data-chispa-ok]'); if (b){ b.disabled = true; b.textContent = 'Guardando…'; }
+  call('guardarChispa', c).then(r=>{ GUARDADAS.add(c.id); toast(r.texto); if (b){ b.textContent = 'Guardada ✓'; b.classList.add('hecho'); } })
+    .catch(err=>{ if (b){ b.disabled = false; b.textContent = 'Guardar'; } toast('Error: '+(err.message||err), true); }); }
 /** Pide al servidor las siguientes (marca las vistas) y las guarda como reserva para la próxima apertura. */
 function rellenarChispas(){
   const vistas = lsJ('chispas:vistas', []);
@@ -2268,7 +2307,7 @@ function rellenarChispas(){
     ((r && r.chispas) || []).forEach(c=>{ if (!ya.has(c.id) && !vis.has(c.id)) res.push(c); });
     lsS('chispas:res2', res.slice(0, 12));
     const enDeck = new Set(CH.map(c=>c.id)); res.forEach(c=>{ if (!enDeck.has(c.id)) CH.push(c); });
-    if ($('#chispaDots') && CH.length) $('#chispaDots').innerHTML = CH.map((_,i)=>`<i class="${i===chI?'on':''}"></i>`).join('');
+    if (CH.length) pintarDots();
   }).catch(()=>{});
 }
 function loadChispas(forzar){
@@ -2285,7 +2324,8 @@ function loadChispas(forzar){
 window.loadChispasForzar = ()=>loadChispas(true);
 document.addEventListener('click', e=>{
   if (e.target.closest('[data-chispa-ok]')){ guardarChispaActual(); return; }
-  if (e.target.closest('[data-chispa-next]')){ chI++; pintarChispa(); return; }
+  if (e.target.closest('[data-chispa-next]')){ chispaIr(1); return; }
+  const ir = e.target.closest('[data-chispa-ir]'); if (ir){ const n = +ir.dataset.chispaIr; if (n !== chI){ const p = n - chI; chI = n; pintarChispa(p); } return; }
   if (e.target.closest('#chispaOtra')){ chI = CH.length; loadChispas(true); return; }
 });
 

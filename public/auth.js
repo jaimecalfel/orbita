@@ -87,6 +87,11 @@ window.AUTH = (function () {
       ux_mode: 'popup'
     });
     if (valid()) { if (!booted) { booted = true; readyCbs.splice(0).forEach(function (cb) { cb(); }); } return; }
+    if (tok) { // sesión previa: renovar en silencio, sin tapar la app; el botón solo si Google no responde
+      google.accounts.id.prompt();
+      setTimeout(function () { if (!valid()) overlay('Tu sesión venció. Toca el botón para continuar.'); }, 4000);
+      return;
+    }
     overlay();
     google.accounts.id.prompt();
   }
@@ -104,7 +109,9 @@ window.AUTH = (function () {
   else whenGis(initGis);
 
   return {
-    ready: function (cb) { if (booted || valid()) { booted = true; cb(); } else readyCbs.push(cb); },
+    // Si ya habías iniciado sesión antes (aunque el token haya vencido), la app arranca al instante con lo
+    // guardado y el token se renueva en silencio con la primera llamada; antes esperaba a Google (la pausa).
+    ready: function (cb) { if (booted || valid() || tok) { booted = true; cb(); } else readyCbs.push(cb); },
     token: function () {
       if (valid()) return Promise.resolve(tok);
       return new Promise(function (res) {
