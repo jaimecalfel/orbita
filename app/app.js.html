@@ -124,6 +124,18 @@ function puertaDinero(){
 function cerrarDinero(){ M = null; const s = document.getElementById('s-dinero'); if (s) s.querySelectorAll('[data-cifra],.money,.kpi b').forEach(e=>{ e.textContent='••••'; }); }
 setInterval(()=>{ if (dineroOkHasta && Date.now() >= dineroOkHasta){ dineroOkHasta = 0; cerrarDinero(); const on = document.querySelector('#s-dinero.on'); if (on) go('inicio'); } }, 15000);
 document.addEventListener('visibilitychange', ()=>{ if (document.hidden) { dineroOkHasta = Math.min(dineroOkHasta, Date.now() + 60000); } });
+// Botón Atrás del navegador / gesto atrás en la PWA: regresa al apartado anterior (o cierra la hoja abierta)
+// en vez de salirse de la app. En la APK el botón atrás lo maneja Android.
+let porAtras = false;
+function historial(name){ if (window.AndroidApp) return; try { const st = window.history.state; if (porAtras || (st && st.s === name)) return; if (!st || !st.s) window.history.replaceState({s:name}, ''); else window.history.pushState({s:name}, ''); } catch(e){} }
+if (!window.AndroidApp) try { if (!window.history.state || !window.history.state.s) window.history.replaceState({s:'inicio'}, ''); } catch(e){}
+if (!window.AndroidApp) addEventListener('popstate', e=>{
+  const abierta = ['sheet','mas','detalle'].some(i=>{ const x = document.getElementById(i); return x && x.classList.contains('on'); });
+  const actual = (document.querySelector('.screen.on')||{id:'s-inicio'}).id.slice(2);
+  if (abierta){ closeSheets(); try { window.history.pushState({s:actual}, ''); } catch(err){} return; }
+  const s = e.state && e.state.s; if (!s || s === actual) return;
+  porAtras = true; try { go(s); } finally { porAtras = false; }
+});
 function go(name){
   if (name==='dinero' && Date.now() >= dineroOkHasta){
     closeSheets();
@@ -140,6 +152,7 @@ function go2(name, precargando){
   closeSheets();
   if (name==='mas'){ openSheet('mas'); return; }
   $$('.screen').forEach(s=>s.classList.toggle('on', s.id==='s-'+name));
+  historial(name);
   $$('[data-go]').forEach(b=>b.classList.toggle('on', b.dataset.go===name && !b.closest('.chips')));
   window.scrollTo({top:0});
   if (name==='inicio' && window.loadChispasForzar) setTimeout(()=>loadChispas(false), 50);
@@ -486,7 +499,12 @@ function loadIdeas(){
     $('#ideasAll').innerHTML = (arr||[]).map(i=>`<article class="card glass"><div class="idea" style="background:none;padding:0"><span class="tp t${i.tipoId}">${esc(i.tipo)}</span><div class="x"><b>${esc(sinMonto(i.titulo))}</b><p>${esc(sinMonto(i.detalle))}</p><span class="muted small">${dShort(i.fecha)}${i.fuente?' · '+esc(i.fuente):''}</span></div></div>${i.estado==='Nueva'?`<div class="idea-acts"><button class="btn pri sm" data-idea-ok="${i.id}">${i.accion==='tarea'?'Crear tarea':i.accion==='meta'?'Agregar meta':'Aceptar'}</button><button class="btn ghost sm" data-idea-no="${i.id}">Descartar</button></div>`:`<span class="soon">${esc(i.estado)}</span>`}</article>`).join('') || '<article class="card glass span-all"><div class="empty">Aún no hay ideas. Toca “Nuevas ideas”.</div></article>';
   }, err=>falla('#ideasAll', err, 'loadIdeas'));
 }
-function loadBitacora(){ swr('bitacora', [], arr=>{ $('#bitacora').innerHTML = (arr||[]).map(b=>`<div class="row"><div class="x"><b>${esc(b.accion)}</b><span class="muted small">${esc(b.fecha)}</span></div></div>`).join('') || '<div class="muted small">Sin actividad todavía.</div>'; }, err=>falla('#bitacora', err, 'loadBitacora')); }
+// Nombres legibles para "Lo que he hecho" (el servidor guarda claves internas)
+const ACCION = { 'tool:registrar_movimiento':'Registré un movimiento', 'tool:agregar_tarea':'Creé un pendiente', 'tool:agregar_evento':'Agendé un evento', 'tool:registrar_comida':'Registré una comida', 'tool:registrar_salud':'Registré una medición', 'tool:tomar_pastillas':'Marqué tus medicamentos', 'tool:recordar':'Guardé un dato sobre ti', gmail:'Revisé tu correo', 'gmail-ia':'Leí correos con IA', bandeja:'Revisé tu bandeja', ideas:'Generé ideas', ideasFin:'Ideas para tus finanzas', brief:'Te envié el brief', menu:'Armé el menú de la semana', plan:'Organicé tu día', organizador:'Organicé tu día', 'plan-salud':'Plan de ejercicio y comidas', recetas:'Busqué recetas', comida:'Registré una comida', revision:'Revisión semanal', semanal:'Revisión semanal', corte:'Corte de tarjeta', dispositivo:'Dispositivo vinculado', 'health-connect':'Sincronicé Health Connect', web_search:'Busqué en internet', 'limpiar-calendario':'Limpié el calendario' };
+function accionBonita(a){ a = String(a||''); if (ACCION[a]) return ACCION[a];
+  const err = /-error$/.test(a); let t = a.replace(/-error$/,'').replace(/^tool:/,'').replace(/^chat:.*/,'Conversación').replace(/^gemini:/,'Gemini · ').replace(/^foto-/,'Foto · ').replace(/[_-]+/g,' ').trim();
+  t = t.charAt(0).toUpperCase() + t.slice(1); return err ? 'Falló: ' + (ACCION[a.replace(/-error$/,'')] || t) : t; }
+function loadBitacora(){ swr('bitacora', [], arr=>{ $('#bitacora').innerHTML = (arr||[]).map(b=>`<div class="row"><div class="x"><b>${esc(accionBonita(b.accion))}</b><span class="muted small">${esc(b.fecha)}</span></div></div>`).join('') || '<div class="muted small">Sin actividad todavía.</div>'; }, err=>falla('#bitacora', err, 'loadBitacora')); }
 
 function loadHome(forzar){
   if (!H){ try { const c = JSON.parse(localStorage.getItem('inicio:ultimo')||'null'); if (c){ H = c; renderHome(); $('#oneLiner').dataset.cache = '1'; } } catch(e){} }
@@ -660,7 +678,7 @@ setInterval(revisarAvisos, 60000);
 
 // ---------- Toast ----------
 const cap1 = s => { s = String(s == null ? '' : s); return s.charAt(0).toUpperCase() + s.slice(1); };
-let tt; function toast(t, bad){ $('#toastT').textContent=t; $('#toast svg').style.color = bad?'var(--bad)':'var(--ok)'; $('#toast').classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>$('#toast').classList.remove('on'),2800); }
+let tt; function toast(t, bad){ $('#toastT').textContent=t; $('#toast svg').style.color = bad?'var(--bad)':'var(--ok)'; $('#toast svg').innerHTML = I[bad?'x':'check']; $('#toast').classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>$('#toast').classList.remove('on'),2800); }
 
 // ---------- Tarjetas resueltas: se quitan al instante y no regresan aunque llegue un Inicio viejo ----------
 const HECHOS_K = 'hechos:v1';

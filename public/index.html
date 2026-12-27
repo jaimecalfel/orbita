@@ -757,6 +757,27 @@ details.man[open] summary::after{transform:rotate(90deg)}
 #s-ideas .card.saliendo{transition:transform .28s ease,opacity .28s ease;transform:translateX(30px);opacity:0}
 #genIdeas.pensando svg{animation:girar 1s linear infinite}
 @keyframes girar{to{transform:rotate(360deg)}}
+/* ===== Auditoría web (dic-2026): simetría y campos ===== */
+/* Aviso superior: fondo sólido para que no se mezcle con las fichas de arriba */
+.toast{background:var(--card-solid);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);max-width:calc(100vw - 24px)}
+/* Campos que quedaban con el estilo del navegador */
+.prop select,.mem-form input{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--glass-strong);padding:0 12px;min-width:0}
+/* Dinero: encabezado y acciones parejas */
+@media (max-width:599px){
+  .mb-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-items:start}
+  .mb-actions button{min-width:0;font-size:12px;line-height:1.2;text-align:center}
+  #compras .row.prop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center}
+  #compras .row.prop select{grid-column:1/-1;width:100%}
+  #compras .row.prop .btn{justify-self:start}
+  #inbox .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:2px 10px;align-items:center}
+  #inbox .row .x{grid-column:2/-1}
+  #inbox .row>b.num{grid-column:2;grid-row:2}
+  #inbox .row .icon-btn{grid-row:2;width:40px;height:40px}
+  #inbox .row [data-ok]{grid-column:3} #inbox .row [data-no]{grid-column:4}
+}
+@media (min-width:1300px){.menu-grid{grid-template-columns:repeat(7,minmax(0,1fr))}}
+/* Sugerencias del súper: el botón queda a la misma altura en todas las tarjetas */
+.sugc .idea-acts{display:grid;grid-template-rows:auto 26px;justify-items:start;align-items:center;gap:6px}
 </style>
 
 </head>
@@ -1482,6 +1503,18 @@ function puertaDinero(){
 function cerrarDinero(){ M = null; const s = document.getElementById('s-dinero'); if (s) s.querySelectorAll('[data-cifra],.money,.kpi b').forEach(e=>{ e.textContent='••••'; }); }
 setInterval(()=>{ if (dineroOkHasta && Date.now() >= dineroOkHasta){ dineroOkHasta = 0; cerrarDinero(); const on = document.querySelector('#s-dinero.on'); if (on) go('inicio'); } }, 15000);
 document.addEventListener('visibilitychange', ()=>{ if (document.hidden) { dineroOkHasta = Math.min(dineroOkHasta, Date.now() + 60000); } });
+// Botón Atrás del navegador / gesto atrás en la PWA: regresa al apartado anterior (o cierra la hoja abierta)
+// en vez de salirse de la app. En la APK el botón atrás lo maneja Android.
+let porAtras = false;
+function historial(name){ if (window.AndroidApp) return; try { const st = window.history.state; if (porAtras || (st && st.s === name)) return; if (!st || !st.s) window.history.replaceState({s:name}, ''); else window.history.pushState({s:name}, ''); } catch(e){} }
+if (!window.AndroidApp) try { if (!window.history.state || !window.history.state.s) window.history.replaceState({s:'inicio'}, ''); } catch(e){}
+if (!window.AndroidApp) addEventListener('popstate', e=>{
+  const abierta = ['sheet','mas','detalle'].some(i=>{ const x = document.getElementById(i); return x && x.classList.contains('on'); });
+  const actual = (document.querySelector('.screen.on')||{id:'s-inicio'}).id.slice(2);
+  if (abierta){ closeSheets(); try { window.history.pushState({s:actual}, ''); } catch(err){} return; }
+  const s = e.state && e.state.s; if (!s || s === actual) return;
+  porAtras = true; try { go(s); } finally { porAtras = false; }
+});
 function go(name){
   if (name==='dinero' && Date.now() >= dineroOkHasta){
     closeSheets();
@@ -1498,6 +1531,7 @@ function go2(name, precargando){
   closeSheets();
   if (name==='mas'){ openSheet('mas'); return; }
   $$('.screen').forEach(s=>s.classList.toggle('on', s.id==='s-'+name));
+  historial(name);
   $$('[data-go]').forEach(b=>b.classList.toggle('on', b.dataset.go===name && !b.closest('.chips')));
   window.scrollTo({top:0});
   if (name==='inicio' && window.loadChispasForzar) setTimeout(()=>loadChispas(false), 50);
@@ -1844,7 +1878,12 @@ function loadIdeas(){
     $('#ideasAll').innerHTML = (arr||[]).map(i=>`<article class="card glass"><div class="idea" style="background:none;padding:0"><span class="tp t${i.tipoId}">${esc(i.tipo)}</span><div class="x"><b>${esc(sinMonto(i.titulo))}</b><p>${esc(sinMonto(i.detalle))}</p><span class="muted small">${dShort(i.fecha)}${i.fuente?' · '+esc(i.fuente):''}</span></div></div>${i.estado==='Nueva'?`<div class="idea-acts"><button class="btn pri sm" data-idea-ok="${i.id}">${i.accion==='tarea'?'Crear tarea':i.accion==='meta'?'Agregar meta':'Aceptar'}</button><button class="btn ghost sm" data-idea-no="${i.id}">Descartar</button></div>`:`<span class="soon">${esc(i.estado)}</span>`}</article>`).join('') || '<article class="card glass span-all"><div class="empty">Aún no hay ideas. Toca “Nuevas ideas”.</div></article>';
   }, err=>falla('#ideasAll', err, 'loadIdeas'));
 }
-function loadBitacora(){ swr('bitacora', [], arr=>{ $('#bitacora').innerHTML = (arr||[]).map(b=>`<div class="row"><div class="x"><b>${esc(b.accion)}</b><span class="muted small">${esc(b.fecha)}</span></div></div>`).join('') || '<div class="muted small">Sin actividad todavía.</div>'; }, err=>falla('#bitacora', err, 'loadBitacora')); }
+// Nombres legibles para "Lo que he hecho" (el servidor guarda claves internas)
+const ACCION = { 'tool:registrar_movimiento':'Registré un movimiento', 'tool:agregar_tarea':'Creé un pendiente', 'tool:agregar_evento':'Agendé un evento', 'tool:registrar_comida':'Registré una comida', 'tool:registrar_salud':'Registré una medición', 'tool:tomar_pastillas':'Marqué tus medicamentos', 'tool:recordar':'Guardé un dato sobre ti', gmail:'Revisé tu correo', 'gmail-ia':'Leí correos con IA', bandeja:'Revisé tu bandeja', ideas:'Generé ideas', ideasFin:'Ideas para tus finanzas', brief:'Te envié el brief', menu:'Armé el menú de la semana', plan:'Organicé tu día', organizador:'Organicé tu día', 'plan-salud':'Plan de ejercicio y comidas', recetas:'Busqué recetas', comida:'Registré una comida', revision:'Revisión semanal', semanal:'Revisión semanal', corte:'Corte de tarjeta', dispositivo:'Dispositivo vinculado', 'health-connect':'Sincronicé Health Connect', web_search:'Busqué en internet', 'limpiar-calendario':'Limpié el calendario' };
+function accionBonita(a){ a = String(a||''); if (ACCION[a]) return ACCION[a];
+  const err = /-error$/.test(a); let t = a.replace(/-error$/,'').replace(/^tool:/,'').replace(/^chat:.*/,'Conversación').replace(/^gemini:/,'Gemini · ').replace(/^foto-/,'Foto · ').replace(/[_-]+/g,' ').trim();
+  t = t.charAt(0).toUpperCase() + t.slice(1); return err ? 'Falló: ' + (ACCION[a.replace(/-error$/,'')] || t) : t; }
+function loadBitacora(){ swr('bitacora', [], arr=>{ $('#bitacora').innerHTML = (arr||[]).map(b=>`<div class="row"><div class="x"><b>${esc(accionBonita(b.accion))}</b><span class="muted small">${esc(b.fecha)}</span></div></div>`).join('') || '<div class="muted small">Sin actividad todavía.</div>'; }, err=>falla('#bitacora', err, 'loadBitacora')); }
 
 function loadHome(forzar){
   if (!H){ try { const c = JSON.parse(localStorage.getItem('inicio:ultimo')||'null'); if (c){ H = c; renderHome(); $('#oneLiner').dataset.cache = '1'; } } catch(e){} }
@@ -2018,7 +2057,7 @@ setInterval(revisarAvisos, 60000);
 
 // ---------- Toast ----------
 const cap1 = s => { s = String(s == null ? '' : s); return s.charAt(0).toUpperCase() + s.slice(1); };
-let tt; function toast(t, bad){ $('#toastT').textContent=t; $('#toast svg').style.color = bad?'var(--bad)':'var(--ok)'; $('#toast').classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>$('#toast').classList.remove('on'),2800); }
+let tt; function toast(t, bad){ $('#toastT').textContent=t; $('#toast svg').style.color = bad?'var(--bad)':'var(--ok)'; $('#toast svg').innerHTML = I[bad?'x':'check']; $('#toast').classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>$('#toast').classList.remove('on'),2800); }
 
 // ---------- Tarjetas resueltas: se quitan al instante y no regresan aunque llegue un Inicio viejo ----------
 const HECHOS_K = 'hechos:v1';

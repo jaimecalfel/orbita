@@ -739,4 +739,25 @@ details.man[open] summary::after{transform:rotate(90deg)}
 #s-ideas .card.saliendo{transition:transform .28s ease,opacity .28s ease;transform:translateX(30px);opacity:0}
 #genIdeas.pensando svg{animation:girar 1s linear infinite}
 @keyframes girar{to{transform:rotate(360deg)}}
+/* ===== Auditoría web (dic-2026): simetría y campos ===== */
+/* Aviso superior: fondo sólido para que no se mezcle con las fichas de arriba */
+.toast{background:var(--card-solid);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);max-width:calc(100vw - 24px)}
+/* Campos que quedaban con el estilo del navegador */
+.prop select,.mem-form input{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--glass-strong);padding:0 12px;min-width:0}
+/* Dinero: encabezado y acciones parejas */
+@media (max-width:599px){
+  .mb-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-items:start}
+  .mb-actions button{min-width:0;font-size:12px;line-height:1.2;text-align:center}
+  #compras .row.prop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center}
+  #compras .row.prop select{grid-column:1/-1;width:100%}
+  #compras .row.prop .btn{justify-self:start}
+  #inbox .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:2px 10px;align-items:center}
+  #inbox .row .x{grid-column:2/-1}
+  #inbox .row>b.num{grid-column:2;grid-row:2}
+  #inbox .row .icon-btn{grid-row:2;width:40px;height:40px}
+  #inbox .row [data-ok]{grid-column:3} #inbox .row [data-no]{grid-column:4}
+}
+@media (min-width:1300px){.menu-grid{grid-template-columns:repeat(7,minmax(0,1fr))}}
+/* Sugerencias del súper: el botón queda a la misma altura en todas las tarjetas */
+.sugc .idea-acts{display:grid;grid-template-rows:auto 26px;justify-items:start;align-items:center;gap:6px}
 </style>
