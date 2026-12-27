@@ -419,7 +419,9 @@ button{cursor:pointer}
 /* Campos que no se desbordan */
 .row2>*{min-width:0}
 .field input:not(.tog),.field select{width:100%;min-width:0}
-.field .tog{width:46px;flex:none}
+.field .tog,.field input.tog{width:46px;height:28px;min-height:28px;padding:0;border:0;border-radius:999px;align-self:center;flex:none}
+.field input.tog:not(:checked){background:color-mix(in srgb,var(--ink) 20%,transparent)}
+.field input.tog:checked{background:var(--accent)}
 @media (max-width:480px){.row2{grid-template-columns:1fr}}
 /* Tarjeta de finanzas protegidas (Inicio) */
 .money-lock{display:flex;align-items:center;gap:16px;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%;transition:transform .15s}
