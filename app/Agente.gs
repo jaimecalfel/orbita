@@ -252,10 +252,10 @@ function verNovedades() {
 // ================= 4) Hilo de conversación =================
 function hilo_() { try { return JSON.parse(getState('hilo') || '[]'); } catch (e) { return []; } }
 /** Para lo que se guarda fuera de Dinero: si el texto habla de dinero, tapa todos los números ("gasté 85" no lleva $). */
-const RE_DINERO_ = /\$|gast|pagu|pago|pagar|abon|cobr|compr|cost|cuest|precio|ingres|deposit|transfer|retir|ahorr|saldo|deuda|deb[eoí]|prest|tarjeta|cr[eé]dito|d[eé]bito|efectivo|banco|cuenta|presupuest|n[oó]mina|beca|sueldo|renta|quincena|inter[eé]s|apartad|liquid|ticket|recibo|factura|cargo|movimiento|pesos|mxn/i;
+const RE_CIFRAS_HILO_ = /\$|gast|pagu|pago|pagar|abon|cobr|compr|cost|cuest|precio|ingres|deposit|transfer|retir|ahorr|saldo|deuda|deb[eoí]|prest|tarjeta|cr[eé]dito|d[eé]bito|efectivo|banco|cuenta|presupuest|n[oó]mina|beca|sueldo|renta|quincena|inter[eé]s|apartad|liquid|ticket|recibo|factura|cargo|movimiento|pesos|mxn/i;
 function sinCifras_(t) {
   t = limpio_(t);
-  return RE_DINERO_.test(t) ? t.replace(/\d+(?:[.,:\/-]\d+)*/g, '…') : t;
+  return RE_CIFRAS_HILO_.test(t) ? t.replace(/\d+(?:[.,:\/-]\d+)*/g, '…') : t;
 }
 function hiloGuardar_(msgs) {
   const a = hilo_();
