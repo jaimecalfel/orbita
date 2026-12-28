@@ -136,13 +136,14 @@
         <button data-ask="¿Qué tengo hoy y qué debo pagar esta semana?">☀️ Mi día</button>
         <button data-ask="¿Cuánto llevo gastado este mes y cómo voy contra el presupuesto?">📊 ¿Cómo voy?</button>
         <button data-ask="Dame 3 ideas para mejorar mis finanzas este mes">💡 Ideas</button>
+        <button data-ask-fill="Cada domingo a las 6 pm ">🔁 Cada semana…</button>
       </div>
       <div class="asist-grid">
         <div class="card glass thread">
           <div class="msgs" id="msgs" aria-live="polite">
             <div class="msg ai">Hola. Dime cosas como “hoy gasté 85 en el hospital”, “mañana a las 4 tengo sesión” o “el sábado lavar el carro”. Yo lo registro en tu Sheet, Calendar o Tasks.</div>
           </div>
-          <label class="small deep"><input type="checkbox" id="deep"> Análisis profundo (Sonnet)</label>
+          <div class="thread-foot"><label class="small deep"><input type="checkbox" id="deep"> Análisis profundo (Sonnet)</label><button class="link" id="hiloBorrar">Borrar conversación</button></div>
         </div>
         <aside class="card glass">
           <h2>Lo que he hecho</h2>
@@ -479,6 +480,20 @@
           <h2><span class="ttl"><svg data-i="repeat" width="18"></svg> Rutinas</span><button class="btn ghost sm" id="ajRutAdd">+ Agregar</button></h2>
           <div id="ajRutinas"></div>
           <p class="muted small">“Palabras” sirve para detectar la rutina sola en tus gastos (ej. lavandería, barber).</p>
+        </article>
+
+        <article class="card glass span2-md">
+          <h2><span class="ttl"><svg data-i="spark" width="18"></svg> Rutinas del asistente</span></h2>
+          <p class="muted small">Lo que el asistente hace solo a la hora que digas; el resultado te espera en Inicio y en la conversación. También puedes pedirlas en el chat: “cada domingo a las 6 pm arma mi menú”. No registran gastos ni mueven dinero.</p>
+          <div id="progList"></div>
+          <div class="prog-form">
+            <div class="field"><label for="progIns">Qué debe hacer</label><input id="progIns" maxlength="400" placeholder="Ej. Dime qué días de la semana puedo hacer ejercicio"></div>
+            <div class="row2">
+              <div class="field"><label for="progFrec">Cuándo</label><select id="progFrec"><option value="diaria">Todos los días</option><option value="semanal:1">Cada lunes</option><option value="semanal:2">Cada martes</option><option value="semanal:3">Cada miércoles</option><option value="semanal:4">Cada jueves</option><option value="semanal:5">Cada viernes</option><option value="semanal:6">Cada sábado</option><option value="semanal:0">Cada domingo</option><option value="mensual:1">El día 1 de cada mes</option><option value="mensual:15">El día 15 de cada mes</option></select></div>
+              <div class="field"><label for="progHora">Hora</label><select id="progHora"><option value="6">06:00</option><option value="7">07:00</option><option value="8">08:00</option><option value="9">09:00</option><option value="12">12:00</option><option value="15">15:00</option><option value="18">18:00</option><option value="20" selected>20:00</option><option value="21">21:00</option><option value="22">22:00</option></select></div>
+            </div>
+            <button class="btn sm" id="progAdd">Agregar rutina</button>
+          </div>
         </article>
 
         <article class="card glass span2-md">

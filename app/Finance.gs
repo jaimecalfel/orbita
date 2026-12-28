@@ -175,14 +175,18 @@ function inicioCalc_() {
   const ideas = readTab(TABS.IDE).filter(function (i) { return Number(i.estado) === 1 && !esIdeaFinanciera_(i); }).slice(-3).reverse()
     .map(function (i) { return { id: i.id, tipo: TIPO_IDEA[i.tipo], tipoId: Number(i.tipo), titulo: i.titulo, detalle: i.detalle, accion: i.accion }; });
   const porConfirmar = readTab(TABS.MOV).filter(function (m) { return Number(m.estado) === 2; }).length;
+  const gHoy = estadoGuardia(hoy), gMan = estadoGuardia(man), plan = planDia();
+  let agente = { atencion: [], novedades: [], proximas: [] };
+  try { agente = agenteInicio_({ agendaHoy: agendaHoy, agendaMan: agendaMan, tareas: tareas, guardiaHoy: gHoy, guardiaMan: gMan, eventos: r.eventos, planDia: plan }); } catch (e) {}
   return {
-    hoy: r.hoy, guardia: { hoy: estadoGuardia(hoy), manana: estadoGuardia(man), letra: '', proximas: proximasGuardias(14), dias: diasGuardia_(14), fuente: guardiasCal_().fuente || 'Familia' },
+    agente: agente,
+    hoy: r.hoy, guardia: { hoy: gHoy, manana: gMan, letra: '', proximas: proximasGuardias(14), dias: diasGuardia_(14), fuente: guardiasCal_().fuente || 'Familia' },
     agendaHoy: agendaHoy, agendaManana: agendaMan, tareas: tareas, ideas: ideas,
     // Solo qué y cuándo: sin montos, saldos ni deudas (eso se ve en Dinero tras huella / Windows Hello)
     pagos: r.pagos.map(function (p) { return { fecha: p.fecha, dias: p.dias, desc: nombrePago_(p.desc) }; }),
     eventos: r.eventos.map(function (e) { return { id: e.id, fecha: e.fecha, dias: e.dias, tipo: e.tipo, tipoId: e.tipoId, desc: e.desc }; }),
     porConfirmar: porConfirmar, bandeja: bandejaInicio_(), diarioHoy: diarioHoy_(), clima: clima_(), revision: revision(), enGuardia: enGuardia_(),
-    pastillas: estadoPastillas(), rutinas: rutinas(), comida: ideasComida(), planDia: planDia(), gemini: geminiDisponible_(),
+    pastillas: estadoPastillas(), rutinas: rutinas(), comida: ideasComida(), planDia: plan, gemini: geminiDisponible_(),
     sheetUrl: ss_().getUrl(), avisos: err
   };
 }
@@ -224,7 +228,7 @@ function dinero(ym) {
     cuentas: r.cuentas.filter(function (c) { return c.tipo === 'Débito'; }),
     tarjetas: r.cuentas.filter(function (c) { return c.tipo !== 'Débito'; }),
     porCategoria: Object.keys(porCat).map(function (k) { return { cat: Number(k), nombre: catName(k), monto: porCat[k] }; }).sort(function (a, b) { return b.monto - a.monto; }),
-    presupuesto: pres, apartados: r.apartados, metas: r.metas, tendencia: tendencia,
+    presupuesto: pres, apartados: r.apartados, metas: conLiquidacion_(r.metas, r.cuentas, all), tendencia: tendencia,
     porConfirmar: lista.filter(function (x) { return x.estado === 2; }).map(function (x) {
       const dup = buscarParecidos_({ monto: x.monto, fecha: x.fecha, nota: x.nota }, all, x.id).filter(function (m) { return m.estado === 1; })[0];
       if (dup) x.duplicadoDe = dup.fecha + ' · ' + dup.nota;
@@ -236,6 +240,32 @@ function dinero(ym) {
     ideasFinanzas: readTab(TABS.IDE).filter(function (i) { return Number(i.estado) === 1 && esIdeaFinanciera_(i); }).slice(-4).reverse()
       .map(function (i) { return { id: i.id, tipo: TIPO_IDEA[i.tipo], tipoId: Number(i.tipo), titulo: i.titulo, detalle: i.detalle, accion: i.accion }; })
   };
+}
+
+/**
+ * Fecha estimada de liquidación por deuda (solo dentro de Dinero): con lo que has abonado en promedio
+ * los últimos 3 meses (pagos de deuda a esa cuenta) y su tasa anual. Sin abonos o si no cubren el interés, lo dice.
+ */
+function conLiquidacion_(metas, cuentas, movs) {
+  const now = new Date(), ini = new Date(now.getFullYear(), now.getMonth() - 3, 1), fin = new Date(now.getFullYear(), now.getMonth(), 1);
+  return metas.map(function (m) {
+    const c = cuentas.find(function (x) { return String(x.id) === String(m.cta); });
+    if (!c || c.tipo === 'Débito' || !(c.saldo > 0)) return m;
+    let pagado = 0; const nom = ctaName(m.cta);
+    movs.forEach(function (x) { const f = new Date(x.fecha); if (Number(x.estado) !== 1 || f < ini || f >= fin) return; const t = Number(x.tipo);
+      if ((t === 3 && String(x.cta) === String(m.cta)) || ((t === 3 || t === 4) && String(x.nota || '').indexOf('→ ' + nom) >= 0)) pagado += Number(x.monto) || 0; });
+    const abono = pagado / 3, i = (Number(c.tasa) || 0) / 100 / 12, interes = c.saldo * i;
+    const o = Object.assign({}, m, { abonoProm: Math.round(abono) });
+    if (abono <= 0) { o.liquidaTxt = 'Sin abonos registrados en 3 meses'; return o; }
+    if (abono <= interes) { o.liquidaTxt = 'Tu abono promedio no cubre el interés'; return o; }
+    const meses = Math.ceil(i ? -Math.log(1 - i * c.saldo / abono) / Math.log(1 + i) : c.saldo / abono);
+    const f = new Date(now.getFullYear(), now.getMonth() + meses, 1);
+    o.liquidaMeses = meses; o.liquida = Utilities.formatDate(f, tz_(), 'yyyy-MM');
+    // Con 20% más de abono, ¿cuántos meses antes?
+    const a2 = abono * 1.2, m2 = Math.ceil(i ? -Math.log(1 - i * c.saldo / a2) / Math.log(1 + i) : c.saldo / a2);
+    o.ahorraMeses = Math.max(0, meses - m2); o.abonoMas = Math.round(a2 - abono);
+    return o;
+  });
 }
 
 /** Cargos que se repiten con monto similar en ≥2 meses distintos → posible suscripción / duplicado. */

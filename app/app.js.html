@@ -50,7 +50,7 @@ function pedirServidor(fn, args){
   return window.AUTH.token().then(tk => fetch(CFG.API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({fn, args, idToken: tk}) })).then(r=>r.json());
 }
 /** Solo se guardan en el teléfono/PC respuestas sin cifras financieras (Dinero nunca se guarda). */
-const CACHEABLE = new Set(['inicio','agendaDias','salud','superLista','listarIdeas','muse','ajustes','planDia','planSalud','bitacora','dict','perfil']);
+const CACHEABLE = new Set(['inicio','agendaDias','salud','superLista','listarIdeas','muse','ajustes','planDia','planSalud','bitacora','dict','perfil','hilo','programadas']);
 try { Object.keys(localStorage).forEach(k=>{ if (/^cache:/.test(k) && !CACHEABLE.has(k.split(':')[1])) localStorage.removeItem(k); }); } catch(e){}
 function call(fn, ...args){
   if (LIVE) return new Promise((res, rej)=> google.script.run.withSuccessHandler(res).withFailureHandler(rej).api(fn, args));
@@ -201,7 +201,21 @@ function ocultosHoy(){ try { const o = JSON.parse(localStorage.getItem('ocultos'
 function oculto(k){ return !!ocultosHoy().k[k]; }
 function ocultar(k){ const o = ocultosHoy(); o.k[k] = 1; try { localStorage.setItem('ocultos', JSON.stringify(o)); } catch(e){} aplicarOcultos(); }
 function aplicarOcultos(){ $$('#s-inicio [data-card]').forEach(c=>{ if (oculto(c.dataset.card)) c.hidden = true; }); }
-function renderHome(){ try { renderBandeja(); renderDiarioHome(); } catch(e){}
+/** Agente proactivo: lo que necesita tu atención y lo que hizo solo mientras no estabas. Nunca montos. */
+function renderAgente(){
+  if (!H) return; const A = H.agente || {}; const ag = $('#agendaCard'); if (!ag) return;
+  let el = $('#atencionCard'); if (!el){ el = document.createElement('article'); el.id='atencionCard'; el.className='card glass span-all atn-card'; ag.before(el); }
+  const at = sinHechos(A.atencion, 'a:'); el.hidden = !at.length;
+  el.innerHTML = `<h2><span class="ttl"><svg data-i="bell" width="18"></svg> Necesita tu atención <span class="count">${at.length}</span></span></h2>` +
+    at.map(x=>`<div class="prop atn ${x.tono==='alta'?'alta':''}" data-atn="${esc(x.id)}"><span class="atn-ic"><svg data-i="${esc(x.icono||'bell')}" width="18"></svg></span><div class="x"><b>${esc(sinMonto(x.titulo))}</b>${x.detalle?`<span class="muted small">${esc(sinMonto(x.detalle))}</span>`:''}</div><div class="prop-acc">${(x.acc||[]).map((a,i)=>`<button class="btn ${i?'ghost ':''}sm" data-atn-acc="${i}">${esc(a.t)}</button>`).join('')}<button class="btn ghost sm" data-atn-no>Ahora no</button></div></div>`).join('');
+  let nv = $('#novCard'); if (!nv){ nv = document.createElement('article'); nv.id='novCard'; nv.className='card glass span-all nov-card'; el.after(nv); }
+  const ns = sinHechos(A.novedades, 'n:'); nv.hidden = !ns.length;
+  nv.innerHTML = `<h2><span class="ttl ai-title"><svg data-i="spark" width="18"></svg> Mientras no estabas</span><button class="btn ghost sm" data-nov-ok>Entendido</button></h2>` +
+    ns.map(n=>`<div class="nov"><span class="muted small">${esc(n.fecha)}</span><b>${esc(n.titulo)}</b><p>${esc(sinMonto(n.texto))}</p></div>`).join('') +
+    (A.proximas && A.proximas.length ? `<p class="muted small nov-prox">Lo próximo que haré solo: ${A.proximas.map(esc).join(' · ')}. <button class="link" data-go="ajustes">Rutinas</button></p>` : '');
+  paintIcons(el); paintIcons(nv);
+}
+function renderHome(){ try { renderBandeja(); renderDiarioHome(); renderAgente(); } catch(e){}
   if (!H) return;
   const now = new Date(); const h = now.getHours();
   $('#h-inicio').textContent = (h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches') + (P.nombre ? ', ' + P.nombre : '');
@@ -345,7 +359,7 @@ function renderDinero(){
 
   // Cuentas
   CUENTAS = d.cuentas;
-  const pj = d.proyeccion; $('#proy').innerHTML = pj ? `<b>Proyección a fin de mes</b><p class="small">Al ritmo actual (${mx(pj.ritmoDiario)}/día) gastarás ~<b class="num">${mx(pj.gastoFin)}</b> de ${mx(pj.presupuesto)} presupuestado · ${pj.sobra>=0?'te sobrarían':'te pasarías por'} <b class="num">${mx(Math.abs(pj.sobra))}</b>. Pagos programados que faltan este mes: <b class="num">${mx(pj.pagosRestantes)}</b>.</p>` : '';
+  const pj = d.proyeccion; $('#proy').innerHTML = pj ? `<b>Proyección a fin de mes</b><p class="small">Al ritmo actual (${mx(pj.ritmoDiario)}/día) gastarás ~<b class="num">${mx(pj.gastoFin)}</b> de ${mx(pj.presupuesto)} presupuestado · ${pj.sobra>=0?'te sobrarían':'te pasarías por'} <b class="num">${mx(Math.abs(pj.sobra))}</b>. ${pj.libreHoy!=null?` Para llegar parejo a fin de mes, hoy puedes gastar <b class="num">${mx(pj.libreHoy)}</b>${pj.gastoHoy?` (llevas ${mx(pj.gastoHoy)})`:''}.`:''} Pagos programados que faltan este mes: <b class="num">${mx(pj.pagosRestantes)}</b>.</p>` : '';
   $('#mbCuentas').innerHTML = d.cuentas.map((c,ix)=>{ const st = TU[c.id]||{}; const ef = c.nombre.toLowerCase().includes('efectivo');
     return `<button class="cc" data-acc="${ix}" aria-label="Ver detalle de ${esc(c.nombre)}" style="background:${st.fondo||(ef?'linear-gradient(135deg,#0f5132,#2e8b57)':'linear-gradient(135deg,#3b3631,#6b625a)')}"><div class="top"><span>${esc(c.nombre)}</span><span>${c.u4?'··'+esc(c.u4):'💵'}</span></div><div><div class="small" style="opacity:.85">${ef?'En tu cartera':'Disponible'}</div><div class="amt num">${mx(c.saldo)}</div></div></button>`; }).join('');
 
@@ -371,7 +385,7 @@ function renderDinero(){
   $('#trend').innerHTML = d.tendencia.map(t=>`<div class="m"><div class="pair"><i class="in" style="height:${t.ingresos/mxT*100}%" title="Ingresos ${mx(t.ingresos)}"></i><i class="out" style="height:${t.gastos/mxT*100}%" title="Gastos ${mx(t.gastos)}"></i></div><span>${MES[+t.ym.slice(5,7)-1].slice(0,3)}</span></div>`).join('');
 
   // Metas, apartados, suscripciones
-  $('#mbMetas').innerHTML = d.metas.map(m=>`<div class="row"><div class="cat-ic num" style="background:${m.prio==1?'var(--bad)':'var(--accent)'}">${m.prio}</div><div class="x"><b>${esc(m.desc)}</b><span class="muted small">${esc(m.estado)}${m.saldo!=null?' · saldo '+mx(m.saldo):''}</span></div></div>`).join('');
+  $('#mbMetas').innerHTML = d.metas.map(m=>`<div class="row"><div class="cat-ic num" style="background:${m.prio==1?'var(--bad)':'var(--accent)'}">${m.prio}</div><div class="x"><b>${esc(m.desc)}</b><span class="muted small">${esc(m.estado)}${m.saldo!=null?' · saldo '+mx(m.saldo):''}</span>${m.liquida?`<span class="small liq">Al ritmo de ${mx(m.abonoProm)}/mes la liquidas en ${mesTxt(m.liquida)} (${m.liquidaMeses} ${m.liquidaMeses===1?'mes':'meses'})${m.ahorraMeses?` · con ${mx(m.abonoMas)} más al mes, ${m.ahorraMeses} ${m.ahorraMeses===1?'mes':'meses'} antes`:''}</span>`:m.liquidaTxt?`<span class="small liq muted">${esc(m.liquidaTxt)}</span>`:''}</div></div>`).join('');
   $('#mbApart').innerHTML = d.apartados.map(a=>`<div class="row"><div class="x"><b>${esc(a.nombre)}</b><span class="muted small num">${a.mensual?mx(a.mensual)+'/mes':'por definir'} · acumulado ${mx(a.acumulado)}</span></div></div>`).join('');
   $('#mbSubs').innerHTML = d.suscripciones.map(s=>`<div class="row"><div class="x"><b>${esc(s.nombre)}</b><span class="muted small">${s.meses} meses seguidos</span></div><b class="num">${mx(s.monto)}/mes</b></div>`).join('') || '<div class="muted small">Sin cargos repetidos detectados todavía.</div>';
 
@@ -628,7 +642,7 @@ function mostrarRecetas(r){
 // ---------- Ajustes ----------
 let AJ = null;
 function loadAjustes(){
-  swr('ajustes', [], a=>{ AJ = a; renderAjustes(); notifEstado(); }, err=>toast('Error: '+(err.message||err), true));
+  swr('ajustes', [], a=>{ AJ = a; renderAjustes(); notifEstado(); }, err=>toast('Error: '+(err.message||err), true)); loadProg();
 }
 function renderAjustes(){
   const a = AJ;
@@ -673,6 +687,8 @@ function revisarAvisos(){
   if (p.activo !== false && !p.tomadaHoy && p.hora && hhmm >= p.hora) avisar('med-'+hoy, 'Medicamentos', p.texto||'Es hora de tus medicamentos');
   (H.pagos||[]).filter(x=>x.dias===0).forEach(x=> hhmm>='09:00' && avisar('pago-'+x.desc+hoy, 'Pago hoy', x.desc));
   if (H.guardia && H.guardia.manana==='guardia' && hhmm>='20:00') avisar('guardia-'+hoy, 'Mañana tienes guardia', 'Prepara lunch y duerme temprano.');
+  const A = H.agente || {}; (A.atencion||[]).filter(x=>x.tono==='alta').forEach(x=>avisar('atn-'+x.id, x.titulo, sinMonto(x.detalle||'')));
+  (A.novedades||[]).forEach(n=>avisar('nov-'+n.id, n.titulo, sinMonto(String(n.texto||'').split('\n')[0])));
 }
 setInterval(revisarAvisos, 60000);
 
@@ -682,6 +698,7 @@ let tt; function toast(t, bad){ $('#toastT').textContent=t; $('#toast svg').styl
 
 // ---------- Tarjetas resueltas: se quitan al instante y no regresan aunque llegue un Inicio viejo ----------
 const HECHOS_K = 'hechos:v1';
+function mesTxt(ym){ const d = new Date(ym + '-15T12:00:00'); return d.toLocaleDateString('es-MX', { month:'short', year:'numeric' }); }
 function errTxt(err){ return String((err && err.message) || err || 'error').split('\n')[0].replace(/^.*?Error:\s*/, '').slice(0, 120); }
 function hechos(){ try { const o = JSON.parse(localStorage.getItem(HECHOS_K)||'{}'), lim = Date.now() - 36*36e5; for (const k in o) if (o[k] < lim) delete o[k]; return o; } catch(e){ return {}; } }
 function marcarHecho(k, on){ const o = hechos(); if (on === false) delete o[k]; else o[k] = Date.now(); try { localStorage.setItem(HECHOS_K, JSON.stringify(o)); } catch(e){} }
@@ -708,9 +725,19 @@ function fillSelects(){
 
 // ---------- Asistente: chat + dictado ----------
 function addMsg(role, text, acts){ const d=document.createElement('div'); d.className='msg '+(role==='user'?'me':'ai'); d.textContent=text; if(acts&&acts.length){ const a=document.createElement('div'); a.className='acts'; a.textContent='✓ '+acts.join(' · '); d.appendChild(a);} $('#msgs').appendChild(d); d.scrollIntoView({behavior:'smooth',block:'end'}); return d; }
-let ADJ = null;
+let ADJ = null, hiloTocado = false;
+/** La conversación se conserva entre el teléfono y la PC (el servidor la guarda sin cifras de dinero). */
+function loadHilo(){ swr('hilo', [], arr=>{ if (hiloTocado || !arr || !arr.length) return; const box = $('#msgs'); box.querySelectorAll('.msg.h').forEach(x=>x.remove());
+  arr.forEach(m=>{ const d = document.createElement('div'); d.className = 'msg h ' + (m.r==='u'?'me':'ai'); d.textContent = m.t; box.appendChild(d); });
+  history.length = 0; arr.slice(-10).forEach(m=>history.push({ role: m.r==='u'?'user':'assistant', content: m.t })); const u = box.lastElementChild; if (u && $('#s-asistente').classList.contains('on')) u.scrollIntoView({block:'end'}); }); }
+function renderProg(arr){ const el = $('#progList'); if (!el) return;
+  el.innerHTML = (arr||[]).map(r=>`<div class="prop prog" data-prog="${esc(r.id)}"><div class="x"><b>${esc(r.titulo)}</b><span class="muted small">${esc(r.cuando)}${r.ultima?' · última: '+dShort(r.ultima):''}</span><span class="muted small">${esc(r.instruccion)}</span></div><div class="prop-acc"><input type="checkbox" class="tog" data-prog-on aria-label="Activa" ${r.activa?'checked':''}><button class="btn ghost sm" data-prog-run>Probar ahora</button><button class="icon-btn" data-prog-del aria-label="Quitar rutina"><svg data-i="x" width="18"></svg></button></div></div>`).join('') || '<div class="muted small">Sin rutinas todavía.</div>';
+  paintIcons(el); }
+function loadProg(){ swr('programadas', [], renderProg); }
+document.addEventListener('change', e=>{ const t = e.target.closest && e.target.closest('[data-prog-on]'); if (!t) return; const id = t.closest('[data-prog]').dataset.prog;
+  call('guardarProgramada', { id, activa: t.checked }).then(r=>{ toast(r.texto, !r.ok); loadHome(true); }).catch(err=>{ t.checked = !t.checked; toast('No se pudo: '+errTxt(err), true); }); });
 function send(text){
-  if(!text.trim() && !ADJ) return;
+  if(!text.trim() && !ADJ) return; hiloTocado = true;
   if(!text.trim()) text = ADJ.mime.includes('pdf') ? 'Revisa este PDF' : 'Revisa esta imagen'; go('asistente'); addMsg('user', text);
   const w = addMsg('ai',''); w.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
   const adj = ADJ; ADJ = null; $('#adjChip').hidden = true;
@@ -737,6 +764,24 @@ function dictar(){
 // ---------- Eventos ----------
 document.addEventListener('click', e=>{
   const T = e.target;
+  const atn = T.closest('[data-atn] button'); if (atn){ const row = atn.closest('[data-atn]'), id = row.dataset.atn; const x = ((H.agente||{}).atencion||[]).find(k=>k.id===id); if (!x) return;
+    if (atn.hasAttribute('data-atn-no')){ quitar(row, 'a:'+id, renderAgente); call('posponerAtencion', id, 1).catch(()=>{}); return; }
+    const a = (x.acc||[])[+atn.dataset.atnAcc]; if (!a) return;
+    if (a.ask){ quitar(row, 'a:'+id, renderAgente); call('posponerAtencion', id, 1).catch(()=>{}); send(a.ask); return; }
+    if (a.fn){ atn.disabled = true; const back = quitar(row, 'a:'+id, renderAgente); toast('Trabajando en ello…');
+      call(a.fn, ...(a.args||[])).then(r=>{ toast((r && r.texto) || 'Listo ✓'); if (a.go){ go(a.go); if (a.go==='dia') loadDia(); } loadHome(true); loadSemana(); }).catch(err=>{ back(); toast('No se pudo: '+errTxt(err), true); }); return; }
+    if (a.go){ go(a.go); if (a.go==='salud' && a.tab) saludTab({Mediciones:'medidas', Ejercicio:'ejercicio', 'Alimentación':'comida'}[a.tab] || 'hoy'); return; }
+    return; }
+  if (T.closest('[data-nov-ok]')){ ((H.agente||{}).novedades||[]).forEach(n=>marcarHecho('n:'+n.id)); renderAgente(); call('verNovedades').catch(()=>{}); return; }
+  if (T.closest('#hiloBorrar')){ if (!confirm('¿Borrar la conversación guardada?')) return; hiloTocado = true; $$('#msgs .msg').forEach((m,i)=>{ if (i) m.remove(); }); history.length = 0; try { localStorage.removeItem('cache:hilo:[]'); } catch(e){} call('limpiarHilo').then(r=>toast(r.texto)).catch(err=>toast('No se pudo: '+errTxt(err), true)); return; }
+  const pgb = T.closest('[data-prog] button'); if (pgb){ const pg = pgb, id = pg.closest('[data-prog]').dataset.prog;
+    if (pg.hasAttribute('data-prog-del')){ if (!confirm('¿Quitar esta rutina?')) return; call('borrarProgramada', id).then(r=>{ toast(r.texto); renderProg(r.rutinas); }).catch(err=>toast('No se pudo: '+errTxt(err), true)); return; }
+    if (pg.hasAttribute('data-prog-run')){ pg.disabled = true; pg.textContent = 'Corriendo…'; call('correrProgramada', id).then(r=>{ toast(r.texto, !r.ok); pg.disabled = false; pg.textContent = 'Probar ahora'; loadHome(true); }).catch(err=>{ pg.disabled = false; pg.textContent = 'Probar ahora'; toast('No se pudo: '+errTxt(err), true); }); return; }
+    return; }
+  if (T.closest('#progAdd')){ const ins = $('#progIns').value.trim(); if (!ins){ toast('Escribe qué debe hacer', true); $('#progIns').focus(); return; }
+    const fr = $('#progFrec').value.split(':'); const b = T.closest('#progAdd'); b.disabled = true;
+    call('guardarProgramada', { instruccion: ins, titulo: ins.slice(0, 40), frec: fr[0], dia: +(fr[1]||0), hora: +($('#progHora').value||'20').split(':')[0] })
+      .then(r=>{ b.disabled = false; toast(r.texto, !r.ok); if (r.ok){ $('#progIns').value = ''; renderProg(r.rutinas); loadHome(true); } }).catch(err=>{ b.disabled = false; toast('No se pudo: '+errTxt(err), true); }); return; }
   const g = T.closest('[data-go]'); if (g){ go(g.dataset.go); return; }
   const add = T.closest('[data-add]'); if (add){ setTipo(+add.dataset.add||2); openSheet('sheet'); return; }
   if (T.closest('[data-theme-toggle]')){ toggleTheme(); return; }
@@ -1088,7 +1133,7 @@ deslizable($('#foodBox'), { izq: ()=>{ const b = $('#foodNext'); if (b) b.click(
 new MutationObserver(()=>{ $$('#tareasHome .row, #tareasAll .row').forEach(r=>{ const chk = r.querySelector('[data-task]'); if (chk) deslizable(r, { der: ()=>{ chk.checked = true; chk.dispatchEvent(new Event('change', {bubbles:true})); } }); }); })
   .observe(document.body, { childList: true, subtree: true });
 
-function arrancar(){ if (location.hash) window.irRuta(location.hash); loadPerfil(); try { const dc = JSON.parse(localStorage.getItem('dict:ultimo')||'null'); if (dc){ D=dc; fillSelects(); } } catch(e){} loadHome(); loadChispas(true); setTimeout(saludAuto, 1500); setTimeout(precargar, 4000); setTimeout(precargaSugSuper, 9000); setTimeout(()=>call('dict').then(d=>{ D=d; try{localStorage.setItem('dict:ultimo', JSON.stringify(d));}catch(e){} fillSelects(); }), 400); loadSemana(); }
+function arrancar(){ if (location.hash) window.irRuta(location.hash); loadPerfil(); try { const dc = JSON.parse(localStorage.getItem('dict:ultimo')||'null'); if (dc){ D=dc; fillSelects(); } } catch(e){} loadHome(); loadHilo(); loadChispas(true); setTimeout(saludAuto, 1500); setTimeout(precargar, 4000); setTimeout(precargaSugSuper, 9000); setTimeout(()=>call('dict').then(d=>{ D=d; try{localStorage.setItem('dict:ultimo', JSON.stringify(d));}catch(e){} fillSelects(); }), 400); loadSemana(); }
 if (REMOTE) window.AUTH.ready(()=> (window.LOCK ? LOCK.gate() : Promise.resolve()).then(arrancar)); else arrancar();
 if (window.AndroidApp){
   $('#healthBtn').hidden = false;

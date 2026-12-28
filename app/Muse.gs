@@ -98,6 +98,7 @@ function proyeccionMes_() {
   const gastoFin = r.gastoMes + ritmo * (diasMes - d);
   return { gastoFin: Math.round(gastoFin), pagosRestantes: Math.round(pagosRest), presupuesto: Math.round(r.presTotal),
     sobra: Math.round(r.presTotal - gastoFin), ritmoDiario: Math.round(ritmo), diasRestantes: diasMes - d,
+    libreHoy: Math.max(0, Math.round((r.presTotal - (r.gastoMes - r.gastoHoy)) / (diasMes - d + 1))), gastoHoy: Math.round(r.gastoHoy),
     ingresoMes: Math.round(r.ingresoMes) };
 }
 

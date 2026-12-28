@@ -18,6 +18,9 @@ function systemBase_() {
   ].join(String.fromCharCode(10));
 }
 
+/** Lo que una rutina automática puede usar: consultar y preparar. Nada que mueva dinero ni afirme que el usuario hizo algo. */
+const TOOLS_RUTINA_ = ['consultar_resumen', 'listar_pagos_proximos', 'listar_tareas', 'ver_agenda', 'ver_actividad', 'ver_lista_super', 'agregar_tarea', 'agregar_evento', 'guardar_idea', 'generar_menu', 'organizar_dia', 'plan_de_accion', 'agregar_super_texto', 'agregar_a_lista_super', 'recordar', 'ver_rutinas_programadas'];
+
 const TOOLS = [
   { name: 'registrar_movimiento', description: 'Registra un gasto, ingreso, pago de deuda o transferencia. Para retirar efectivo o mover dinero usa tipo 4 con cta (origen) y ctaDestino (103 = Efectivo). Gastos pagados en efectivo: cta 103.',
     input_schema: { type: 'object', properties: {
@@ -51,7 +54,10 @@ const TOOLS = [
   { name: 'agregar_super_texto', description: 'Agrega uno o varios productos a la lista del súper desde texto libre ("2 yogur, leche y huevo"); calcula precio aproximado. Úsala para "agrega…", "se me acabó…", "voy a ocupar…".', input_schema: { type: 'object', properties: { texto: { type: 'string' } }, required: ['texto'] } },
   { name: 'ver_lista_super', description: 'Productos pendientes de la lista del súper (id, producto, cantidad, precio aproximado).', input_schema: { type: 'object', properties: {} } },
   { name: 'marcar_comprados', description: 'Tacha de la lista del súper lo que ya compró (de un ticket o de "ya compré X"). Pasa nombres de productos y/o ids de ver_lista_super. Devuelve qué faltó.', input_schema: { type: 'object', properties: { productos: { type: 'array', items: { type: 'string' } }, ids: { type: 'array', items: { type: 'integer' } } } } },
-  { name: 'agregar_a_lista_super', description: 'Agrega un producto a la lista del súper.', input_schema: { type: 'object', properties: { prod: { type: 'string' }, cant: { type: 'number' }, tienda: { type: 'integer', description: 'Código de tienda (ver Tiendas en el contexto)' }, seccion: { type: 'integer', description: '1 lácteos, 2 carnes, 3 frutas/congelados, 4 pan/tortillas, 5 despensa, 6 bebidas, 7 higiene, 8 suplementos' } }, required: ['prod'] } }
+  { name: 'agregar_a_lista_super', description: 'Agrega un producto a la lista del súper.', input_schema: { type: 'object', properties: { prod: { type: 'string' }, cant: { type: 'number' }, tienda: { type: 'integer', description: 'Código de tienda (ver Tiendas en el contexto)' }, seccion: { type: 'integer', description: '1 lácteos, 2 carnes, 3 frutas/congelados, 4 pan/tortillas, 5 despensa, 6 bebidas, 7 higiene, 8 suplementos' } }, required: ['prod'] } },
+  { name: 'programar_rutina', description: 'Programa una rutina que el asistente ejecuta solo, sin el usuario presente; el resultado aparece en Inicio ("Mientras no estabas"). Úsala para "cada lunes…", "todas las noches…", "el día 1 de cada mes…". Para cambiar una existente pasa su id.', input_schema: { type: 'object', properties: { id: { type: 'string' }, titulo: { type: 'string', description: 'Nombre corto' }, instruccion: { type: 'string', description: 'Qué debe hacer cada vez, redactado como petición completa' }, frec: { type: 'string', enum: ['diaria', 'semanal', 'mensual'] }, dia: { type: 'integer', description: 'semanal: 0=domingo…6=sábado; mensual: 1-31' }, hora: { type: 'integer', description: '0-23, hora local' }, activa: { type: 'boolean' } }, required: ['instruccion', 'frec', 'hora'] } },
+  { name: 'ver_rutinas_programadas', description: 'Lista las rutinas programadas del asistente (id, título, cuándo corren).', input_schema: { type: 'object', properties: {} } },
+  { name: 'cancelar_rutina_programada', description: 'Quita una rutina programada por id (ver_rutinas_programadas).', input_schema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } }
 ];
 
 function runTool_(name, input) {
@@ -83,6 +89,9 @@ function runTool_(name, input) {
     case 'agregar_super_texto': return agregarSuperIA(input.texto);
     case 'ver_lista_super': return listaSuperPendiente();
     case 'marcar_comprados': return marcarComprados(input.productos, input.ids);
+    case 'programar_rutina': { const g = guardarProgramada(input); return { ok: g.ok, texto: g.texto }; }
+    case 'ver_rutinas_programadas': return programadas();
+    case 'cancelar_rutina_programada': { const b = borrarProgramada(input.id); return { ok: b.ok, texto: b.texto }; }
   }
   return { error: 'herramienta desconocida' };
 }
@@ -114,12 +123,14 @@ function webSearchTool_() {
 }
 
 /** adjunto: { b64, mime, nombre } — foto de ticket, receta médica, cita, PDF de estado de cuenta, etc. */
-function chat(message, history, deep, adjunto) {
+function chat(message, history, deep, adjunto, op) {
+  const rutina = !!(op && op.rutina);
   const P = props_();
   const provider = P.getProperty('AI_PROVIDER') || 'anthropic';
   const model = deep ? (P.getProperty('AI_MODEL_DEEP') || 'claude-sonnet-5-5') : (P.getProperty('AI_MODEL') || 'claude-haiku-5-5');
   const effort = P.getProperty('AI_EFFORT') || 'high';
-  const msgs = (history || []).slice(-10).map(function (h) { return { role: h.role, content: String(h.content) }; });
+  const msgs = (history || []).slice(-10).map(function (h) { return { role: h.role === 'assistant' ? 'assistant' : 'user', content: String(h.content) }; });
+  while (msgs.length && msgs[0].role !== 'user') msgs.shift();   // el hilo guardado puede empezar con un aviso del asistente
   const RE_FIN = /gasto|ticket|compra|estado de cuenta|tarjeta|pago|factura|cargo|recibo|banco|\$/i;
   const modoAdj = adjunto && adjunto.b64 ? ia_('adjuntos') : 'claude';
   const transcribir = modoAdj === 'gemini' || (modoAdj === 'auto' && !RE_FIN.test(String(message || '') + ' ' + ((adjunto && adjunto.nombre) || '')));
@@ -151,16 +162,17 @@ function chat(message, history, deep, adjunto) {
   const adapter = provider === 'openai' ? openaiAdapter_ : anthropicAdapter_;
   const acciones = [];
   for (let i = 0; i < 5; i++) {
-    const res = adapter({ model: model, effort: effort, system: system, messages: msgs });
-    logAgent('chat:' + model, res.usage.in, res.usage.out, res.stop);
+    const res = adapter(rutina ? { model: model, effort: effort, system: system, messages: msgs, tools: TOOLS.filter(function (t) { return TOOLS_RUTINA_.indexOf(t.name) >= 0; }).concat(webSearchTool_()) } : { model: model, effort: effort, system: system, messages: msgs });
+    logAgent((rutina ? 'rutina:' : 'chat:') + model, res.usage.in, res.usage.out, res.stop);
     if (res.stop === 'pause_turn') { msgs.push({ role: 'assistant', content: res.raw }); continue; }  // búsqueda web larga
     if (res.stop !== 'tool_use') {
+      if (!rutina) try { hiloGuardar_([{ r: 'u', t: String(message || '') || '(archivo adjunto)' }, { r: 'a', t: res.text || '' }]); } catch (e) {}
       return { texto: res.text || '(sin respuesta)', acciones: acciones };
     }
     msgs.push({ role: 'assistant', content: res.raw });
     const results = res.toolCalls.map(function (tc) {
       let out;
-      try { out = runTool_(tc.name, tc.input || {}); } catch (e) { out = { error: e.message }; }
+      try { out = rutina && TOOLS_RUTINA_.indexOf(tc.name) < 0 ? { error: 'No disponible en rutinas automáticas' } : runTool_(tc.name, tc.input || {}); } catch (e) { out = { error: e.message }; }
       if (out && out.texto) acciones.push(out.texto);
       logAgent('tool:' + tc.name, 0, 0, sinMontos_(JSON.stringify(tc.input).replace(/"(monto|saldo|linea|minimo|limite|objetivo|precio)"\s*:\s*-?[\d.]+/g, '"$1":"…"')));
       return { type: 'tool_result', tool_use_id: tc.id, content: JSON.stringify(out) };

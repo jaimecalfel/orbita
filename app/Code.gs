@@ -28,7 +28,9 @@ function api(fn, args) {
     bitacora: bitacora, tomarPastillas: tomarPastillas, hacerRutina: hacerRutina, ideasComida: ideasComida, planDeAccion: planDeAccion,
     salud: salud, registrarSalud: registrarSalud, registrarComida: registrarComida, analizarFoto: analizarFoto, configurarMetasSalud: configurarMetasSalud,
     superLista: superLista, agregarSuper: agregarSuper, agregarSuperIA: agregarSuperIA, marcarComprados: marcarComprados, marcarSuper: marcarSuper, borrarSuper: borrarSuper, limpiarSuper: limpiarSuper, generarMenuSemanal: generarMenuSemanal, menuASuper: menuASuper,
-    ideasCocina: ideasCocina, analizarProducto: analizarProducto, chispas: chispas, guardarChispa: guardarChispa, imagenIA: imagenIA, sugerenciasSuper: sugerenciasSuper, agregarIngredientes: agregarIngredientes, briefDiario: briefDiario, recomendar: recomendar, probarGemini: probarGemini
+    ideasCocina: ideasCocina, analizarProducto: analizarProducto, chispas: chispas, guardarChispa: guardarChispa, imagenIA: imagenIA, sugerenciasSuper: sugerenciasSuper, agregarIngredientes: agregarIngredientes, briefDiario: briefDiario, recomendar: recomendar, probarGemini: probarGemini,
+    posponerAtencion: posponerAtencion, reprogramarVencidas: reprogramarVencidas, programadas: programadas, guardarProgramada: guardarProgramada, borrarProgramada: borrarProgramada, correrProgramada: correrProgramada,
+    novedades: novedades, verNovedades: verNovedades, hilo: hilo, limpiarHilo: limpiarHilo
   };
   if (!allowed[fn]) throw new Error('Función no permitida');
   return allowed[fn].apply(null, args || []);
