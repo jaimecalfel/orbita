@@ -51,6 +51,7 @@ function bandejaInteligente() {
   const conMontos = [], sinMontos = [];
   threads.forEach(function (th) {
     const m = th.getMessages().pop();
+    if (esCorreoPropio_(m.getSubject())) return;            // el brief y los avisos que manda la propia app
     const c = { id: m.getId(), de: m.getFrom().replace(/<.*>/, '').trim().slice(0, 60), asunto: m.getSubject().slice(0, 140),
       cuerpo: m.getPlainBody().replace(/\s+/g, ' ').slice(0, 900), fecha: m.getDate(), hilo: th.getId() };
     (RE_DINERO_.test(c.asunto + ' ' + c.cuerpo) ? conMontos : sinMontos).push(c);
