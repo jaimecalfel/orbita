@@ -17,11 +17,12 @@ function instalarTriggers() {
 function cicloCorreos() {
   try { leerCorreosBancarios(); } catch (e) { logAgent('gmail-error', 0, 0, e.message); }
   try { bandejaInteligente(); } catch (e) { logAgent('bandeja-error', 0, 0, e.message); }
+  try { cicloProgramadas_(); } catch (e) { logAgent('rutina-error', 0, 0, e.message); }
   precalentar();
 }
 /** Mantiene Inicio precalculado para que la app abra al instante. */
 function precalentar() { try { inicio(true); } catch (e) {} }
-function ideasDiarias() { try { syncGuardias(false); if (!enGuardia_()) generarIdeas(); } catch (e) { logAgent('ideas-error', 0, 0, e.message); } }
+function ideasDiarias() { try { syncGuardias(false); if (!enGuardia_()) { const g = generarIdeas(); if (g && g.ok && !/^0 /.test(g.texto)) novedad_('ideas', 'Ideas nuevas', 'Preparé ' + g.texto + ' para que las revises en Ideas.'); } } catch (e) { logAgent('ideas-error', 0, 0, e.message); } }
 
 function destino_() { return props_().getProperty('EMAIL_DESTINO') || Session.getEffectiveUser().getEmail(); }
 
@@ -153,7 +154,7 @@ function revisionSemanal() {
   // Sin cifras por correo: el detalle de presupuesto y metas se ve en Dinero (protegido).
   MailApp.sendEmail({ to: destino_(), subject: 'Revisión semanal ' + PERFIL.app, htmlBody: '<p>Tu revisión semanal está lista en la app (Dinero → Revisión). Por privacidad no se envían cifras por correo.</p>' });
   logAgent('semanal', 0, 0, 'enviado');
-  try { revisionSemanalIA(); } catch (e) { logAgent('revision-error', 0, 0, e.message); }
+  try { const rv = revisionSemanalIA(); if (rv && rv.ok) novedad_('revision', 'Revisión semanal', String(rv.revision.titulo || 'Lista') + (rv.revision.accion ? '\nAcción de la semana: ' + rv.revision.accion : '')); } catch (e) { logAgent('revision-error', 0, 0, e.message); }
 }
 
 function corteMensual() {
