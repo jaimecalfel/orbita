@@ -53,7 +53,7 @@ const TIPO_CTA = { 1: 'Débito', 2: 'Tarjeta de crédito', 3: 'Crédito nómina'
 const TIPO_EVE = { 1: 'Pago', 2: 'Cumpleaños', 3: 'Vacaciones', 4: 'Rotación', 5: 'Viaje', 6: 'Carro', 7: 'Otro', 8: 'Corte' };
 
 // Clase de presupuesto T4
-const CLASE_PRE = { 1: 'Presupuesto mensual', 2: 'Apartado' };
+const CLASE_PRE = { 1: 'Presupuesto mensual', 2: 'Apartado', 3: 'Ingreso fijo (acum = día del mes)', 4: 'Ingreso único (acum = fecha)' };
 
 // Salud T8
 const TIPO_SAL = { 1: 'Peso (kg)', 2: 'TA (sis/dia)', 3: 'Agua (ml)', 4: 'Sueño (h)', 5: 'Pastillas tomadas', 6: 'Pasos', 7: 'Ejercicio (min)', 8: 'FC reposo', 9: 'Kcal activas', 10: 'SpO2', 11: 'FC promedio' };

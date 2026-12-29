@@ -67,13 +67,16 @@ function proximosPagos(dias) {
   const out = [];
   readTab(TABS.CTA).forEach(function (c) {
     if (!c.limite || Number(c.saldo) <= 0 || [2, 4].indexOf(Number(c.tipo)) < 0) return;
-    const d = nextDay_(hoy, Number(c.limite));
+    const d = limiteVigente_(c, hoy);
     out.push({ fecha: fmtDate_(d), dias: Math.round((d - hoy) / 864e5), desc: 'Límite ' + ctaName(c.id), monto: Number(c.minimo) || 0, cta: c.id });
   });
   readTab(TABS.PAG).forEach(function (p) {
-    const d = new Date(p.prox);
+    const f = Number(p.frec) || 0;
+    if (f < 0 || !p.prox) return;            // pago único ya hecho
+    let d = fechaPago_(p.prox);
+    for (let k = 0; f > 0 && d < hoy && k < 400; k++) d = sigFecha_(d, f);   // los recurrentes avanzan solos
     const n = Math.round((d - hoy) / 864e5);
-    if (n >= 0) out.push({ fecha: fmtDate_(d), dias: n, desc: p.desc || ctaName(p.cta), monto: Number(p.monto), cta: p.cta });
+    if (n >= 0) out.push({ fecha: fmtDate_(d), dias: n, desc: descPago_(p), monto: Number(p.monto), cta: p.cta });
   });
   return out.filter(function (x) { return x.dias <= dias; }).sort(function (a, b) { return a.dias - b.dias; });
 }
@@ -82,6 +85,154 @@ function nextDay_(from, day) {
   const d = new Date(from.getFullYear(), from.getMonth(), day);
   if (d < from) d.setMonth(d.getMonth() + 1);
   return d;
+}
+
+// ===================== Pagos: qué toca con cada quincena =====================
+/** Fecha guardada en el Sheet (fecha o texto 'YYYY-MM-DD') como día local, sin hora. */
+function fechaPago_(v) {
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)) return new Date(Number(v.slice(0, 4)), Number(v.slice(5, 7)) - 1, Number(v.slice(8, 10)));
+  const d = new Date(v); d.setHours(0, 0, 0, 0); return d;
+}
+/** En el Sheet la descripción puede ser solo un código; el texto vive en Privado.gs (TXT_PAG, TXT_MET). */
+function descPago_(p) { return (typeof TXT_PAG !== 'undefined' && TXT_PAG[p.desc]) || String(p.desc || ctaName(p.cta)); }
+function descMeta_(m) { return (typeof TXT_MET !== 'undefined' && TXT_MET[m.desc]) || m.desc; }
+/** Siguiente fecha: 28 a 31 = cada mes el mismo día; otro número = cada tantos días. */
+function sigFecha_(d, frec) {
+  if (frec >= 28 && frec <= 31) {
+    const fin = new Date(d.getFullYear(), d.getMonth() + 2, 0).getDate();
+    return new Date(d.getFullYear(), d.getMonth() + 1, Math.min(d.getDate(), fin));
+  }
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + frec);
+}
+/** Próxima fecha límite de una tarjeta, saltando la que ya marcaste como pagada. */
+function limiteVigente_(c, hoy) {
+  const d = nextDay_(hoy, Number(c.limite));
+  return String(getState('pagado:' + c.id) || '') >= 'd' + fmtDate_(d) ? sigFecha_(d, 30) : d;
+}
+
+/**
+ * Plan de pagos por quincena (solo dentro de Dinero). Usa T2 (tarjetas), T3 (pagos) y T4:
+ * clase 3 = ingreso fijo (limite = monto, acum = día del mes); clase 4 = ingreso único (acum = fecha).
+ * Un pago que vence el mismo día de la quincena se aparta desde la anterior, porque el depósito puede caer tarde.
+ */
+function planPagos() {
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const pre = readTab(TABS.PRE), ctas = readTab(TABS.CTA);
+  const fijos = pre.filter(function (p) { return Number(p.clase) === 3 && Number(p.limite) > 0 && Number(p.acum) > 0; });
+  const fin = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 75);
+  const cobros = [];
+  for (let k = 0; k <= 3; k++) fijos.forEach(function (p) {
+    const ult = new Date(hoy.getFullYear(), hoy.getMonth() + k + 1, 0).getDate();
+    const d = new Date(hoy.getFullYear(), hoy.getMonth() + k, Math.min(Number(p.acum), ult));
+    if (d > hoy) cobros.push({ d: d, monto: Number(p.limite) });
+  });
+  cobros.sort(function (a, b) { return a.d - b.d; });
+  const cortes = cobros.slice(0, 4);
+
+  const items = [];
+  const poner = function (d, o) { o.fecha = fmtDate_(d); o.dias = Math.round((d - hoy) / 864e5); o._d = d; items.push(o); };
+  ctas.forEach(function (c) {
+    if (!c.limite || Number(c.saldo) <= 0 || [2, 4].indexOf(Number(c.tipo)) < 0) return;
+    for (let d = limiteVigente_(c, hoy), k = 0; d <= fin && k < 4; d = sigFecha_(d, 30), k++)
+      poner(d, { clave: 'c' + c.id, desc: ctaName(c.id), monto: Number(c.minimo) || 0, u4: String(c.u4 || c.id), deuda: true });
+  });
+  readTab(TABS.PAG).forEach(function (p) {
+    const f = Number(p.frec) || 0; if (f < 0 || !p.prox) return;
+    const c = ctas.find(function (x) { return p.cta && String(x.id) === String(p.cta); });
+    const auto = !!c && Number(c.tipo) === 3;        // la nómina se descuenta sola
+    let d = fechaPago_(p.prox);
+    if (auto) for (let k = 0; f > 0 && d < hoy && k < 400; k++) d = sigFecha_(d, f);
+    if (Math.round((hoy - d) / 864e5) > 60) return;  // muy viejo: ya no estorba
+    for (let k = 0; d <= fin && k < 8; k++) {
+      poner(d, { clave: 'p' + p.id, desc: descPago_(p).replace(/^Pago de /i, '').replace(/^./, function (x) { return x.toUpperCase(); }), monto: Number(p.monto) || 0, auto: auto, de: (auto && CTAS[c.nombre]) || '', u4: c ? String(c.u4 || c.id) : '', deuda: !!c });
+      if (!(f > 0)) break;
+      d = sigFecha_(d, f);
+    }
+  });
+  items.sort(function (a, b) { return a._d - b._d; });
+  // Mínimo y meses sin intereses de la misma tarjeta se pagan en una sola transferencia
+  for (let i = items.length - 1; i >= 0; i--) {
+    const x = items[i]; if (!x.deuda || x.auto || x.clave[0] !== 'p') continue;
+    const y = items.find(function (z) { return z !== x && z.clave[0] === 'c' && z.u4 === x.u4 && z.fecha === x.fecha; });
+    if (y) { y.partes = (y.partes || [{ desc: 'mínimo', monto: y.monto }]).concat({ desc: 'meses sin intereses', monto: x.monto }); y.monto = Math.round((y.monto + x.monto) * 100) / 100; y.clave += ',' + x.clave; items.splice(i, 1); }
+  }
+  // Solo la primera fecha de cada pago se puede marcar como pagada
+  const vistos = {};
+  items.forEach(function (x) { const k = x.clave.split(',')[0]; x.puede = !x.auto && !vistos[k]; vistos[k] = 1; });
+
+  const unicos = pre.filter(function (p) { return Number(p.clase) === 4 && p.acum; }).map(function (p) { return { d: fechaPago_(p.acum), monto: Number(p.limite) || 0 }; });
+  const vidaDia = pre.filter(function (p) { return Number(p.clase) === 1; }).reduce(function (s, p) { return s + (Number(p.limite) || 0); }, 0) / 30;
+  const efectivo = ctas.filter(function (c) { return Number(c.tipo) === 1; }).reduce(function (s, c) { return s + (Number(c.saldo) || 0); }, 0);
+  let saldo = efectivo;
+  const bloques = [];
+  for (let i = 0; i <= cortes.length - (cortes.length ? 1 : 0); i++) {
+    const ini = i ? cortes[i - 1].d : hoy, sig = cortes[i] ? cortes[i].d : fin;
+    const lista = items.filter(function (x) { return (i ? x._d > ini : true) && x._d <= sig; });
+    const extra = unicos.filter(function (u) { return (i ? u.d > ini : u.d >= ini) && u.d <= sig; }).reduce(function (s, u) { return s + u.monto; }, 0);
+    const total = lista.reduce(function (s, x) { return s + x.monto; }, 0);
+    const vida = Math.round(vidaDia * Math.round((sig - ini) / 864e5));
+    const ingreso = i ? cortes[i - 1].monto : 0;
+    saldo += ingreso + extra - total - vida;
+    // Las tarjetas se pagan al día siguiente de la quincena (el depósito cae por la tarde); lo demás, en su fecha
+    const dia = i ? new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + 1) : hoy;
+    lista.forEach(function (x) { x.paga = fmtDate_(x.deuda && !x.auto && dia < x._d ? dia : (x._d < hoy ? hoy : x._d)); });
+    lista.sort(function (a, b) { return a.paga < b.paga ? -1 : a.paga > b.paga ? 1 : a._d - b._d; });
+    bloques.push({ desde: fmtDate_(ini), hasta: fmtDate_(sig), actual: !i, ingreso: ingreso, extra: extra, total: total, vida: vida, queda: Math.round(saldo),
+      pagos: lista.map(function (x) { const o = Object.assign({}, x); delete o._d; return o; }) });
+  }
+  return { efectivo: efectivo, bloques: bloques };
+}
+
+/** Si el plan falla, Dinero abre igual. */
+function planSeguro_() { try { return planPagos(); } catch (e) { return null; } }
+
+/**
+ * Marca un pago como hecho: lo registra en movimientos, baja la deuda y pasa a la siguiente fecha.
+ * p = { clave: 'c201' (tarjeta) | 'p2' (pago programado), fecha: 'YYYY-MM-DD' que se paga, monto, cta: de dónde salió }
+ */
+function marcarPagado(p) {
+  const lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    const claves = String(p.clave || '').split(',');
+    if (claves.length === 1) return marcarUno_(p);
+    // Transferencia conjunta: primero los meses sin intereses; el resto va a la tarjeta
+    let resta = Math.abs(Number(p.monto)) || 0, r = null;
+    claves.slice(1).forEach(function (k) {
+      const f = readTab(TABS.PAG).find(function (x) { return 'p' + x.id === k; }); if (!f || resta <= 0) return;
+      const m = Math.min(resta, Number(f.monto) || 0); r = marcarUno_({ clave: k, fecha: p.fecha, monto: m, cta: p.cta }); resta = Math.round((resta - m) * 100) / 100;
+    });
+    if (resta > 0) r = marcarUno_({ clave: claves[0], fecha: p.fecha, monto: resta, cta: p.cta });
+    if (!r) throw new Error('Revisa el pago y el monto');
+    return r;
+  } finally { lock.releaseLock(); }
+}
+function marcarUno_(p) {
+  const m = String(p.clave || '').match(/^([cp])(\d+)$/), monto = Math.abs(Number(p.monto));
+  if (!m || !monto || !/^\d{4}-\d{2}-\d{2}$/.test(String(p.fecha))) throw new Error('Revisa el pago y el monto');
+  const origen = Number(p.cta) || 101; let deuda = null, desc;
+  if (m[1] === 'c') {
+    deuda = readTab(TABS.CTA).find(function (c) { return String(c.id) === m[2]; });
+    if (!deuda) throw new Error('No encontré esa cuenta');
+    if (String(getState('pagado:' + m[2]) || '') >= 'd' + p.fecha) return { ok: true, texto: 'Ese pago ya estaba marcado' };
+    desc = 'Pago ' + ctaName(deuda.id);
+  } else {
+    const f = readTab(TABS.PAG).find(function (x) { return String(x.id) === m[2]; });
+    if (!f) throw new Error('No encontré ese pago');
+    if (Number(f.frec) < 0 || fmtDate_(fechaPago_(f.prox)) !== p.fecha) return { ok: true, texto: 'Ese pago ya estaba marcado' };
+    desc = descPago_(f);
+    if (f.cta) deuda = readTab(TABS.CTA).find(function (c) { return String(c.id) === String(f.cta); }) || null;
+    const frec = Number(f.frec) || 0;
+    updateRow(TABS.PAG, f.id, frec > 0 ? { prox: fmtDate_(sigFecha_(fechaPago_(f.prox), frec)) } : { frec: -1 });
+  }
+  if (m[1] === 'c') setState('pagado:' + m[2], 'd' + p.fecha);   // la 'd' evita que Sheets lo convierta en fecha
+  const r = registrarMovimiento({ tipo: deuda ? 3 : 2, monto: monto, cta: deuda ? deuda.id : origen, nota: desc, cat: deuda ? 99 : (/renta/i.test(desc) ? 15 : 0) });
+  if (deuda) {   // del pago, primero se cubren los intereses del mes; lo demás baja la deuda
+    const interes = Number(deuda.saldo) * (Number(deuda.tasa) || 0) / 1200 * 1.16;
+    ajustarSaldo_(deuda.id, Math.min(Number(deuda.saldo) || 0, Math.max(0, monto - interes)));
+  }
+  if (deuda || origen !== CTA_EFECTIVO) ajustarSaldo_(origen, -monto);   // un gasto en efectivo ya lo descontó registrarMovimiento
+  invalidarInicio_();
+  return { ok: true, texto: r.duplicado ? 'Pago marcado; el movimiento ya estaba registrado' : 'Pago registrado ✓' };
 }
 
 function resumen() {
@@ -120,7 +271,7 @@ function resumen() {
 
   const metas = readTab(TABS.MET).sort(function (a, b) { return a.prio - b.prio; }).map(function (m) {
     const c = ctas.find(function (x) { return String(x.id) === String(m.cta); });
-    return { id: m.id, prio: m.prio, desc: m.desc, estado: ESTADO_MET[m.estado], cta: m.cta, saldo: c ? Number(c.saldo) : null, objetivo: Number(m.objetivo) || 0 };
+    return { id: m.id, prio: m.prio, desc: descMeta_(m), estado: ESTADO_MET[m.estado], cta: m.cta, saldo: c ? Number(c.saldo) : null, objetivo: Number(m.objetivo) || 0 };
   });
 
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
@@ -236,7 +387,7 @@ function dinero(ym) {
     }),
     movimientos: lista.filter(function (x) { return x.estado === 1; }),
     suscripciones: detectarSuscripciones(), pagos: r.pagos, sheetUrl: ss_().getUrl(),
-    comprasCorreo: bandejaCompras_(), proyeccion: proyeccionMes_(),
+    comprasCorreo: bandejaCompras_(), proyeccion: proyeccionMes_(), plan: planSeguro_(),
     ideasFinanzas: readTab(TABS.IDE).filter(function (i) { return Number(i.estado) === 1 && esIdeaFinanciera_(i); }).slice(-4).reverse()
       .map(function (i) { return { id: i.id, tipo: TIPO_IDEA[i.tipo], tipoId: Number(i.tipo), titulo: i.titulo, detalle: i.detalle, accion: i.accion }; })
   };

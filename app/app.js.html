@@ -363,6 +363,8 @@ function renderDinero(){
   $('#mbCuentas').innerHTML = d.cuentas.map((c,ix)=>{ const st = TU[c.id]||{}; const ef = c.nombre.toLowerCase().includes('efectivo');
     return `<button class="cc" data-acc="${ix}" aria-label="Ver detalle de ${esc(c.nombre)}" style="background:${st.fondo||(ef?'linear-gradient(135deg,#0f5132,#2e8b57)':'linear-gradient(135deg,#3b3631,#6b625a)')}"><div class="top"><span>${esc(c.nombre)}</span><span>${c.u4?'··'+esc(c.u4):'💵'}</span></div><div><div class="small" style="opacity:.85">${ef?'En tu cartera':'Disponible'}</div><div class="amt num">${mx(c.saldo)}</div></div></button>`; }).join('');
 
+  renderPagos(d.plan);
+
   // Tarjetas
   $('#mbDisp').textContent = 'Disponible ' + mx(d.disponible);
   const prio = d.metas.length ? d.metas[0].cta : null;
@@ -397,6 +399,35 @@ function renderDinero(){
   $('#ideasFin').innerHTML = ifin.map(i=>`<div class="idea"><span class="tp t${i.tipoId||1}">${esc(i.tipo)}</span><div class="x"><b>${esc(i.titulo)}</b>${i.detalle?`<p>${esc(i.detalle)}</p>`:''}<div class="idea-acts"><button class="btn pri sm" data-idea-ok="${i.id}">${i.accion==='meta'?'Crear plan':i.accion==='tarea'?'Hacerlo tarea':'Aceptar'}</button><button class="btn ghost sm" data-idea-no="${i.id}">Ahora no</button></div></div></div>`).join('');
   renderMovs(); paintIcons();
 }
+/** Pagos agrupados por quincena: qué cubrir antes del siguiente depósito y con cuánto te quedas. */
+let bloquePago = 0;
+function renderPagos(pl){
+  const card = $('#pagosCard'); card.hidden = !(pl && pl.bloques && pl.bloques.length); if (card.hidden) return;
+  bloquePago = Math.min(bloquePago, pl.bloques.length-1);
+  const b = pl.bloques[bloquePago];
+  const tit = x => x.actual ? 'Antes del ' + dShort(x.hasta) : 'Quincena ' + dShort(x.desde);
+  const cd = (M.cuentas||[])[0], desde = cd ? cd.nombre : '';
+  $('#pagosQ').innerHTML = `<div class="qtabs" role="tablist" aria-label="Quincenas">${pl.bloques.map((x,i)=>`<button role="tab" aria-selected="${i===bloquePago}" class="${i===bloquePago?'on':''}" data-qpago="${i}">${tit(x)}</button>`).join('')}</div>
+    <div class="list">${b.pagos.map(x=>`<div class="row pago"><div class="pdia"><b class="num">${dObj(x.paga).getDate()}</b><span>${MES[dObj(x.paga).getMonth()].slice(0,3)}</span></div><div class="x"><b>${x.auto?'Se cobra solo: '+esc(x.desc):x.deuda?`Transfiere ${mx(x.monto)} a ${esc(x.desc)}`:`Paga ${mx(x.monto)} de ${esc(x.desc.charAt(0).toLowerCase()+x.desc.slice(1))}`}</b><span class="small muted">${x.auto?`Ten ${mx(x.monto)} en `:'Desde '}${esc(x.de||desde)}${x.auto?'':x.dias<0?'':x.paga!==x.fecha?' · vence '+dShort(x.fecha):''}${x.partes?' · '+x.partes.map(z=>z.desc+' '+mx(z.monto)).join(' + '):''}</span>${x.dias<0?`<span class="small venc">Venció el ${dShort(x.fecha)}</span>`:''}</div>${x.puede?`<button class="btn sm" data-qpagar="${x.clave}" data-f="${x.fecha}" data-m="${x.monto}">Ya lo pagué</button>`:''}</div>`).join('') || '<div class="empty">Sin pagos en estos días.</div>'}</div>
+    <p class="small qsum ${b.queda<0?'venc':'muted'}">${b.queda<0?`Te faltarían <b class="num">${mx(-b.queda)}</b> para llegar al ${dShort(b.hasta)}.`:`Pagando esto y con ${mx(b.vida)} de gasto de vida, el ${dShort(b.hasta)} te quedan <b class="num">${mx(b.queda)}</b>.`}</p>`;
+}
+function abrirPago(btn){
+  const row = btn.closest('.row'); const cs = (M.cuentas||[]);
+  btn.outerHTML = `<form class="pform" data-clave="${btn.dataset.qpagar}" data-f="${btn.dataset.f}"><label>Pagué<input name="monto" type="number" inputmode="decimal" step="0.01" min="0.01" required value="${btn.dataset.m}"></label><label>Desde<select name="cta">${cs.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join('')}</select></label><button class="btn pri sm" type="submit">Guardar pago</button><button class="btn ghost sm" type="button" data-pago-no>Cancelar</button></form>`;
+  row.classList.add('abierta'); row.querySelector('input').focus();
+}
+document.addEventListener('submit', e=>{
+  const f = e.target.closest('.pform'); if (!f) return; e.preventDefault();
+  const b = f.querySelector('[type=submit]'); if (b.disabled) return; b.disabled = true; b.textContent = 'Guardando…';
+  call('marcarPagado', { clave:f.dataset.clave, fecha:f.dataset.f, monto:+f.monto.value, cta:+f.cta.value })
+    .then(r=>{ toast(r.texto); loadHome(true); return loadDinero(); })
+    .catch(err=>{ b.disabled = false; b.textContent = 'Guardar pago'; toast('No se pudo: '+errTxt(err), true); });
+});
+document.addEventListener('click', e=>{
+  const q = e.target.closest('[data-qpago]'); if (q && M){ bloquePago = +q.dataset.qpago; renderPagos(M.plan); return; }
+  const pg = e.target.closest('[data-qpagar]'); if (pg && M){ abrirPago(pg); return; }
+  if (e.target.closest('[data-pago-no]') && M) renderPagos(M.plan);
+});
 function renderMovs(){
   const list = M.movimientos.filter(x=>!movF || x.tipo===movF);
   const by = {}; list.forEach(x=>{ (by[x.fecha]=by[x.fecha]||[]).push(x); });

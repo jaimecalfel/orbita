@@ -19,7 +19,7 @@ function api(fn, args) {
   const allowed = {
     exportarMesPDF: exportarMesPDF, leerPestana: leerPestana, escribirFila: escribirFila, organizarDia: organizarDia, planDia: planDia, marcarBloque: marcarBloque, planSalud: planSalud, buscarPrecios: buscarPrecios, sugerenciasGemini: sugerenciasGemini, transferir: transferir, conciliar: conciliar, agregarFaltantes: agregarFaltantes, buscarRecetas: buscarRecetas, ajustes: ajustes, guardarAjustes: guardarAjustes, muse: muse, recordar: recordar, olvidar: olvidar, registrarDiario: registrarDiario, habitos: habitos, revisionSemanalIA: revisionSemanalIA, notifBanco: notifBanco, bandejaInteligente: bandejaInteligente, resolverPropuesta: resolverPropuesta, guardarPlanSalud: guardarPlanSalud, perfil: perfilPublico, registrarDispositivo: registrarDispositivo, inicio: inicio, dinero: dinero, resumen: resumen, dict: dict, chat: chat,
     registrarMovimiento: registrarMovimiento, confirmarMovimiento: confirmarMovimiento, descartarMovimiento: descartarMovimiento,
-    actualizarSaldo: actualizarSaldo, editarMeta: editarMeta,
+    actualizarSaldo: actualizarSaldo, planPagos: planPagos, marcarPagado: marcarPagado, editarMeta: editarMeta,
     agregarEventoAgenda: agregarEventoAgenda, agendaDias: agendaDias,
     listarTareas: listarTareas, agregarTarea: agregarTarea, completarTarea: completarTarea,
     configurarGuardia: configurarGuardia, syncGuardias: syncGuardias, syncCalendar: syncCalendar,
