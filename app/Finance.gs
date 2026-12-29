@@ -36,10 +36,11 @@ function fechaMov_(f) {
  * Lleva un ingreso o gasto confirmado al saldo de su cuenta (signo -1 lo deshace), para que el plan use el saldo de hoy.
  * Solo cuenta si es posterior al último saldo capturado ('saldo:<cta>'), que ya incluía lo anterior.
  * Los avisos de correo de una tarjeta de crédito no la mueven: pueden ser cargo o pago.
+ * Un aviso de transferencia o pago (tipos 3 y 4) sí baja el débito del que salió.
  */
 function reflejar_(m, signo) {
   const tipo = Number(m.tipo), cta = Number(m.cta);
-  if (Number(m.estado) !== 1 || (tipo !== 1 && tipo !== 2)) return;
+  if (Number(m.estado) !== 1 || (tipo !== 1 && tipo !== 2 && Number(m.origen) !== 2)) return;
   if (cta !== CTA_EFECTIVO) {
     const c = readTab(TABS.CTA).find(function (x) { return Number(x.id) === cta; });
     const base = String(getState('saldo:' + cta) || '').slice(1);
@@ -247,7 +248,7 @@ function marcarUno_(p) {
     updateRow(TABS.PAG, f.id, frec > 0 ? { prox: fmtDate_(sigFecha_(fechaPago_(f.prox), frec)) } : { frec: -1 });
   }
   if (m[1] === 'c') setState('pagado:' + m[2], 'd' + p.fecha);   // la 'd' evita que Sheets lo convierta en fecha
-  const r = registrarMovimiento({ tipo: deuda ? 3 : 2, monto: monto, cta: deuda ? deuda.id : origen, nota: desc, cat: deuda ? 99 : (/renta/i.test(desc) ? 15 : 0) });
+  const r = registrarMovimiento({ tipo: deuda ? 3 : 2, monto: monto, cta: deuda ? deuda.id : origen, nota: desc, forzar: !!deuda, cat: deuda ? 99 : (/renta/i.test(desc) ? 15 : 0) });
   if (deuda) {   // del pago, primero se cubren los intereses del mes; lo demás baja la deuda
     const interes = Number(deuda.saldo) * (Number(deuda.tasa) || 0) / 1200 * 1.16;
     ajustarSaldo_(deuda.id, Math.min(Number(deuda.saldo) || 0, Math.max(0, monto - interes)));
@@ -464,10 +465,29 @@ function detectarSuscripciones() {
 
 function confirmarMovimiento(id, patch) {
   const antes = readTab(TABS.MOV).find(function (m) { return String(m.id) === String(id); });
+  if (antes && Number(antes.estado) !== 1 && yaRegistrado_(Object.assign({}, antes, patch || {}))) {
+    updateRow(TABS.MOV, id, { estado: 9 });
+    invalidarInicio_();
+    return { ok: true, texto: 'Ya lo habías registrado: no se cuenta dos veces' };
+  }
   if (antes) reflejar_(antes, -1);          // si ya estaba confirmado y se corrige, primero se deshace
   reflejar_(updateRow(TABS.MOV, id, Object.assign({}, patch || {}, { estado: 1 })), 1);
   invalidarInicio_();
   return { ok: true, texto: 'Movimiento confirmado ✓' };
+}
+/** ¿Este aviso del banco ya se registró a mano o al marcar un pago? Mismo monto (solo o sumando las partes del día), ±3 días. */
+function yaRegistrado_(m) {
+  if (Number(m.origen) !== 2 || Number(m.tipo) === 1) return false;
+  const monto = Number(m.monto), pagos = {};
+  const igual = function (v) { return Math.abs(v - monto) < 0.01; };
+  const previos = readTab(TABS.MOV).filter(function (x) {
+    return Number(x.origen) === 1 && Number(x.estado) === 1 && Number(x.tipo) !== 1 && Math.abs(new Date(x.fecha) - new Date(m.fecha)) <= 3 * 864e5;
+  });
+  previos.forEach(function (x) {
+    if (Number(x.tipo) === 3) { const f = fmtDate_(x.fecha); pagos[f] = (pagos[f] || 0) + Number(x.monto); }
+  });
+  return previos.some(function (x) { return igual(Number(x.monto)) && (Number(x.tipo) === 3 || Number(x.cta) === Number(m.cta)); }) ||
+    Object.keys(pagos).some(function (f) { return igual(pagos[f]); });
 }
 function descartarMovimiento(id) {
   const antes = readTab(TABS.MOV).find(function (m) { return String(m.id) === String(id); });

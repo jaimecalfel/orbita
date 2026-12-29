@@ -44,7 +44,7 @@ const CTAS = { 101: 'Banco A débito', 103: 'Efectivo', 201: 'Banco B crédito',
 
 const TIENDAS = { 1: 'Súper cercano', 2: 'Club de precios', 3: 'Tienda de barrio', 4: 'Otro' };
 
-const BANCOS = [{ re: /banco-a/i, cta: 101 }, { re: /banco-b/i, cta: 201 }];
+const BANCOS = [{ re: /banco-a/i, cta: 101 }, { re: /banco-b/i, cta: 201, debito: 102 }];
 
 const PASTILLAS = { hora: '22:00', texto: 'Medicamento diario' };
 

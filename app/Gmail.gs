@@ -39,23 +39,46 @@ function ctaDeRemitente_(from) {
   return b ? b.cta : 101;
 }
 
-/** Parser genérico de alertas en español. */
+/** Correos que hablan de dinero sin mover dinero: publicidad, recordatorios, estados de cuenta, contrataciones y altas. */
+const NO_ES_MOV_ = {
+  de: /promo|marketing|newsletter|soluciones|recoveries|clientes@email\./i,
+  asunto: /estado de cuenta|contrataci[oó]n|informaci[oó]n del pago|fecha (l[ií]mite )?de pago|alta de destinatario|token|no olvides pagar/i,
+  texto: /recordamos que|recordarte que|pago para no generar intereses|haz caso omiso/i
+};
+
+/** Parser genérico de alertas en español. Devuelve { monto: 0 } si el correo no es un movimiento. */
 function parseAlerta_(t, from) {
+  if (NO_ES_MOV_.de.test(from) || NO_ES_MOV_.asunto.test(t.slice(0, 90)) || NO_ES_MOV_.texto.test(t)) return { monto: 0 };
   const mm = t.match(/\$\s?([\d,]+\.\d{2})/) || t.match(/MXN\s?([\d,]+\.\d{2})/i);
   if (!mm) return null;
   const monto = Number(mm[1].replace(/,/g, ''));
+  // Lo que sale se revisa primero: esos correos también dicen "nómina" o "depósito" al nombrar la cuenta
+  const sale = /\benviaste\b|tu transferencia fue exitosa|transferencia exitosa|transferencia a cuenta de (d[eé]bito|cr[eé]dito) fue exitosa/i.test(t);
   let tipo = 2;
-  if (/dep[oó]sito|abono|recibiste|transferencia recibida|n[oó]mina/i.test(t)) tipo = 1;
+  if (!sale && /dep[oó]sito|abono|recibiste|transferencia recibida|n[oó]mina/i.test(t)) tipo = 1;
   if (/pago a (tu )?tarjeta|pago recibido a tu tarjeta/i.test(t)) tipo = 3;
-  const com = (t.match(/(?:en|comercio:?|establecimiento:?)\s+([A-Z0-9*][A-Z0-9 *.&'-]{2,40})/) || [])[1];
-  const u4 = (t.match(/(?:terminaci[oó]n|con terminaci[oó]n|\*{2,})\s?(\d{4})/i) || [])[1];
+  let com = ((t.match(/(?:en|comercio:?|establecimiento:?)\s+([A-Z0-9*][A-Z0-9 *.&'-]{2,40})/) || [])[1] || '').trim();
+  let u4 = (t.match(/(?:terminaci[oó]n|con terminaci[oó]n|\*{2,})\s?(\d{4})/i) || [])[1];
   let cta = ctaDeRemitente_(from);
-  if (u4) {
-    const c = readTab(TABS.CTA).find(function (x) { return String(x.u4) === u4; });
-    if (c) cta = Number(c.id);
+  if (sale) {
+    u4 = (t.match(/cuenta (?:de )?origen[^$]{0,80}?\*+\s?(\d{4})/i) || [])[1];
+    const banco = BANCOS.find(function (x) { return x.re.test(from); });
+    if (banco && banco.debito) cta = banco.debito;       // las transferencias salen del débito, no de la tarjeta
+    const yo = nombre_((t.match(/hola,?\s+([^|!:.]{5,60})/i) || [])[1]);
+    const para = nombre_((t.match(/nombre del destinatario:\s*([^|:$]{3,60})/i) || [])[1]);
+    if (yo && yo === para) tipo = 4;                     // a otra cuenta propia: no es un gasto
+    const receptor = (t.match(/banco receptor:\s*([^|:$]{3,40})/i) || [])[1];
+    com = 'Transferencia' + (receptor ? ' a ' + receptor.trim() : '');
   }
-  return { monto: monto, tipo: tipo, comercio: com ? com.trim() : '', cta: cta };
+  const ctas = readTab(TABS.CTA);
+  const c4 = u4 && ctas.find(function (x) { return String(x.u4) === u4; });
+  if (c4) cta = Number(c4.id);
+  const c = ctas.find(function (x) { return Number(x.id) === cta; });
+  if (tipo === 1 && c && Number(c.tipo) !== 1) tipo = 3; // lo que entra a una tarjeta es un pago
+  return { monto: monto, tipo: tipo, comercio: com, cta: cta };
 }
+
+function nombre_(s) { return String(s || '').trim().toUpperCase().split(/\s+/).sort().join(' '); }
 
 function parseConIA_(t) {
   try {
