@@ -16,16 +16,38 @@ function registrarMovimiento(p) {
       texto: 'Parece que ya estaba: ' + iguales.map(function (m) { return m.fecha + ' · ' + m.nota + ' · $' + m.monto.toLocaleString('es-MX') + ' (' + m.cta + ')'; }).join('; ') + '. Si es otro cargo distinto, confírmalo y lo registro.' };
   }
   const mov = appendRow(TABS.MOV, {
-    fecha: p.fecha ? new Date(p.fecha) : new Date(),
+    fecha: fechaMov_(p.fecha),
     tipo: tipo, cat: cat, cta: cta, monto: monto,
     origen: Number(p.origen) || 1, estado: 1, nota: p.nota || ''
   });
-  // El efectivo no tiene banco que avise: su saldo se lleva aquí
-  if (cta === CTA_EFECTIVO) ajustarSaldo_(CTA_EFECTIVO, tipo === 1 ? monto : -monto);
+  reflejar_(mov, 1);
   return { ok: true, id: mov.id, texto: TIPO_MOV[tipo] + ' de $' + monto.toLocaleString('es-MX') + ' en ' + catName(cat) + (cta === CTA_EFECTIVO ? ' (efectivo)' : '') };
 }
 
 const CTA_EFECTIVO = 103;
+
+/** 'YYYY-MM-DD' es un día local (new Date lo leería en UTC y lo guardaría un día antes). */
+function fechaMov_(f) {
+  if (!f) return new Date();
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(f)) ? fechaPago_(String(f)) : new Date(f);
+}
+
+/**
+ * Lleva un ingreso o gasto confirmado al saldo de su cuenta (signo -1 lo deshace), para que el plan use el saldo de hoy.
+ * Solo cuenta si es posterior al último saldo capturado ('saldo:<cta>'), que ya incluía lo anterior.
+ * Los avisos de correo de una tarjeta de crédito no la mueven: pueden ser cargo o pago.
+ */
+function reflejar_(m, signo) {
+  const tipo = Number(m.tipo), cta = Number(m.cta);
+  if (Number(m.estado) !== 1 || (tipo !== 1 && tipo !== 2)) return;
+  if (cta !== CTA_EFECTIVO) {
+    const c = readTab(TABS.CTA).find(function (x) { return Number(x.id) === cta; });
+    const base = String(getState('saldo:' + cta) || '').slice(1);
+    if (!c || !base) return;
+    if (Number(m.origen) === 2 ? (Number(c.tipo) !== 1 || new Date(m.fecha) < new Date(base)) : fmtDate_(m.fecha) < fmtDate_(base)) return;
+  }
+  ajustarSaldo_(cta, signo * (tipo === 1 ? 1 : -1) * (Number(m.monto) || 0));
+}
 
 function asegurarEfectivo_() {
   if (!readTab(TABS.CTA).some(function (c) { return Number(c.id) === CTA_EFECTIVO; })) {
@@ -47,7 +69,7 @@ function transferir(origen, destino, monto, nota, fecha) {
   monto = Math.abs(Number(monto));
   if (!monto || Number(origen) === Number(destino)) throw new Error('Revisa el monto y las cuentas');
   asegurarEfectivo_();
-  appendRow(TABS.MOV, { fecha: fecha ? new Date(fecha) : new Date(), tipo: 4, cat: 99, cta: Number(origen), monto: monto, origen: 1, estado: 1,
+  appendRow(TABS.MOV, { fecha: fechaMov_(fecha), tipo: 4, cat: 99, cta: Number(origen), monto: monto, origen: 1, estado: 1,
     nota: (nota || (Number(destino) === CTA_EFECTIVO ? 'Retiro a efectivo' : 'Transferencia')) + ' → ' + ctaName(destino) });
   ajustarSaldo_(origen, -monto);
   ajustarSaldo_(destino, monto);
@@ -230,7 +252,7 @@ function marcarUno_(p) {
     const interes = Number(deuda.saldo) * (Number(deuda.tasa) || 0) / 1200 * 1.16;
     ajustarSaldo_(deuda.id, Math.min(Number(deuda.saldo) || 0, Math.max(0, monto - interes)));
   }
-  if (deuda || origen !== CTA_EFECTIVO) ajustarSaldo_(origen, -monto);   // un gasto en efectivo ya lo descontó registrarMovimiento
+  if (deuda) ajustarSaldo_(origen, -monto);   // un gasto (renta, depósito) ya lo descontó registrarMovimiento
   invalidarInicio_();
   return { ok: true, texto: r.duplicado ? 'Pago marcado; el movimiento ya estaba registrado' : 'Pago registrado ✓' };
 }
@@ -441,11 +463,15 @@ function detectarSuscripciones() {
 }
 
 function confirmarMovimiento(id, patch) {
-  updateRow(TABS.MOV, id, Object.assign({}, patch || {}, { estado: 1 }));
+  const antes = readTab(TABS.MOV).find(function (m) { return String(m.id) === String(id); });
+  if (antes) reflejar_(antes, -1);          // si ya estaba confirmado y se corrige, primero se deshace
+  reflejar_(updateRow(TABS.MOV, id, Object.assign({}, patch || {}, { estado: 1 })), 1);
   invalidarInicio_();
   return { ok: true, texto: 'Movimiento confirmado ✓' };
 }
 function descartarMovimiento(id) {
+  const antes = readTab(TABS.MOV).find(function (m) { return String(m.id) === String(id); });
+  if (antes) reflejar_(antes, -1);
   updateRow(TABS.MOV, id, { estado: 9 });
   invalidarInicio_();
   return { ok: true, texto: 'Movimiento descartado' };
@@ -453,6 +479,7 @@ function descartarMovimiento(id) {
 
 function actualizarSaldo(cta, saldo) {
   updateRow(TABS.CTA, cta, { saldo: Number(saldo) });
+  setState('saldo:' + cta, 'd' + new Date().toISOString());   // desde aquí los movimientos nuevos ajustan el saldo
   return { ok: true, texto: 'Saldo de ' + ctaName(cta) + ' actualizado a $' + Number(saldo).toLocaleString('es-MX') };
 }
 
