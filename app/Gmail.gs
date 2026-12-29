@@ -41,8 +41,8 @@ function ctaDeRemitente_(from) {
 
 /** Correos que hablan de dinero sin mover dinero: publicidad, recordatorios, estados de cuenta, contrataciones y altas. */
 const NO_ES_MOV_ = {
-  de: /promo|marketing|newsletter|soluciones|recoveries|clientes@email\./i,
-  asunto: /estado de cuenta|contrataci[oó]n|informaci[oó]n del pago|fecha (l[ií]mite )?de pago|alta de destinatario|token|no olvides pagar/i,
+  de: /promo|marketing|newsletter|soluciones|recoveries|clientes@email\.|@envios|@hola\.|encuesta/i,
+  asunto: /encuesta|estado de cuenta|contrataci[oó]n|informaci[oó]n del pago|fecha (l[ií]mite )?de pago|alta de destinatario|token|no olvides pagar/i,
   texto: /recordamos que|recordarte que|pago para no generar intereses|haz caso omiso/i
 };
 
@@ -64,11 +64,12 @@ function parseAlerta_(t, from) {
     u4 = (t.match(/cuenta (?:de )?origen[^$]{0,80}?\*+\s?(\d{4})/i) || [])[1];
     const banco = BANCOS.find(function (x) { return x.re.test(from); });
     if (banco && banco.debito) cta = banco.debito;       // las transferencias salen del débito, no de la tarjeta
-    const yo = nombre_((t.match(/hola,?\s+([^|!:.]{5,60})/i) || [])[1]);
-    const para = nombre_((t.match(/nombre del destinatario:\s*([^|:$]{3,60})/i) || [])[1]);
+    const yo = nombre_((t.match(/hola,?\s+([^|!¡:.]{5,60})/i) || [])[1]);
+    // sin separadores, tras el nombre sigue otro dato: se comparan solo tantas palabras como tiene el propio
+    const para = nombre_(((t.match(/nombre del destinatario:\s*([^|:$]{3,60})/i) || [])[1] || '').trim().split(/\s+/).slice(0, yo.split(' ').length).join(' '));
     if (yo && yo === para) tipo = 4;                     // a otra cuenta propia: no es un gasto
     const receptor = (t.match(/banco receptor:\s*([^|:$]{3,40})/i) || [])[1];
-    com = 'Transferencia' + (receptor ? ' a ' + receptor.trim() : '');
+    com = 'Transferencia' + (receptor ? ' a ' + receptor.replace(/\s*nombre del.*$/i, '').trim() : '');
   }
   const ctas = readTab(TABS.CTA);
   const c4 = u4 && ctas.find(function (x) { return String(x.u4) === u4; });
