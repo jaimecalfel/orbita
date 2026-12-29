@@ -73,3 +73,7 @@ const FRECUENTES = [
 const MEMORIA_INICIAL = [
   'Ejemplo: prefiere entrenar en la mañana.'
 ];
+
+// Textos de pagos (T3) y metas (T5): en el Sheet solo se guarda el código.
+const TXT_PAG = { 1: 'Pago de renta' };
+const TXT_MET = { 1: 'Fondo de emergencia' };
