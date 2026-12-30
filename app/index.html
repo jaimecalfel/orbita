@@ -466,6 +466,21 @@
           <p class="muted small">En el Fold los avisos los da la app Android aunque esté cerrada. En la PC aparecen mientras la página o la app instalada estén abiertas.</p>
         </article>
 
+        <article class="card glass" id="pagosTelCard" hidden>
+          <h2><span class="ttl"><svg data-i="wallet" width="18"></svg> Detectar pagos</span></h2>
+          <p class="muted small">Encuentra compras, cobros y retiros en los avisos de tus bancos y te los deja en Dinero, en “Por confirmar”. Si ya llegó por correo, no se repite.</p>
+          <label class="kv" for="pt-notif"><span>Notificaciones<br><span class="small" id="pt-notif-e">–</span></span><input type="checkbox" class="tog" id="pt-notif"></label>
+          <label class="kv" for="pt-sms"><span>Mensajes SMS<br><span class="small" id="pt-sms-e">–</span></span><input type="checkbox" class="tog" id="pt-sms"></label>
+          <div class="pt-ayuda" id="ptAyuda" hidden>
+            <b class="small">Si Android dice “Ajuste restringido”</b>
+            <ol class="small"><li>Abre los ajustes de la app.</li><li>Toca los tres puntos de arriba y luego “Permitir ajustes restringidos”.</li><li>Regresa aquí y da el permiso.</li></ol>
+            <div class="pt-ac"><button class="btn sm" data-ptel="app">Ajustes de la app</button><button class="btn ghost sm" data-ptel="notif">Acceso a notificaciones</button></div>
+          </div>
+          <button class="btn ghost sm" id="ptYa" data-ptel="ya" hidden>Revisar ahora</button>
+          <p class="muted small" id="ptUlt"></p>
+          <p class="muted small">Todo se revisa dentro del teléfono. Solo se guarda el monto, el comercio, la terminación y la fecha de los pagos; los demás mensajes no se guardan ni se envían. No revisa WhatsApp ni otros chats.</p>
+        </article>
+
         <article class="card glass">
           <h2><span class="ttl"><svg data-i="pill" width="18"></svg> Medicamentos</span></h2>
           <div class="field"><label for="ajMedTxt">Qué tomas</label><input id="ajMedTxt" placeholder="Ej. Medicamento 1 + Medicamento 2"></div>
@@ -611,7 +626,7 @@
   <h3 class="mas-sub">Finanzas 🔒</h3>
   <div class="mas-grid">
     <button data-go="dinero"><svg data-i="wallet"></svg>Dinero</button>
-    <button id="notifBancoBtn" hidden><svg data-i="mail"></svg>Gastos por notificación</button>
+    <button id="notifBancoBtn" hidden><svg data-i="mail"></svg>Detectar pagos</button>
   </div>
   <h3 class="mas-sub">App</h3>
   <div class="mas-grid">

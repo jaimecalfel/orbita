@@ -19,7 +19,7 @@ function exportarMesPDF(ym) {
     '<h2>Salud</h2><table>' + fila('Peso actual', s.peso ? s.peso + ' kg' : '—') + fila('Última presión', s.ta ? s.ta.s + '/' + s.ta.d + ' (' + s.ta.txt + ')' : '—') +
       fila('Pasos promedio 7 días', s.actividad ? Math.round(s.actividad.pasos7.reduce(function (a, b) { return a + b.v; }, 0) / 7).toLocaleString('es-MX') : '—') +
       fila('Ejercicio 7 días', s.actividad ? s.actividad.minSemana + ' min' : '—') + '</table>',
-    '<h2>Movimientos</h2><table>' + d.movimientos.slice(0, 80).map(function (x) { return fila(x.fecha + ' · ' + String(x.nota || x.cat).replace(/\s*\[m:\w+\]/, ''), (x.tipo === 1 ? '+' : '−') + m(x.monto)); }).join('') + '</table>',
+    '<h2>Movimientos</h2><table>' + d.movimientos.slice(0, 80).map(function (x) { return fila(x.fecha + ' · ' + (notaLimpia_(x.nota) || x.cat), (x.tipo === 1 ? '+' : '−') + m(x.monto)); }).join('') + '</table>',
     '</body></html>'
   ].join('');
   const blob = Utilities.newBlob(html, 'text/html', 'reporte.html').getAs('application/pdf').setName('Reporte ' + d.ym + '.pdf');

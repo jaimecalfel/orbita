@@ -35,17 +35,23 @@ function fechaMov_(f) {
 /**
  * Lleva un ingreso o gasto confirmado al saldo de su cuenta (signo -1 lo deshace), para que el plan use el saldo de hoy.
  * Solo cuenta si es posterior al último saldo capturado ('saldo:<cta>'), que ya incluía lo anterior.
- * Los avisos de correo de una tarjeta de crédito no la mueven: pueden ser cargo o pago.
- * Un aviso de transferencia o pago (tipos 3 y 4) sí baja el débito del que salió.
+ * Los avisos de correo de una tarjeta de crédito no la mueven: pueden ser cargo o pago. Los del teléfono sí,
+ * si son compra o devolución. Un aviso de transferencia o pago (tipos 3 y 4) sí baja el débito del que salió,
+ * y un retiro además sube el efectivo.
  */
 function reflejar_(m, signo) {
-  const tipo = Number(m.tipo), cta = Number(m.cta);
-  if (Number(m.estado) !== 1 || (tipo !== 1 && tipo !== 2 && Number(m.origen) !== 2)) return;
+  const tipo = Number(m.tipo), cta = Number(m.cta), aviso = esAviso_(m);
+  if (Number(m.estado) !== 1 || !cta || (tipo !== 1 && tipo !== 2 && !aviso)) return;
+  if (aviso && esRetiro_(m)) {
+    const desde = String(getState('saldo:' + CTA_EFECTIVO) || '').slice(1);
+    if (!desde || new Date(m.fecha) >= new Date(desde)) ajustarSaldo_(CTA_EFECTIVO, signo * (Number(m.monto) || 0));
+  }
   if (cta !== CTA_EFECTIVO) {
     const c = readTab(TABS.CTA).find(function (x) { return Number(x.id) === cta; });
     const base = String(getState('saldo:' + cta) || '').slice(1);
     if (!c || !base) return;
-    if (Number(m.origen) === 2 ? (Number(c.tipo) !== 1 || new Date(m.fecha) < new Date(base)) : fmtDate_(m.fecha) < fmtDate_(base)) return;
+    const mueve = Number(c.tipo) === 1 || (Number(m.origen) !== 2 && tipo <= 2);
+    if (aviso ? (!mueve || new Date(m.fecha) < new Date(base)) : fmtDate_(m.fecha) < fmtDate_(base)) return;
   }
   ajustarSaldo_(cta, signo * (tipo === 1 ? 1 : -1) * (Number(m.monto) || 0));
 }
@@ -306,7 +312,7 @@ function resumen() {
   const pend = readTab(TABS.PEN).filter(function (p) { return !p.hecho; }).map(function (p) { return { id: p.id, desc: p.desc }; });
 
   const ultimos = readTab(TABS.MOV).slice(-12).reverse().map(function (r) {
-    return { id: r.id, fecha: fmtDate_(r.fecha), tipo: Number(r.tipo), cat: catName(r.cat), cta: ctaName(r.cta), monto: Number(r.monto), nota: r.nota, estado: Number(r.estado) };
+    return { id: r.id, fecha: fmtDate_(r.fecha), tipo: Number(r.tipo), cat: catName(r.cat), cta: ctaName(r.cta), monto: Number(r.monto), nota: notaLimpia_(r.nota), estado: Number(r.estado) };
   });
 
   // Score simple de salud financiera 0-100 (colchón de crédito + presupuesto)
@@ -392,9 +398,11 @@ function dinero(ym) {
     tendencia.push({ ym: Utilities.formatDate(d, tz_(), 'yyyy-MM'), ingresos: inc, gastos: out });
   }
   const pres = readTab(TABS.PRE).filter(function (p) { return Number(p.clase) === 1; }).map(function (p) { return { cat: p.cat, nombre: catName(p.cat), limite: Number(p.limite), gastado: porCat[p.cat] || 0 }; });
-  const lista = movs.sort(function (a, b) { return new Date(b.fecha) - new Date(a.fecha); }).map(function (x) {
-    return { id: x.id, fecha: fmtDate_(x.fecha), tipo: Number(x.tipo), catId: Number(x.cat), cat: catName(x.cat), cta: ctaName(x.cta), monto: Number(x.monto), nota: x.nota, estado: Number(x.estado), origen: Number(x.origen) };
-  });
+  const aFront = function (x) {
+    return { id: x.id, fecha: fmtDate_(x.fecha), tipo: Number(x.tipo), catId: Number(x.cat), cat: catName(x.cat), cta: ctaName(x.cta), ctaId: Number(x.cta) || 0, u4: u4DeNota_(x.nota), monto: Number(x.monto), nota: notaLimpia_(x.nota), estado: Number(x.estado), origen: Number(x.origen) };
+  };
+  const reciente = function (a, b) { return new Date(b.fecha) - new Date(a.fecha); };
+  const lista = movs.sort(reciente).map(aFront);
   return {
     ym: Utilities.formatDate(new Date(y, m, 1), tz_(), 'yyyy-MM'),
     saldoGeneral: r.efectivo, ingresos: ingresos, gastos: gastos, balance: ingresos - gastos,
@@ -403,8 +411,9 @@ function dinero(ym) {
     tarjetas: r.cuentas.filter(function (c) { return c.tipo !== 'Débito'; }),
     porCategoria: Object.keys(porCat).map(function (k) { return { cat: Number(k), nombre: catName(k), monto: porCat[k] }; }).sort(function (a, b) { return b.monto - a.monto; }),
     presupuesto: pres, apartados: r.apartados, metas: conLiquidacion_(r.metas, r.cuentas, all), tendencia: tendencia,
-    porConfirmar: lista.filter(function (x) { return x.estado === 2; }).map(function (x) {
-      const dup = buscarParecidos_({ monto: x.monto, fecha: x.fecha, nota: x.nota }, all, x.id).filter(function (m) { return m.estado === 1; })[0];
+    // De cualquier mes: lo que falta por confirmar no se esconde al cambiar de mes
+    porConfirmar: all.filter(function (x) { return Number(x.estado) === 2; }).sort(reciente).map(aFront).map(function (x) {
+      const dup = buscarParecidos_({ monto: x.monto, fecha: x.fecha, nota: x.nota }, all, x.id).filter(function (m) { return m.estado === 1 || Number(m.id) < Number(x.id); })[0];
       if (dup) x.duplicadoDe = dup.fecha + ' · ' + dup.nota;
       return x;
     }),
@@ -447,7 +456,7 @@ function detectarSuscripciones() {
   const grupos = {};
   readTab(TABS.MOV).forEach(function (x) {
     if (Number(x.tipo) !== 2) return;
-    const k = String(x.nota || '').toLowerCase().replace(/[^a-záéíóúñ ]/g, '').trim().split(' ').slice(0, 2).join(' ');
+    const k = notaLimpia_(x.nota).toLowerCase().replace(/[^a-záéíóúñ ]/g, '').trim().split(' ').slice(0, 2).join(' ');
     if (!k) return;
     (grupos[k] = grupos[k] || []).push(x);
   });
@@ -458,13 +467,18 @@ function detectarSuscripciones() {
     const vals = Object.keys(meses).map(function (mm) { return meses[mm]; });
     if (vals.length < 2) return;
     const avg = vals.reduce(function (s, v) { return s + v; }, 0) / vals.length;
-    if (vals.every(function (v) { return Math.abs(v - avg) / avg < 0.15; })) out.push({ nombre: g[0].nota, monto: Math.round(avg), meses: vals.length });
+    if (vals.every(function (v) { return Math.abs(v - avg) / avg < 0.15; })) out.push({ nombre: notaLimpia_(g[0].nota), monto: Math.round(avg), meses: vals.length });
   });
   return out.sort(function (a, b) { return b.monto - a.monto; });
 }
 
 function confirmarMovimiento(id, patch) {
   const antes = readTab(TABS.MOV).find(function (m) { return String(m.id) === String(id); });
+  patch = Object.assign({}, patch || {});
+  if (antes && patch.nota !== undefined) patch.nota = notaLimpia_(patch.nota) + ' ' + etiquetas_(antes.nota);   // las etiquetas evitan repetidos
+  if (antes && !Number(patch.cta || antes.cta)) return { ok: false, faltaCuenta: true, texto: 'Elige con qué tarjeta o cuenta fue' };
+  const u4 = antes && u4DeNota_(antes.nota);
+  if (u4 && Number(patch.cta) && ctaPorU4_(u4) !== Number(patch.cta) && !readTab(TABS.CTA).some(function (c) { return String(c.u4).padStart(4, '0') === u4; })) setState('u4:' + u4, Number(patch.cta));   // aprende la tarjeta
   if (antes && Number(antes.estado) !== 1 && yaRegistrado_(Object.assign({}, antes, patch || {}))) {
     updateRow(TABS.MOV, id, { estado: 9 });
     invalidarInicio_();
@@ -477,16 +491,16 @@ function confirmarMovimiento(id, patch) {
 }
 /** ¿Este aviso del banco ya se registró a mano o al marcar un pago? Mismo monto (solo o sumando las partes del día), ±3 días. */
 function yaRegistrado_(m) {
-  if (Number(m.origen) !== 2 || Number(m.tipo) === 1) return false;
+  if (!esAviso_(m) || Number(m.tipo) === 1) return false;
   const monto = Number(m.monto), pagos = {};
   const igual = function (v) { return Math.abs(v - monto) < 0.01; };
   const previos = readTab(TABS.MOV).filter(function (x) {
-    return Number(x.origen) === 1 && Number(x.estado) === 1 && Number(x.tipo) !== 1 && Math.abs(new Date(x.fecha) - new Date(m.fecha)) <= 3 * 864e5;
+    return (Number(x.origen) === 1 || Number(x.origen) === 3) && Number(x.estado) === 1 && Number(x.tipo) !== 1 && Math.abs(new Date(x.fecha) - new Date(m.fecha)) <= 3 * 864e5;
   });
   previos.forEach(function (x) {
     if (Number(x.tipo) === 3) { const f = fmtDate_(x.fecha); pagos[f] = (pagos[f] || 0) + Number(x.monto); }
   });
-  return previos.some(function (x) { return igual(Number(x.monto)) && (Number(x.tipo) === 3 || Number(x.cta) === Number(m.cta)); }) ||
+  return previos.some(function (x) { return igual(Number(x.monto)) && ((Number(x.tipo) === 3 && !esRetiro_(m)) || Number(x.cta) === Number(m.cta)); }) ||
     Object.keys(pagos).some(function (f) { return igual(pagos[f]); });
 }
 function descartarMovimiento(id) {
