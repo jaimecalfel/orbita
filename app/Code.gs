@@ -1,18 +1,12 @@
 /**
- * Code.gs — doGet + API para google.script.run.
+ * Code.gs — API de la app. La página vive en GitHub Pages y la app Android; todo entra por doPost (Auth.gs).
  */
 
-function doGet(e) {
-  const t = HtmlService.createTemplateFromFile('index');
-  return t.evaluate()
-    .setTitle(PERFIL.app)
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
-    .addMetaTag('mobile-web-app-capable', 'yes')
-    .addMetaTag('apple-mobile-web-app-capable', 'yes')
-    .addMetaTag('theme-color', '#1d1b19');
-}
-
-function include(name) { return HtmlService.createHtmlOutputFromFile(name).getContent(); }
+/**
+ * La URL /exec es pública. Nunca debe devolver una página de HtmlService: esa página trae google.script.run
+ * y desde ahí se puede llamar cualquier función sin iniciar sesión. Solo texto, sin datos.
+ */
+function doGet() { return ContentService.createTextOutput('ok'); }
 
 // ===== API pública para el front (lista blanca) =====
 function api(fn, args) {

@@ -230,7 +230,7 @@ function ping() {
 }
 
 
-/** Gemini transcribe la imagen/PDF a JSON; se guarda en Drive (carpeta del asistente) y Claude lo lee como texto. */
+/** Gemini transcribe la imagen/PDF a JSON; Claude lo lee como texto. No se guarda copia en Drive. */
 function transcribirAdjunto_(adj) {
   try {
     const r = gemini_('Transcribe fielmente este archivo. Responde SOLO JSON: {"tipo_documento":"ticket|estado_de_cuenta|receta|cita|oficio|tarea|horario|otro","resumen":"1 linea","fechas":["YYYY-MM-DD HH:MM"],"texto":"transcripcion completa","tablas":[[["celda"]]]}',
@@ -238,11 +238,6 @@ function transcribirAdjunto_(adj) {
     const j = jsonDe_(r.text, null);
     if (!j || !j.texto) return null;
     const json = JSON.stringify(j).slice(0, 30000);
-    try {
-      const n = PERFIL.prefijo + ' · Adjuntos';
-      const it = DriveApp.getFoldersByName(n); const carpeta = it.hasNext() ? it.next() : DriveApp.createFolder(n);
-      carpeta.createFile(fmtDate_(new Date()) + ' ' + (adj.nombre || 'archivo') + '.json', json, 'application/json');
-    } catch (e) {}
     return { json: json };
   } catch (e) { logAgent('adjunto-error', 0, 0, e.message); return null; }
 }

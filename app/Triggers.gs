@@ -245,8 +245,7 @@ function revisionSemanal() {
 function corteMensual() {
   const r = resumen();
   setState('corte_' + r.hoy.slice(0, 7), JSON.stringify({ deuda: r.deuda, disponible: r.disponible, efectivo: r.efectivo }));
-  // El PDF con cifras se guarda solo en tu Drive; el correo no lleva montos ni adjuntos.
-  try { pdfMesAnterior_(); } catch (e) { logAgent('pdf-error', 0, 0, e.message); }
-  MailApp.sendEmail({ to: destino_(), subject: 'Corte mensual ' + PERFIL.app, htmlBody: 'Tu corte del mes está listo en la app (Dinero) y el reporte PDF quedó en tu Drive.' + (r.disponible < 60000 ? '<br><b>Revisa tu colchón de crédito en la app.</b>' : '') });
+  // Sin PDF automático: no se dejan archivos legibles con finanzas en Drive. El correo no lleva montos ni pistas.
+  MailApp.sendEmail({ to: destino_(), subject: 'Corte mensual ' + PERFIL.app, htmlBody: 'Tu corte del mes está listo en la app (Dinero).' });
   logAgent('corte', 0, 0, 'ok');
 }

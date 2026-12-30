@@ -12,9 +12,11 @@
 function sha256_(s) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
 }
-function dispositivos_() { return JSON.parse(props_().getProperty('DEVICE_TOKENS') || '[]'); }
+/** Los permisos sin nombre de equipo (pruebas viejas, guardados como 'Android') ya no valen. */
+function dispositivos_() { return JSON.parse(props_().getProperty('DEVICE_TOKENS') || '[]').filter(function (d) { return d.nombre !== 'Android'; }); }
 
 function registrarDispositivo(nombre) {
+  if (!nombre) throw new Error('Falta el nombre del equipo');
   const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
   const lista = dispositivos_().filter(function (d) { return d.nombre !== nombre; });
   lista.push({ h: sha256_(token), nombre: String(nombre || 'Android').slice(0, 40), alta: new Date().toISOString() });
