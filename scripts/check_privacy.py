@@ -19,6 +19,7 @@ GENERIC = [
     r'AIza[0-9A-Za-z_-]{30,}',                  # claves de Google API
     r'\b\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}\b', # números de tarjeta completos
     r'\b\d{18}\b',                              # CLABE
+    r'"monto"\s*:\s*\d+\.\d{2}\b',               # montos con centavos en ejemplos
     r'[A-Za-z0-9._%+-]+@(gmail|hotmail|outlook|yahoo|icloud)\.com',
 ]
 SKIP_EXT = {'.png', '.jpg', '.ico', '.webp'}

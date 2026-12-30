@@ -1,6 +1,6 @@
 /**
- * Reporte.gs — Fase 4: reporte mensual en PDF (finanzas + salud), guardado en tu Drive
- * y adjunto al correo del corte mensual. Sin apps nuevas.
+ * Reporte.gs — Fase 4: reporte mensual en PDF (finanzas + salud), que solo se crea cuando lo pides con el botón de Dinero.
+ * Nunca se genera solo ni se manda por correo.
  */
 
 function exportarMesPDF(ym) {
@@ -27,12 +27,4 @@ function exportarMesPDF(ym) {
   const carpeta = carpetas.hasNext() ? carpetas.next() : DriveApp.createFolder(PERFIL.app + ' · Reportes');
   const archivo = carpeta.createFile(blob);
   return { ok: true, texto: 'PDF guardado en Drive', url: archivo.getUrl(), blob: null };
-}
-
-/** Para el correo del corte: el PDF del mes que terminó. */
-function pdfMesAnterior_() {
-  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
-  const ym = Utilities.formatDate(d, tz_(), 'yyyy-MM');
-  const r = exportarMesPDF(ym);
-  return DriveApp.getFileById(r.url.match(/[-\w]{25,}/)[0]).getBlob();
 }
