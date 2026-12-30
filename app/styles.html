@@ -757,8 +757,9 @@ details.man[open] summary::after{transform:rotate(90deg)}
 #inbox .row.conf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
 .conf>b.num{text-align:right}.conf .x{min-width:0}.conf .x b,.conf .x span{display:block;overflow-wrap:anywhere}
 .conf .dup{color:var(--warn)}
-.conf-sel{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:8px;min-width:0}
-.conf-sel select{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--glass-strong);padding:0 10px;min-width:0;text-overflow:ellipsis}
+.conf-sel{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.conf-sel select[hidden]{display:none}
+.conf-sel select{flex:1 1 130px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--glass-strong);padding:0 10px;min-width:0;text-overflow:ellipsis}
 .conf-sel select.falta{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .conf-ac{display:flex;gap:8px;align-items:center;justify-content:flex-end}
 .conf-ac .btn{min-height:44px;width:auto}
