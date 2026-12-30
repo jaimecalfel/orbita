@@ -5,7 +5,7 @@
  */
 
 function palabras_(t) {
-  return String(t || '').toLowerCase().replace(/\[m:\w+\]/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  return notaLimpia_(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .split(/[^a-z0-9]+/).filter(function (w) { return w.length >= 4; });
 }
 
@@ -21,7 +21,7 @@ function buscarParecidos_(p, movs, excluirId) {
     return Math.abs(new Date(m.fecha) - f) <= 3 * 864e5;
   }).map(function (m) {
     const comunes = palabras_(m.nota).filter(function (w) { return pal.indexOf(w) >= 0; }).length;
-    return { id: m.id, fecha: fmtDate_(m.fecha), monto: Number(m.monto), nota: String(m.nota || '').replace(/\s*\[m:\w+\]/, ''),
+    return { id: m.id, fecha: fmtDate_(m.fecha), monto: Number(m.monto), nota: notaLimpia_(m.nota),
       cta: ctaName(m.cta), estado: Number(m.estado), segura: comunes > 0 || !pal.length };
   });
 }

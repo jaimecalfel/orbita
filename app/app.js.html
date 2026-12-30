@@ -162,7 +162,7 @@ function go2(name, precargando){
   if (name==='asistente') loadBitacora();
   if (name==='salud'){ loadSalud(); saludAuto(); }
   if (name==='super'){ loadSuper(); loadSugSuper(false); }
-  if (name==='ajustes') loadAjustes();
+  if (name==='ajustes'){ loadAjustes(); pintarPagosTel(); }
   if (name==='dia') loadDia();
   if (name==='agenda') loadSemana();
 }
@@ -355,7 +355,13 @@ function renderDinero(){
   const porConf = sinHechos(d.porConfirmar, 'm:');
   $('#inboxCard').hidden = !porConf.length;
   $('#inboxN').textContent = porConf.length;
-  $('#inbox').innerHTML = porConf.map(x=>`<div class="row"><div class="cat-ic" style="background:${CATCOL[x.catId%CATCOL.length]}">${esc(x.cat[0])}</div><div class="x"><b>${esc(String(x.nota).replace(/\s*\[m:\w+\]/,''))}</b><span class="muted small">${dShort(x.fecha)} · ${esc(x.cat)} · ${esc(x.cta)}</span></div><b class="num">${mx(x.monto)}</b><button class="icon-btn" data-ok="${x.id}" aria-label="Confirmar"><svg data-i="check" width="18"></svg></button><button class="icon-btn" data-no="${x.id}" aria-label="Descartar"><svg data-i="x" width="18"></svg></button></div>`).join('');
+  const VIA = {2:'Correo',4:'Notificación',5:'SMS'}, SIGNO = {1:'+',4:'⇄ '};
+  const cats = (sel, t)=>Object.entries((D&&D.CATS)||{}).filter(([k])=> t===1 ? (+k>=20) : (+k<20 || +k===99)).map(([k,v])=>`<option value="${k}" ${+k===+sel?'selected':''}>${esc(v.n)}</option>`).join('');
+  const ctaDe = x=> x.ctaId || ((d.cuentas||[]).concat(d.tarjetas||[]).find(c=>c && c.nombre===x.cta)||{}).id || '';
+  $('#inbox').innerHTML = porConf.map(x=>{ const cta = ctaDe(x), mueve = x.tipo===3||x.tipo===4;
+    return `<div class="row conf" data-mov="${x.id}"><div class="x"><b>${esc(notaLimpia(x.nota)||x.cat)}</b><span class="muted small">${dShort(x.fecha)}${VIA[x.origen]?' · '+VIA[x.origen]:''}${x.u4?' · ··'+esc(x.u4):''}</span>${x.duplicadoDe?`<span class="small dup">Quizá repetido: ${dShort(x.duplicadoDe.slice(0,10))}${esc(notaLimpia(x.duplicadoDe).slice(10))}</span>`:''}</div><b class="num">${SIGNO[x.tipo]||''}${x.monto.toLocaleString('es-MX',{style:'currency',currency:'MXN'})}</b>
+      <div class="conf-sel"><select data-mcta aria-label="Tarjeta o cuenta de ${esc(notaLimpia(x.nota))}" class="${cta?'':'falta'}"><option value="">¿Con qué tarjeta?</option>${opts(cta)}</select>${mueve?'':`<select data-mcat aria-label="Categoría de ${esc(notaLimpia(x.nota))}">${cats(x.catId, x.tipo)}</select>`}</div>
+      <div class="conf-ac"><button class="btn pri sm" data-ok="${x.id}">Confirmar</button><button class="icon-btn" data-no="${x.id}" aria-label="Descartar"><svg data-i="x" width="18"></svg></button></div></div>`; }).join('');
 
   // Cuentas
   CUENTAS = d.cuentas;
@@ -432,7 +438,7 @@ function renderMovs(){
   const list = M.movimientos.filter(x=>!movF || x.tipo===movF);
   const by = {}; list.forEach(x=>{ (by[x.fecha]=by[x.fecha]||[]).push(x); });
   $('#mbMovs').innerHTML = Object.keys(by).map(k=>{ const d=dObj(k); const sum = by[k].reduce((s,x)=>s+(x.tipo===1?x.monto:-x.monto),0);
-    return `<div class="dgroup"><b>${cap1(d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'}))} <span class="num" style="float:right">${mx(sum)}</span></b><div class="list">${by[k].map(x=>`<div class="row"><div class="cat-ic" style="background:${x.tipo===1?'var(--ok)':CATCOL[x.catId%CATCOL.length]}">${esc(x.cat[0])}</div><div class="x"><b>${esc(String(x.nota||x.cat).replace(/\s*\[m:\w+\]/,''))}</b><span class="muted small">${esc(x.cat)} · ${esc(x.cta)}${x.origen===2?' · correo':x.origen===3?' · asistente':''}</span></div><b class="num ${x.tipo===1?'amt-pos':''}">${x.tipo===1?'+':'−'}${mx(x.monto)}</b></div>`).join('')}</div></div>`; }).join('') || '<div class="empty">Sin movimientos en este mes. Toca + o dile al asistente “hoy gasté…”.</div>';
+    return `<div class="dgroup"><b>${cap1(d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'}))} <span class="num" style="float:right">${mx(sum)}</span></b><div class="list">${by[k].map(x=>`<div class="row"><div class="cat-ic" style="background:${x.tipo===1?'var(--ok)':CATCOL[x.catId%CATCOL.length]}">${esc(x.cat[0])}</div><div class="x"><b>${esc(notaLimpia(x.nota)||x.cat)}</b><span class="muted small">${esc(x.cat)} · ${esc(x.cta)}${x.origen===2?' · correo':x.origen===3?' · asistente':''}</span></div><b class="num ${x.tipo===1?'amt-pos':''}">${x.tipo===1?'+':'−'}${mx(x.monto)}</b></div>`).join('')}</div></div>`; }).join('') || '<div class="empty">Sin movimientos en este mes. Toca + o dile al asistente “hoy gasté…”.</div>';
 }
 
 // ---------- Mi día ----------
@@ -504,7 +510,7 @@ function verCuenta(ix){
       <button class="btn ghost" data-transfer="${c.id}">Transferir</button>
     </div>
     <h3 class="sub">Movimientos recientes</h3>
-    <div class="list compact">${movs.map(x=>`<div class="row"><div class="x"><b>${esc(String(x.nota||x.cat).replace(/\s*\[m:\w+\]/,''))}</b><span class="muted small">${dShort(x.fecha)} · ${esc(x.cat)}</span></div><b class="num ${x.tipo===1?'amt-pos':''}">${x.tipo===1?'+':x.tipo===4?'⇄ ':'−'}${mx(x.monto)}</b></div>`).join('') || '<div class="muted small">Sin movimientos este mes.</div>'}</div>`;
+    <div class="list compact">${movs.map(x=>`<div class="row"><div class="x"><b>${esc(notaLimpia(x.nota)||x.cat)}</b><span class="muted small">${dShort(x.fecha)} · ${esc(x.cat)}</span></div><b class="num ${x.tipo===1?'amt-pos':''}">${x.tipo===1?'+':x.tipo===4?'⇄ ':'−'}${mx(x.monto)}</b></div>`).join('') || '<div class="muted small">Sin movimientos este mes.</div>'}</div>`;
   $('#detalleT').textContent = c.nombre; openSheet('detalle'); paintIcons();
   if (ef) { const b = $('#detBody [data-add]'); b && b.addEventListener('click', ()=> setTimeout(()=>{ $('#fCta').value = String(c.id); }, 0)); }
 }
@@ -532,7 +538,7 @@ function verTarjeta(ix){
     </div>
     ${c.partes.length>1?`<h3 class="sub">Desglose</h3><div class="list compact">${c.partes.map(p=>`<div class="row"><div class="x"><b>${esc(p.nombre)}</b><span class="muted small">${esc(p.tipo)}${p.tasa?' · '+p.tasa+'%':' · sin intereses'}${p.minimo?' · mín '+mx(p.minimo):''}</span></div><b class="num">${mx(p.saldo)}</b></div>`).join('')}</div>`:''}
     <h3 class="sub">Movimientos recientes</h3>
-    <div class="list compact">${movs.map(x=>`<div class="row"><div class="x"><b>${esc(String(x.nota||x.cat).replace(/\s*\[m:\w+\]/,''))}</b><span class="muted small">${dShort(x.fecha)} · ${esc(x.cat)}${x.estado===2?' · por confirmar':''}</span></div><b class="num ${x.tipo===1?'amt-pos':''}">${x.tipo===1?'+':'−'}${mx(x.monto)}</b></div>`).join('') || '<div class="muted small">Sin movimientos este mes.</div>'}</div>
+    <div class="list compact">${movs.map(x=>`<div class="row"><div class="x"><b>${esc(notaLimpia(x.nota)||x.cat)}</b><span class="muted small">${dShort(x.fecha)} · ${esc(x.cat)}${x.estado===2?' · por confirmar':''}</span></div><b class="num ${x.tipo===1?'amt-pos':''}">${x.tipo===1?'+':'−'}${mx(x.monto)}</b></div>`).join('') || '<div class="muted small">Sin movimientos este mes.</div>'}</div>
     <button class="btn pri full" data-pagar="${c.id}">Registrar pago a esta tarjeta</button>`;
   $('#detalleT').textContent = c.nombre + ' ··' + (c.u4||'');
   openSheet('detalle'); paintIcons();
@@ -696,6 +702,19 @@ function renderAjustes(){
   $('#ajKcal').value = a.metas.kcal; $('#ajProt').value = a.metas.prot; $('#ajPeso').value = a.metas.peso; $('#ajAgua').value = a.metas.agua; $('#ajPasos').value = a.metaPasos;
   paintIcons();
 }
+/** Ajustes → Detectar pagos (solo en la app Android que lo incluye). */
+function pintarPagosTel(){
+  let e = null; try { e = window.AndroidApp && AndroidApp.estadoPagos ? JSON.parse(AndroidApp.estadoPagos()) : null; } catch(_){}
+  $('#notifBancoBtn').hidden = $('#pagosTelCard').hidden = !(e && e.incluido); if (!e || !e.incluido) return;
+  const txt = (on, perm)=> !on ? 'Apagado' : perm ? 'Activo' : 'Falta el permiso de Android';
+  [['notif','permisoNotif'],['sms','permisoSms']].forEach(([v,p])=>{ $('#pt-'+v).checked = e[v]; const s = $('#pt-'+v+'-e'); s.textContent = txt(e[v], e[p]); s.className = 'small ' + (e[v] ? (e[p]?'pt-ok':'pt-falta') : 'muted'); });
+  const falta = (e.notif && !e.permisoNotif) || (e.sms && !e.permisoSms);
+  $('#ptAyuda').hidden = !falta; $('#ptYa').hidden = !(e.notif||e.sms) || falta;
+  $('#ptUlt').textContent = e.enCola ? 'Hay pagos esperando internet para guardarse.' : e.ultimo ? 'Último pago detectado: ' + new Date(e.ultimo).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+}
+window.pintarPagosTel = pintarPagosTel;
+['notif','sms'].forEach(v=>$('#pt-'+v).addEventListener('change', ev=>{ try { AndroidApp.cambiarPagos(v, ev.target.checked); } catch(e){ toast('Actualiza la app Android', true); } setTimeout(pintarPagosTel, 300); }));
+pintarPagosTel();
 function leerRutinas(){ return [...document.querySelectorAll('.aj-rut')].map(el=>({ id: el.dataset.id, nombre: el.querySelector('.rn').value.trim(), cada: +el.querySelector('.rc').value, k: el.querySelector('.rk').value, cat: (AJ.rutinas[+el.dataset.i]||{}).cat||0 })); }
 
 // ---------- Notificaciones (navegador) ----------
@@ -731,6 +750,8 @@ let tt; function toast(t, bad){ $('#toastT').textContent=t; $('#toast svg').styl
 const HECHOS_K = 'hechos:v1';
 function mesTxt(ym){ const d = new Date(ym + '-15T12:00:00'); return d.toLocaleDateString('es-MX', { month:'short', year:'numeric' }); }
 function errTxt(err){ return String((err && err.message) || err || 'error').split('\n')[0].replace(/^.*?Error:\s*/, '').slice(0, 120); }
+/** La nota sin las etiquetas internas que evitan repetidos. */
+function notaLimpia(t){ return String(t||'').replace(/\s*\[[a-z]:\w+\]/g,'').trim(); }
 function hechos(){ try { const o = JSON.parse(localStorage.getItem(HECHOS_K)||'{}'), lim = Date.now() - 36*36e5; for (const k in o) if (o[k] < lim) delete o[k]; return o; } catch(e){ return {}; } }
 function marcarHecho(k, on){ const o = hechos(); if (on === false) delete o[k]; else o[k] = Date.now(); try { localStorage.setItem(HECHOS_K, JSON.stringify(o)); } catch(e){} }
 function sinHechos(arr, pre){ const o = hechos(); return (arr||[]).filter(x=>!o[pre + x.id]); }
@@ -839,9 +860,13 @@ document.addEventListener('click', e=>{
     call('registrarDiario', {animo:+a.dataset.da, energia:+e.dataset.de, nota:$('#dNota').value}).then(r=>{ toast(r.texto); loadHome(true); }); return; }
   if (T.closest('#revBtn')){ toast('Analizando tu semana…'); const rb = T.closest('#revBtn'); rb.disabled = true; call('revisionSemanalIA').then(r=>{ toast(r.texto); loadTu(); }).catch(err=>toast('Error: '+(err.message||err),true)).then(()=>{ rb.disabled = false; }); return; }
   const mo = T.closest('[data-olvidar]'); if (mo){ call('olvidar', mo.dataset.olvidar).then(()=>loadTu()); return; }
-  if (T.closest('#notifBancoBtn')){ window.AndroidApp && AndroidApp.abrirAccesoNotificaciones(); toast('Activa “Asistente” en Acceso a notificaciones'); return; }
+  if (T.closest('#notifBancoBtn')){ closeSheets(); go('ajustes'); setTimeout(()=>$('#pagosTelCard').scrollIntoView({behavior:'smooth',block:'start'}), 350); return; }
+  const pp = T.closest('[data-ptel]'); if (pp){ try { ({notif:()=>AndroidApp.abrirAccesoNotificaciones(), app:()=>AndroidApp.abrirAjustesApp(), ya:()=>{ AndroidApp.revisarPagos(); toast('Revisando mensajes…'); setTimeout(pintarPagosTel, 6000); }})[pp.dataset.ptel](); } catch(e){ toast('Actualiza la app Android', true); } return; }
   if (T.closest('[data-reintentar]')){ $('#oneLiner').textContent = 'Cargando tu día…'; loadHome(true); return; }
-  const ok = T.closest('[data-ok]'); if (ok){ const d = quitar(ok.closest('.row'), 'm:'+ok.dataset.ok); call('confirmarMovimiento', +ok.dataset.ok).then(r=>{ toast(r.texto); loadDinero(); loadHome(); }).catch(err=>{ d(); toast('No se pudo: '+errTxt(err), true); }); return; }
+  const ok = T.closest('[data-ok]'); if (ok){ const fila = ok.closest('.row'), cta = fila.querySelector('[data-mcta]'), cat = fila.querySelector('[data-mcat]');
+    if (cta && !cta.value){ cta.classList.add('falta'); cta.focus(); toast('Elige con qué tarjeta o cuenta fue', true); return; }
+    const patch = {}; if (cta) patch.cta = +cta.value; if (cat && cat.value) patch.cat = +cat.value;
+    const d = quitar(fila, 'm:'+ok.dataset.ok); call('confirmarMovimiento', +ok.dataset.ok, patch).then(r=>{ if (r && r.ok===false) d(); toast(r.texto, r && r.ok===false); loadDinero(); loadHome(); }).catch(err=>{ d(); toast('No se pudo: '+errTxt(err), true); }); return; }
   const no = T.closest('[data-no]'); if (no){ const d = quitar(no.closest('.row'), 'm:'+no.dataset.no); call('descartarMovimiento', +no.dataset.no).then(r=>{ toast(r.texto); loadDinero(); loadHome(); }).catch(err=>{ d(); toast('No se pudo: '+errTxt(err), true); }); return; }
   const io = T.closest('[data-idea-ok]'), ino = !io && T.closest('[data-idea-no]');
   if (io || ino){ const b = io || ino, id = io ? io.dataset.ideaOk : ino.dataset.ideaNo; const caja = b.closest('#ideasAll') ? b.closest('.idea-acts') : b.closest('.idea');

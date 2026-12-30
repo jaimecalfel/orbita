@@ -18,15 +18,13 @@ function leerCorreosBancarios() {
   threads.forEach(function (th) {
     th.getMessages().forEach(function (msg) {
       const id = msg.getId();
-      if (readTab(TABS.MOV).some(function (x) { return String(x.nota).indexOf('[m:' + id.slice(-6) + ']') >= 0; })) return;
+      if (readTab(TABS.MOV).some(function (x) { return String(x.nota).indexOf('[m:' + id.slice(-6) + ']') >= 0; })) return;   // sin gastar IA
       const txt = (msg.getSubject() + '\n' + msg.getPlainBody()).replace(/\s+/g, ' ').slice(0, 3000);
       const p = parseAlerta_(txt, msg.getFrom()) || parseConIA_(txt);
       if (!p || !p.monto) return;
-      appendRow(TABS.MOV, {
-        fecha: msg.getDate(), tipo: p.tipo || 2, cat: guessCat(p.comercio), cta: p.cta || ctaDeRemitente_(msg.getFrom()),
-        monto: p.monto, origen: 2, estado: 2, nota: (p.comercio || 'Cargo bancario') + ' [m:' + id.slice(-6) + ']'
-      });
-      creados++;
+      const r = registrarAviso_({ ruta: 'm', firma: id.slice(-6), fecha: msg.getDate(), monto: Number(p.monto), tipo: Number(p.tipo) || 2, retiro: !!p.retiro,
+        comercio: String(p.comercio || '').replace(/[\[\]]/g, ''), u4: p.u4 || '', cta: p.cta === undefined ? ctaDeRemitente_(msg.getFrom()) : p.cta });
+      if (r === 'nuevo') creados++;
     });
     th.addLabel(lab);
   });
@@ -72,11 +70,15 @@ function parseAlerta_(t, from) {
     com = 'Transferencia' + (receptor ? ' a ' + receptor.replace(/\s*nombre del.*$/i, '').trim() : '');
   }
   const ctas = readTab(TABS.CTA);
-  const c4 = u4 && ctas.find(function (x) { return String(x.u4) === u4; });
-  if (c4) cta = Number(c4.id);
+  const retiro = tipo === 2 && !sale && /retiro (de efectivo|en (un )?cajero|sin tarjeta)|retiraste|disposici[oó]n de efectivo/i.test(t);
+  if (retiro) { tipo = 4; const bd = BANCOS.find(function (x) { return x.re.test(from); }); if (bd && bd.debito) cta = bd.debito; }
+  const c4 = ctaPorU4_(u4);
+  if (c4) cta = c4;
   const c = ctas.find(function (x) { return Number(x.id) === cta; });
   if (tipo === 1 && c && Number(c.tipo) !== 1) tipo = 3; // lo que entra a una tarjeta es un pago
-  return { monto: monto, tipo: tipo, comercio: com, cta: cta };
+  // La terminación no es de ninguna cuenta conocida: se pregunta en vez de adivinar
+  if (u4 && !c4 && c && c.u4) cta = 0;
+  return { monto: monto, tipo: tipo, retiro: retiro, comercio: com, cta: cta, u4: u4 || '' };
 }
 
 function nombre_(s) { return String(s || '').trim().toUpperCase().split(/\s+/).sort().join(' '); }

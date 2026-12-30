@@ -1,6 +1,6 @@
 /**
  * Muse.gs — Capa "Muse": memoria viva, diario de ánimo/energía, hábitos con rachas,
- * revisión semanal cruzada, clima, proyección de mes y notificaciones bancarias del celular.
+ * revisión semanal cruzada, clima y proyección de mes.
  * Nada con montos sale de Dinero: la revisión y las ideas usan porcentajes.
  */
 
@@ -137,24 +137,6 @@ function revision() { try { return JSON.parse(getState('revision') || 'null'); }
 /** Datos para la pestaña Muse/Inicio (sin montos). */
 function muse() {
   return { memoria: memoria(), diarioHoy: diarioHoy_(), diario: diario_().slice(-30), habitos: habitos(), revision: revision(), clima: clima_() };
-}
-
-// ---------- Notificaciones bancarias leídas en el celular ----------
-/** items: [{ app, titulo, texto, t }] — llega del APK (NotificationListener). Crea movimientos por confirmar. */
-function notifBanco(items) {
-  let n = 0;
-  (items || []).forEach(function (it) {
-    const txt = (String(it.titulo || '') + ' ' + String(it.texto || '')).replace(/\s+/g, ' ').slice(0, 600);
-    const firma = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, txt + (it.t || ''))).slice(0, 8);
-    if (readTab(TABS.MOV).some(function (x) { return String(x.nota).indexOf('[n:' + firma + ']') >= 0; })) return;
-    const p = parseAlerta_(txt, String(it.app || ''));
-    if (!p || !p.monto) return;
-    appendRow(TABS.MOV, { fecha: it.t ? new Date(Number(it.t)) : new Date(), tipo: p.tipo || 2, cat: guessCat(p.comercio), cta: p.cta || 101,
-      monto: p.monto, origen: 2, estado: 2, nota: (p.comercio || 'Notificación bancaria') + ' [n:' + firma + ']' });
-    n++;
-  });
-  if (n) invalidarInicio_();
-  return { ok: true, nuevos: n };
 }
 
 /** ¿Hoy está de guardia? Se usa para silenciar ideas y sugerencias. */

@@ -42,7 +42,7 @@ const COLS = {
 };
 
 const TIPO_MOV = { 1: 'Ingreso', 2: 'Gasto', 3: 'Pago deuda', 4: 'Transferencia' };
-const ORIGEN = { 1: 'Manual', 2: 'Correo', 3: 'Chat' };
+const ORIGEN = { 1: 'Manual', 2: 'Correo', 3: 'Chat', 4: 'Notificación', 5: 'SMS' };
 const ESTADO_MOV = { 1: 'Confirmado', 2: 'Por confirmar' };
 
 
@@ -67,7 +67,7 @@ function dict() {
 }
 
 function catName(c) { return (CATS[c] && CATS[c].n) || 'Otro'; }
-function ctaName(c) { return CTAS[c] || ('Cuenta ' + c); }
+function ctaName(c) { return !c ? 'Sin cuenta' : CTAS[c] || ('Cuenta ' + c); }
 
 /** Adivina la categoría desde texto libre. */
 function guessCat(text) {

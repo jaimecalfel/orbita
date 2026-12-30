@@ -84,6 +84,7 @@ function appendRow(tab, obj) {
   const cols = COLS[tab];
   if (cols[0] === 'id' && !obj.id) obj.id = nextId_(tab);
   sh.appendRow(cols.map(function (c) { return obj[c] === undefined ? '' : obj[c]; }));
+  delete _tabs[tab];   // nextId_ la volvió a leer antes de agregar la fila
   return obj;
 }
 
@@ -98,6 +99,7 @@ function updateRow(tab, id, patch) {
     const j = cols.indexOf(k);
     if (j >= 0) sh.getRange(row._row, j + 1).setValue(patch[k]);
   });
+  delete _tabs[tab];   // lo leído arriba ya no vale: el siguiente cálculo debe ver este cambio
   return Object.assign(row, patch);
 }
 
@@ -119,6 +121,7 @@ function setState(key, value) {
   const r = readTab(TABS.EST).find(function (x) { return x.clave === key; });
   if (r) sh.getRange(r._row, 2).setValue(value);
   else sh.appendRow([key, value]);
+  delete _tabs[TABS.EST];
   if (!/^(chispas|clima)/.test(key)) invalidarInicio_();   // lo que cambia el estado se ve al instante en Inicio
 }
 
