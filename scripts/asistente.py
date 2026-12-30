@@ -8,7 +8,7 @@ Ejemplos:
   python scripts/asistente.py dinero 2026-12
   python scripts/asistente.py pestana T5                  (metas)
   python scripts/asistente.py llamar editarMeta '{"id":2,"prio":1}'
-  python scripts/asistente.py llamar escribirFila '"T3"' '{"cta":301,"monto":2255.09,"frec":15,"prox":"2027-01-01","desc":"Crédito nómina"}'
+  python scripts/asistente.py llamar escribirFila '"T3"' '{"cta":301,"monto":1000,"frec":15,"prox":"2027-01-01","desc":"Crédito nómina"}'
   python scripts/asistente.py conciliar estado.json 201   (lista de cargos [{fecha,monto,desc}])
 """
 import json, re, sys, urllib.request
