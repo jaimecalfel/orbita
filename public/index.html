@@ -775,8 +775,9 @@ details.man[open] summary::after{transform:rotate(90deg)}
 #inbox .row.conf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
 .conf>b.num{text-align:right}.conf .x{min-width:0}.conf .x b,.conf .x span{display:block;overflow-wrap:anywhere}
 .conf .dup{color:var(--warn)}
-.conf-sel{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:8px;min-width:0}
-.conf-sel select{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--glass-strong);padding:0 10px;min-width:0;text-overflow:ellipsis}
+.conf-sel{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.conf-sel select[hidden]{display:none}
+.conf-sel select{flex:1 1 130px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--glass-strong);padding:0 10px;min-width:0;text-overflow:ellipsis}
 .conf-sel select.falta{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .conf-ac{display:flex;gap:8px;align-items:center;justify-content:flex-end}
 .conf-ac .btn{min-height:44px;width:auto}
@@ -1422,7 +1423,7 @@ body.corta:not(:has(#s-asistente.on)) .fab{bottom:calc(var(--nav-h) + 22px + var
           </div>
           <button class="btn ghost sm" id="ptYa" data-ptel="ya" hidden>Revisar ahora</button>
           <p class="muted small" id="ptUlt"></p>
-          <p class="muted small">Todo se revisa dentro del teléfono. Solo se guarda el monto, el comercio, la terminación y la fecha de los pagos; los demás mensajes no se guardan ni se envían. No revisa WhatsApp ni otros chats.</p>
+          <p class="muted small">Todo se revisa dentro del teléfono. Solo se guarda el monto, el comercio, la terminación y la fecha de los pagos y transferencias; los demás mensajes no se guardan ni se envían. No revisa WhatsApp ni otros chats.</p>
         </article>
 
         <article class="card glass">
@@ -1946,9 +1947,9 @@ function renderDinero(){
   const VIA = {2:'Correo',4:'Notificación',5:'SMS'}, SIGNO = {1:'+',4:'⇄ '};
   const cats = (sel, t)=>Object.entries((D&&D.CATS)||{}).filter(([k])=> t===1 ? (+k>=20) : (+k<20 || +k===99)).map(([k,v])=>`<option value="${k}" ${+k===+sel?'selected':''}>${esc(v.n)}</option>`).join('');
   const ctaDe = x=> x.ctaId || ((d.cuentas||[]).concat(d.tarjetas||[]).find(c=>c && c.nombre===x.cta)||{}).id || '';
-  $('#inbox').innerHTML = porConf.map(x=>{ const cta = ctaDe(x), mueve = x.tipo===3||x.tipo===4;
+  $('#inbox').innerHTML = porConf.map(x=>{ const cta = ctaDe(x), deb = (d.cuentas||[]).some(c=>c && c.id===cta), va = (deb||!cta) && x.tipo!==1 && /^(transferencia|pago de tarjeta)/i.test(notaLimpia(x.nota)), otra = va && x.tipo===2, mueve = x.tipo===3||x.tipo===4;
     return `<div class="row conf" data-mov="${x.id}"><div class="x"><b>${esc(notaLimpia(x.nota)||x.cat)}</b><span class="muted small">${dShort(x.fecha)}${VIA[x.origen]?' · '+VIA[x.origen]:''}${x.u4?' · ··'+esc(x.u4):''}</span>${x.duplicadoDe?`<span class="small dup">Quizá repetido: ${dShort(x.duplicadoDe.slice(0,10))}${esc(notaLimpia(x.duplicadoDe).slice(10))}</span>`:''}</div><b class="num">${SIGNO[x.tipo]||''}${x.monto.toLocaleString('es-MX',{style:'currency',currency:'MXN'})}</b>
-      <div class="conf-sel"><select data-mcta aria-label="Tarjeta o cuenta de ${esc(notaLimpia(x.nota))}" class="${cta?'':'falta'}"><option value="">¿Con qué tarjeta?</option>${opts(cta)}</select>${mueve?'':`<select data-mcat aria-label="Categoría de ${esc(notaLimpia(x.nota))}">${cats(x.catId, x.tipo)}</select>`}</div>
+      <div class="conf-sel"><select data-mcta aria-label="Tarjeta o cuenta de ${esc(notaLimpia(x.nota))}" class="${cta?'':'falta'}"><option value="">${va?'¿De qué cuenta?':'¿Con qué tarjeta?'}</option>${va?opts(cta).replace(/>(?=[^<]+<\/option>)/g,'>De '):opts(cta)}</select>${va?`<select data-mdest aria-label="A dónde fue ${esc(notaLimpia(x.nota))}" class="${otra||x.destino?'':'falta'}"><option value="">¿A dónde fue?</option><option value="0" ${otra?'selected':''}>A otra persona (gasto)</option>${opts(x.destino).replace(/>(?=[^<]+<\/option>)/g,'>A ')}</select>`:''}${mueve&&!va?'':`<select data-mcat ${va&&!otra?'hidden':''} aria-label="Categoría de ${esc(notaLimpia(x.nota))}">${cats(x.catId, x.tipo)}</select>`}</div>
       <div class="conf-ac"><button class="btn pri sm" data-ok="${x.id}">Confirmar</button><button class="icon-btn" data-no="${x.id}" aria-label="Descartar"><svg data-i="x" width="18"></svg></button></div></div>`; }).join('');
 
   // Cuentas
@@ -2340,8 +2341,9 @@ let tt; function toast(t, bad){ $('#toastT').textContent=t; $('#toast svg').styl
 const HECHOS_K = 'hechos:v1';
 function mesTxt(ym){ const d = new Date(ym + '-15T12:00:00'); return d.toLocaleDateString('es-MX', { month:'short', year:'numeric' }); }
 function errTxt(err){ return String((err && err.message) || err || 'error').split('\n')[0].replace(/^.*?Error:\s*/, '').slice(0, 120); }
+document.addEventListener('change', e=>{ const s = e.target.closest && e.target.closest('[data-mdest]'); if (!s) return; s.classList.toggle('falta', !s.value); const c = s.parentElement.querySelector('[data-mcat]'); if (c) c.hidden = s.value !== '0'; });
 /** La nota sin las etiquetas internas que evitan repetidos. */
-function notaLimpia(t){ return String(t||'').replace(/\s*\[[a-z]:\w+\]/g,'').trim(); }
+function notaLimpia(t){ return String(t||'').replace(/\s*\[[a-zA-Z]:\w+\]/g,'').trim(); }
 function hechos(){ try { const o = JSON.parse(localStorage.getItem(HECHOS_K)||'{}'), lim = Date.now() - 36*36e5; for (const k in o) if (o[k] < lim) delete o[k]; return o; } catch(e){ return {}; } }
 function marcarHecho(k, on){ const o = hechos(); if (on === false) delete o[k]; else o[k] = Date.now(); try { localStorage.setItem(HECHOS_K, JSON.stringify(o)); } catch(e){} }
 function sinHechos(arr, pre){ const o = hechos(); return (arr||[]).filter(x=>!o[pre + x.id]); }
@@ -2455,7 +2457,10 @@ document.addEventListener('click', e=>{
   if (T.closest('[data-reintentar]')){ $('#oneLiner').textContent = 'Cargando tu día…'; loadHome(true); return; }
   const ok = T.closest('[data-ok]'); if (ok){ const fila = ok.closest('.row'), cta = fila.querySelector('[data-mcta]'), cat = fila.querySelector('[data-mcat]');
     if (cta && !cta.value){ cta.classList.add('falta'); cta.focus(); toast('Elige con qué tarjeta o cuenta fue', true); return; }
-    const patch = {}; if (cta) patch.cta = +cta.value; if (cat && cat.value) patch.cat = +cat.value;
+    const dest = fila.querySelector('[data-mdest]');
+    if (dest && !dest.value){ dest.classList.add('falta'); dest.focus(); toast('Elige a dónde fue el dinero', true); return; }
+    if (dest && dest.value === cta.value){ dest.focus(); toast('Elige dos cuentas distintas', true); return; }
+    const patch = {}; if (cta) patch.cta = +cta.value; if (dest) patch.destino = +dest.value; if (cat && cat.value) patch.cat = +cat.value;
     const d = quitar(fila, 'm:'+ok.dataset.ok); call('confirmarMovimiento', +ok.dataset.ok, patch).then(r=>{ if (r && r.ok===false) d(); toast(r.texto, r && r.ok===false); loadDinero(); loadHome(); }).catch(err=>{ d(); toast('No se pudo: '+errTxt(err), true); }); return; }
   const no = T.closest('[data-no]'); if (no){ const d = quitar(no.closest('.row'), 'm:'+no.dataset.no); call('descartarMovimiento', +no.dataset.no).then(r=>{ toast(r.texto); loadDinero(); loadHome(); }).catch(err=>{ d(); toast('No se pudo: '+errTxt(err), true); }); return; }
   const io = T.closest('[data-idea-ok]'), ino = !io && T.closest('[data-idea-no]');

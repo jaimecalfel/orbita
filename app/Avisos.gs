@@ -4,14 +4,15 @@
  *
  * El teléfono lee y filtra: aquí solo llegan datos ya separados (monto, comercio, terminación), nunca el mensaje.
  * Etiquetas en la nota (la app no las muestra): [m:…] correo, [n:…] app del banco, [w:…] otra app o cartera,
- * [s:…] SMS, [c:…] app de mensajes, [t:1234] terminación de la tarjeta.
+ * [s:…] SMS, [c:…] app de mensajes, [t:1234] terminación de la tarjeta, [d:102] cuenta propia a la que llegó.
+ * En mayúscula ([N:…], [M:…]) es el aviso del banco que RECIBE el dinero.
  */
 const RUTAS_TEL_ = { n: 4, w: 4, s: 5, c: 5 };      // origen en T1: 4 notificación, 5 SMS (2 = correo)
 const NOTA_SIN_DATO_ = 'Cargo bancario';
 
 function esAviso_(m) { return [2, 4, 5].indexOf(Number(m.origen)) >= 0; }
-function notaLimpia_(t) { return String(t || '').replace(/\s*\[[a-z]:\w+\]/g, '').trim(); }
-function etiquetas_(t) { return (String(t || '').match(/\[[a-z]:\w+\]/g) || []).join(' '); }
+function notaLimpia_(t) { return String(t || '').replace(/\s*\[[a-zA-Z]:\w+\]/g, '').trim(); }
+function etiquetas_(t) { return (String(t || '').match(/\[[a-zA-Z]:\w+\]/g) || []).join(' '); }
 function u4DeNota_(t) { return (String(t || '').match(/\[t:(\d{4})\]/) || [])[1] || ''; }
 function esRetiro_(m) { return Number(m.tipo) === 4 && /^retiro\b/i.test(String(m.nota || '')); }
 
@@ -33,17 +34,21 @@ function ctaDeAviso_(p) {
   if (!b) return 0;
   const propias = [b.cta, b.debito].filter(Boolean).map(filaCta_).filter(Boolean);
   if (p.u4 && propias.some(function (c) { return c.u4; })) return 0;     // es otra tarjeta de ese banco
+  if (p.tipo === 1 && propias.length === 1) return Number(propias[0].id);
   const debito = p.retiro ? true : p.debito;
   if (debito === undefined || debito === null) return propias.length === 1 ? Number(propias[0].id) : 0;
   const c = propias.filter(function (x) { return (Number(x.tipo) === 1) === debito; });
   return c.length === 1 ? Number(c[0].id) : 0;
 }
 
+/** Letra de la etiqueta: mayúscula si avisa el banco que recibe. */
+function letra_(p) { return p.tipo === 1 || (p.tipo === 3 && esCredito_(p.cta)) ? p.ruta.toUpperCase() : p.ruta; }
+
 /** ¿El movimiento m es el mismo pago que p, visto por otra vía? */
 function mismoPago_(m, p) {
   if (!esAviso_(m) || Math.abs(Number(m.monto) - p.monto) > 0.009) return false;
   if ((Number(m.tipo) === 1) !== (p.tipo === 1)) return false;
-  if (String(m.nota).indexOf('[' + p.ruta + ':') >= 0) return false;       // la misma vía ya avisó: es otro pago igual
+  if (String(m.nota).indexOf('[' + letra_(p) + ':') >= 0) return false;       // la misma vía ya avisó: es otro pago igual
   const dif = Math.abs(new Date(m.fecha) - p.fecha);
   if (dif > 30 * 36e5) return false;
   const u4 = u4DeNota_(m.nota);
@@ -55,17 +60,31 @@ function mismoPago_(m, p) {
   return generico || dif <= 10 * 6e4 || pa.some(function (w) { return pb.indexOf(w) >= 0; });
 }
 
-/** Un banco avisa que salió la transferencia y el otro que recibió el pago de la tarjeta: es un solo pago. */
-function pagoCruzado_(m, p) {
-  if (!esAviso_(m) || Number(m.estado) !== 2 || Math.abs(Number(m.monto) - p.monto) > 0.009) return false;
-  if (Math.abs(new Date(m.fecha) - p.fecha) > 3 * 864e5) return false;
-  const sale = function (tipo, nota, cta) { const c = filaCta_(cta); return c && Number(c.tipo) === 1 && (tipo === 3 || ((tipo === 2 || tipo === 4) && /^transferencia/i.test(nota))); };
-  const entra = function (tipo, cta) { const c = filaCta_(cta); return tipo === 3 && c && Number(c.tipo) !== 1; };
-  return (sale(Number(m.tipo), String(m.nota), m.cta) && entra(p.tipo, p.cta)) || (entra(Number(m.tipo), m.cta) && sale(p.tipo, p.comercio, p.cta));
+/** ¿Es el lado de donde sale el dinero? Una transferencia o pago hecho desde una cuenta de débito. */
+function esSalida_(m) {
+  const c = filaCta_(m.cta), t = Number(m.tipo);
+  return !!c && Number(c.tipo) === 1 && (t === 3 || ((t === 2 || t === 4) && /^transferencia/i.test(m.nota)));
+}
+/** ¿Es el lado donde entra? Un depósito que no es nómina ni devolución, o el pago recibido en una tarjeta. */
+function esEntrada_(m) {
+  const c = filaCta_(m.cta), t = Number(m.tipo);
+  return !!c && (t === 1 ? !/n[oó]mina|devoluci/i.test(m.nota) : t === 3 && Number(c.tipo) !== 1);
+}
+function plazoCruce_(cta) { const c = filaCta_(cta); return c && Number(c.tipo) !== 1 ? 3 * 864e5 : 30 * 36e5; }   // una tarjeta tarda más en avisar
+function ctaDestino_(m) { return Number((String(m.nota || '').match(/\[d:(\d+)\]/) || [])[1]) || 0; }
+function esCredito_(cta) { const c = filaCta_(cta); return !!c && Number(c.tipo) !== 1; }
+function textoDestino_(cta) { return (esCredito_(cta) ? 'Pago de tarjeta → ' : 'Transferencia → ') + ctaName(cta); }
+
+/** Salió de una cuenta tuya y entró a otra: es el mismo dinero, ni gasto ni ingreso. q = p con su nota. */
+function cruce_(m, q) {
+  if (!esAviso_(m) || Number(m.estado) === 9 || ctaDestino_(m) || Math.abs(Number(m.monto) - q.monto) > 0.009 || Number(m.cta) === Number(q.cta)) return null;
+  const par = esSalida_(m) && esEntrada_(q) ? { sale: m, entra: q } : esSalida_(q) && esEntrada_(m) ? { sale: q, entra: m } : null;
+  if (!par || (q.destino && par.sale === q && Number(m.cta) !== q.destino)) return null;
+  return Math.abs(new Date(m.fecha) - q.fecha) <= plazoCruce_(par.entra.cta) ? par : null;
 }
 
 /**
- * p = { ruta, firma, fecha: Date, monto, tipo, retiro, comercio, cta (0 = no se sabe), u4 }
+ * p = { ruta, firma, fecha: Date, monto, tipo, retiro, comercio, cta (0 = no se sabe), u4, destino (cuenta propia, si se sabe) }
  * Devuelve 'nuevo', 'unido' (ya había llegado por otra vía) o 'visto' (el mismo aviso otra vez).
  */
 function registrarAviso_(p) {
@@ -77,9 +96,13 @@ function registrarAviso_(p) {
   });
 }
 function registrarAvisoYa_(p) {
-  const tag = '[' + p.ruta + ':' + p.firma + ']', movs = readTab(TABS.MOV);
-  if (movs.some(function (m) { return String(m.nota).indexOf(tag) >= 0; })) return 'visto';
-  const tel = RUTAS_TEL_[p.ruta], texto = p.retiro ? 'Retiro a efectivo → ' + ctaName(CTA_EFECTIVO) : (p.comercio || NOTA_SIN_DATO_);
+  const id = ':' + p.firma + ']', movs = readTab(TABS.MOV);
+  if (movs.some(function (m) { return String(m.nota).indexOf(p.ruta + id) >= 0 || String(m.nota).indexOf(p.ruta.toUpperCase() + id) >= 0; })) return 'visto';
+  if (p.destino && (p.destino === Number(p.cta) || !filaCta_(p.destino))) p.destino = 0;
+  if (p.destino) p.tipo = 4;
+  if (p.tipo === 1 && esCredito_(p.cta) && !/devoluci/i.test(p.comercio)) { p.tipo = 3; p.comercio = 'Pago de tarjeta'; }
+  const tag = '[' + letra_(p) + id;
+  const tel = RUTAS_TEL_[p.ruta], texto = p.retiro ? 'Retiro a efectivo → ' + ctaName(CTA_EFECTIVO) : p.destino ? textoDestino_(p.destino) : (p.comercio || NOTA_SIN_DATO_);
   const cerca = function (a, b) { return Math.abs(new Date(a.fecha) - p.fecha) - Math.abs(new Date(b.fecha) - p.fecha); };
 
   const m = movs.filter(function (x) { return mismoPago_(x, p); }).sort(cerca)[0];
@@ -97,19 +120,36 @@ function registrarAvisoYa_(p) {
     updateRow(TABS.MOV, m.id, patch);
     return 'unido';
   }
-  const x = movs.filter(function (y) { return pagoCruzado_(y, p); }).sort(cerca)[0];
+  // El otro banco avisa de una transferencia que ya está unida: solo se anota
+  const u = movs.filter(function (y) { return esAviso_(y) && ctaDestino_(y) && ctaDestino_(y) === Number(p.cta) && letra_(p) !== p.ruta && Math.abs(Number(y.monto) - p.monto) < 0.01 &&
+    String(y.nota).indexOf('[' + letra_(p) + ':') < 0 && Math.abs(new Date(y.fecha) - p.fecha) <= plazoCruce_(p.cta); }).sort(cerca)[0];
+  if (u) { updateRow(TABS.MOV, u.id, { nota: u.nota + ' ' + tag }); return 'unido'; }
+
+  const q = Object.assign({}, p, { nota: p.comercio || NOTA_SIN_DATO_ });
+  const x = movs.filter(function (y) { return cruce_(y, q); }).sort(cerca)[0];
   if (x) {
-    const pEntra = Number((filaCta_(p.cta) || {}).tipo) !== 1, entra = pEntra ? p.cta : x.cta, sale = pEntra ? x.cta : p.cta;
-    updateRow(TABS.MOV, x.id, { tipo: 4, cat: 99, cta: sale, nota: 'Pago de tarjeta → ' + ctaName(entra) + ' ' + etiquetas_(x.nota).replace(/\s*\[t:\d+\]/, '') + ' ' + tag });
+    const par = cruce_(x, q), entra = Number(par.entra.cta);
+    // Si ya lo habías confirmado como gasto o ingreso, se deshace y vuelve a Por confirmar como transferencia
+    reflejar_(x, -1);
+    updateRow(TABS.MOV, x.id, { tipo: 4, cat: 99, estado: 2, cta: Number(par.sale.cta), fecha: new Date(par.sale.fecha),
+      nota: textoDestino_(entra) + ' ' + etiquetas_(x.nota).replace(/\s*\[t:\d+\]/, '').trim() + ' ' + tag + ' [d:' + entra + ']' });
     return 'unido';
   }
   appendRow(TABS.MOV, { fecha: p.fecha, tipo: p.retiro ? 4 : (p.tipo || 2), cat: p.retiro || p.tipo === 3 || p.tipo === 4 ? 99 : guessCat(p.comercio), cta: p.cta || '',
-    monto: p.monto, origen: tel || 2, estado: 2, nota: texto + ' ' + tag + (p.u4 ? ' [t:' + p.u4 + ']' : '') });
+    monto: p.monto, origen: tel || 2, estado: 2, nota: texto + ' ' + tag + (p.u4 ? ' [t:' + p.u4 + ']' : '') + (p.destino ? ' [d:' + p.destino + ']' : '') });
   return 'nuevo';
 }
 
+/** Cuenta tuya a la que va una transferencia: por terminación, o por banco solo si el aviso ya dice que es tuya. 0 = no se sabe. */
+function destinoPropio_(u4, banco, esMia) {
+  const c = ctaPorU4_(u4); if (c) return c;
+  const b = esMia && !u4 && banco && BANCOS.find(function (x) { return x.re.test(banco); });
+  if (!b) return 0;
+  return b.debito || (filaCta_(b.cta) ? b.cta : 0);
+}
+
 /**
- * Pagos detectados en el teléfono: [{ id, ruta, monto, tipo, retiro, comercio, u4, banco, debito, usd, t }].
+ * Pagos detectados en el teléfono: [{ id, ruta, monto, tipo, retiro, comercio, u4, banco, debito, usd, t, u4d, bancoD }] (u4d y bancoD = a dónde fue).
  * Un aviso con datos que no cuadran se ignora: nunca detiene a los demás.
  */
 function notifBanco(items) {
@@ -123,6 +163,7 @@ function notifBanco(items) {
       debito: typeof it.debito === 'boolean' ? it.debito : null,
       comercio: (String(it.comercio || '').replace(/[\[\]<>]/g, '').replace(/^[=+@-]+/, '').trim().slice(0, 60) + (it.usd === true ? ' (en dólares: revisa el monto)' : '')).trim() };
     p.cta = ctaDeAviso_(p);
+    p.destino = p.retiro || p.tipo === 1 || p.tipo === 3 ? 0 : destinoPropio_(it.u4d, String(it.bancoD || '').slice(0, 40), p.tipo === 4);
     const r = registrarAviso_(p);
     if (r === 'nuevo') nuevos++; else if (r === 'unido') unidos++;
   });

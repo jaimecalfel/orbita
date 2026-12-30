@@ -18,12 +18,12 @@ function leerCorreosBancarios() {
   threads.forEach(function (th) {
     th.getMessages().forEach(function (msg) {
       const id = msg.getId();
-      if (readTab(TABS.MOV).some(function (x) { return String(x.nota).indexOf('[m:' + id.slice(-6) + ']') >= 0; })) return;   // sin gastar IA
+      if (readTab(TABS.MOV).some(function (x) { return String(x.nota).toLowerCase().indexOf('[m:' + id.slice(-6).toLowerCase() + ']') >= 0; })) return;   // sin gastar IA
       const txt = (msg.getSubject() + '\n' + msg.getPlainBody()).replace(/\s+/g, ' ').slice(0, 3000);
       const p = parseAlerta_(txt, msg.getFrom()) || parseConIA_(txt);
       if (!p || !p.monto) return;
       const r = registrarAviso_({ ruta: 'm', firma: id.slice(-6), fecha: msg.getDate(), monto: Number(p.monto), tipo: Number(p.tipo) || 2, retiro: !!p.retiro,
-        comercio: String(p.comercio || '').replace(/[\[\]]/g, ''), u4: p.u4 || '', cta: p.cta === undefined ? ctaDeRemitente_(msg.getFrom()) : p.cta });
+        comercio: String(p.comercio || '').replace(/[\[\]]/g, ''), u4: p.u4 || '', cta: p.cta === undefined ? ctaDeRemitente_(msg.getFrom()) : p.cta, destino: p.destino || 0 });
       if (r === 'nuevo') creados++;
     });
     th.addLabel(lab);
@@ -57,7 +57,7 @@ function parseAlerta_(t, from) {
   if (/pago a (tu )?tarjeta|pago recibido a tu tarjeta/i.test(t)) tipo = 3;
   let com = ((t.match(/(?:en|comercio:?|establecimiento:?)\s+([A-Z0-9*][A-Z0-9 *.&'-]{2,40})/) || [])[1] || '').trim();
   let u4 = (t.match(/(?:terminaci[oó]n|con terminaci[oó]n|\*{2,})\s?(\d{4})/i) || [])[1];
-  let cta = ctaDeRemitente_(from);
+  let cta = ctaDeRemitente_(from), destino = 0;
   if (sale) {
     u4 = (t.match(/cuenta (?:de )?origen[^$]{0,80}?\*+\s?(\d{4})/i) || [])[1];
     const banco = BANCOS.find(function (x) { return x.re.test(from); });
@@ -67,18 +67,22 @@ function parseAlerta_(t, from) {
     const para = nombre_(((t.match(/nombre del destinatario:\s*([^|:$]{3,60})/i) || [])[1] || '').trim().split(/\s+/).slice(0, yo.split(' ').length).join(' '));
     if (yo && yo === para) tipo = 4;                     // a otra cuenta propia: no es un gasto
     const receptor = (t.match(/banco receptor:\s*([^|:$]{3,40})/i) || [])[1];
+    const u4d = (t.match(/cuenta (?:de )?destino[^$]{0,80}?\*+\s?(\d{4})/i) || [])[1];
+    destino = destinoPropio_(u4d, receptor || '', tipo === 4);
     com = 'Transferencia' + (receptor ? ' a ' + receptor.replace(/\s*nombre del.*$/i, '').trim() : '');
   }
   const ctas = readTab(TABS.CTA);
   const retiro = tipo === 2 && !sale && /retiro (de efectivo|en (un )?cajero|sin tarjeta)|retiraste|disposici[oó]n de efectivo/i.test(t);
   if (retiro) { tipo = 4; const bd = BANCOS.find(function (x) { return x.re.test(from); }); if (bd && bd.debito) cta = bd.debito; }
+  // Lo que entra por transferencia llega a la cuenta de débito del banco, no a su tarjeta
+  if (tipo === 1) { const be = BANCOS.find(function (x) { return x.re.test(from); }); if (be && be.debito) cta = be.debito; }
   const c4 = ctaPorU4_(u4);
   if (c4) cta = c4;
   const c = ctas.find(function (x) { return Number(x.id) === cta; });
   if (tipo === 1 && c && Number(c.tipo) !== 1) tipo = 3; // lo que entra a una tarjeta es un pago
   // La terminación no es de ninguna cuenta conocida: se pregunta en vez de adivinar
   if (u4 && !c4 && c && c.u4) cta = 0;
-  return { monto: monto, tipo: tipo, retiro: retiro, comercio: com, cta: cta, u4: u4 || '' };
+  return { monto: monto, tipo: tipo, retiro: retiro, comercio: com, cta: cta, u4: u4 || '', destino: destino };
 }
 
 function nombre_(s) { return String(s || '').trim().toUpperCase().split(/\s+/).sort().join(' '); }
