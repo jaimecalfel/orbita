@@ -756,8 +756,10 @@ details.man[open] summary::after{transform:rotate(90deg)}
 @media (max-width:420px){.sup-tot b{font-size:17px}.sup-tot>div{padding:8px}}
 
 /* ===== Tarjetas IA con foto real y enlace a la fuente (dic-2026) ===== */
-.chispa-media{display:block;border-radius:12px;overflow:hidden;margin-bottom:4px}
-.chispa-media .chispa-img{margin:0;display:block}
+.chispa-media{position:relative;display:grid;place-items:center;aspect-ratio:21/9;font-size:38px;text-decoration:none;border-radius:12px;overflow:hidden;margin-bottom:4px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 30%,transparent),color-mix(in srgb,var(--accent) 8%,transparent))}
+img.foto{opacity:0;transition:opacity .25s ease}
+img.foto.lista{opacity:1}
+.chispa-media .chispa-img{position:absolute;inset:0;height:100%;margin:0;display:block}
 .chispa .idea-acts{flex-wrap:wrap;align-items:center}
 .link.fuente{margin-left:auto;min-height:44px;display:inline-flex;align-items:center;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sug-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:-2px 0 10px}

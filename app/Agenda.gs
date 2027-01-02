@@ -182,6 +182,21 @@ function completarTarea(id) {
   return { ok: true, texto: 'Tarea completada ✓' };
 }
 
+/**
+ * Una sola vez: marca como completados los pendientes que salieron de sugerencias de la app sobre caminar, escaleras,
+ * ejercicio y retos ("Plan: …"). No se borran (siguen en Completadas de Google Tasks) ni se tocan los que escribió el usuario.
+ */
+function quitarRetos_() {
+  const P = props_(); if (P.getProperty('RETOS_V1')) return;
+  let n = 0;
+  listarTareas().forEach(function (t) {
+    if (!/^Plan: /.test(t.notas) || !/^\d+\. /.test(t.titulo)) return;
+    if (!/^Plan: (micro-?)?reto\b/i.test(t.notas) && !RE_META_PASOS_.test(t.titulo) && !RE_BIENESTAR_.test(t.titulo + ' ' + t.notas)) return;
+    Tasks.Tasks.patch({ status: 'completed' }, taskListId_(), t.id); n++;
+  });
+  P.setProperty('RETOS_V1', String(n || '0'));
+}
+
 /** Migra pendientes antiguos de T9 a Google Tasks (una vez). */
 function migrarPendientesATasks() {
   let n = 0;

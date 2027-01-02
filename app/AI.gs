@@ -104,6 +104,7 @@ function contextoBreve_() {
   const g = estadoGuardia(new Date());
   const pg = proximasGuardias(10).filter(function (x) { return x.estado === 'guardia'; }).map(function (x) { return x.fecha; }).join(', ');
   return 'Hoy: ' + r.hoy + ' (' + dia + ', zona America/Mexico_City). Hoy: ' + (g || 'rol de guardias sin configurar') + '. Próximas guardias: ' + (pg || '—') + '.\n' +
+    'No crees pendientes ni planes de ejercicio, pasos, escaleras, hidratación o hábitos por tu cuenta: solo si te lo pide en ese mensaje.\n' +
     'Reglas de captura: "hoy gasté X en Y" → registrar_movimiento; "ya compré X / no compré Y" → marcar_comprados; "agrega X al súper / se me acabó X" → agregar_super_texto; "mañana tengo…/el fin haré…" con hora → agregar_evento, sin hora → agregar_tarea con fecha. Confirma en una línea qué registraste.\n' +
     'Categorías: ' + cats + '\nCuentas: ' + ctas + '\n' +
     'Tiendas:' + Object.keys(TIENDAS).map(function (k) { return k + '=' + TIENDAS[k]; }).join(', ') + '\n' +
