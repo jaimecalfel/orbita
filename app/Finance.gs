@@ -112,7 +112,21 @@ function proximosPagos(dias) {
     const n = Math.round((d - hoy) / 864e5);
     if (n >= 0) out.push({ fecha: fmtDate_(d), dias: n, desc: descPago_(p), monto: Number(p.monto), cta: p.cta });
   });
-  return out.filter(function (x) { return x.dias <= dias; }).sort(function (a, b) { return a.dias - b.dias; });
+  return unirPrestamos_(out.filter(function (x) { return x.dias <= dias; }).sort(function (a, b) { return a.dias - b.dias; }));
+}
+
+/** "Préstamo Banco 1" → "Préstamo Banco" (solo préstamos y créditos numerados). */
+function sinNumero_(d) { d = String(d || ''); return /pr[eé]stamo|cr[eé]dito/i.test(d) ? d.replace(/\s+#?\d{1,2}$/, '') : d; }
+/** Préstamos numerados del mismo banco que se cobran el mismo día = un solo pago con el monto sumado. */
+function unirPrestamos_(items) {
+  const por = {}, out = [];
+  items.forEach(function (x) {
+    const base = sinNumero_(x.desc); if (base === String(x.desc)) { out.push(x); return; }
+    const k = base + '|' + x.fecha, y = por[k];
+    if (y) { y.monto = Math.round((Number(y.monto) + Number(x.monto)) * 100) / 100; if (y.clave) y.clave += ',' + x.clave; return; }
+    x.desc = base; por[k] = x; out.push(x);
+  });
+  return out;
 }
 
 function nextDay_(from, day) {
@@ -190,6 +204,9 @@ function planPagos() {
     const y = items.find(function (z) { return z !== x && z.clave[0] === 'c' && z.u4 === x.u4 && z.fecha === x.fecha; });
     if (y) { y.partes = (y.partes || [{ desc: 'mínimo', monto: y.monto }]).concat({ desc: 'meses sin intereses', monto: x.monto }); y.monto = Math.round((y.monto + x.monto) * 100) / 100; y.clave += ',' + x.clave; items.splice(i, 1); }
   }
+  // Los préstamos que se cobran solos y solo cambian de número se ven como uno
+  const autos = unirPrestamos_(items.filter(function (x) { return x.auto; }));
+  for (let i = items.length - 1; i >= 0; i--) if (items[i].auto && autos.indexOf(items[i]) < 0) items.splice(i, 1);
   // Solo la primera fecha de cada pago se puede marcar como pagada
   const vistos = {};
   items.forEach(function (x) { const k = x.clave.split(',')[0]; x.puede = !x.auto && !vistos[k]; vistos[k] = 1; });
@@ -353,12 +370,12 @@ function resumen() {
 /** Pantalla de Inicio: agenda del día, guardia, tareas, pagos, próximos y presupuesto resumido. */
 function inicio(forzar) {
   const cache = CacheService.getScriptCache();
-  if (!forzar) { const c = cache.get('inicio_v1'); if (c) return JSON.parse(c); }
+  if (!forzar) { const c = cache.get('inicio_v2'); if (c) return JSON.parse(c); }
   const gen = cache.get('inicio_gen');
   const out = inicioCalc_();
   // Si algo cambió mientras se calculaba (descartaste una tarjeta, completaste un pendiente…), no se guarda
   // esta versión vieja en caché: así lo resuelto no "regresa".
-  try { if (cache.get('inicio_gen') === gen) cache.put('inicio_v1', JSON.stringify(out), 21600); } catch (e) {}
+  try { if (cache.get('inicio_gen') === gen) cache.put('inicio_v2', JSON.stringify(out), 21600); } catch (e) {}
   return out;
 }
 
@@ -368,9 +385,10 @@ function inicioCalc_() {
   const hoy = new Date(); const man = new Date(hoy); man.setDate(man.getDate() + 1);
   let agendaHoy = [], agendaMan = [], tareas = [], err = [];
   try { agendaHoy = agendaDias(hoy, 1); agendaMan = agendaDias(man, 1); } catch (e) { err.push('Calendar: ' + e.message); }
+  try { quitarRetos_(); } catch (e) {}
   try { tareas = listarTareas(); } catch (e) { err.push('Tasks: ' + e.message); tareas = r.pendientes.map(function (p) { return { id: 't9-' + p.id, titulo: p.desc, due: '' }; }); }
   // Fuera de Dinero no viajan montos: ideas financieras solo en Dinero
-  const ideas = readTab(TABS.IDE).filter(function (i) { return Number(i.estado) === 1 && !esIdeaFinanciera_(i); }).slice(-3).reverse()
+  const ideas = readTab(TABS.IDE).filter(function (i) { return Number(i.estado) === 1 && String(i.fuente) !== 'chispa' && !esIdeaFinanciera_(i); }).slice(-3).reverse()
     .map(function (i) { return { id: i.id, tipo: TIPO_IDEA[i.tipo], tipoId: Number(i.tipo), titulo: i.titulo, detalle: i.detalle, accion: i.accion }; });
   const porConfirmar = readTab(TABS.MOV).filter(function (m) { return Number(m.estado) === 2; }).length;
   const gHoy = estadoGuardia(hoy), gMan = estadoGuardia(man), plan = planDia();
@@ -392,7 +410,7 @@ function inicioCalc_() {
 /** Pantalla Dinero (estilo Mobills) para un mes 'YYYY-MM'. */
 function esIdeaFinanciera_(i) { return String(i.fuente) === 'finanzas' || Number(i.tipo) === 4 || /\$\s?\d/.test(String(i.titulo) + ' ' + String(i.detalle)); }
 /** "Límite Banco" → "Pago tarjeta Banco"; "Crédito nómina" → "Pago crédito nómina". */
-function nombrePago_(d) { d = String(d || '').replace(/^Límite\s+/, ''); return /^pago/i.test(d) ? d : (/cr[eé]dito/i.test(d) ? 'Pago ' + d.charAt(0).toLowerCase() + d.slice(1) : 'Pago tarjeta ' + d); }
+function nombrePago_(d) { d = String(d || '').replace(/^Límite\s+/, ''); return /^pago/i.test(d) ? d : (/cr[eé]dito|pr[eé]stamo/i.test(d) ? 'Pago ' + d.charAt(0).toLowerCase() + d.slice(1) : 'Pago tarjeta ' + d); }
 
 function dinero(ym) {
   const now = new Date();

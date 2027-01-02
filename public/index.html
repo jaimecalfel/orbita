@@ -774,8 +774,10 @@ details.man[open] summary::after{transform:rotate(90deg)}
 @media (max-width:420px){.sup-tot b{font-size:17px}.sup-tot>div{padding:8px}}
 
 /* ===== Tarjetas IA con foto real y enlace a la fuente (dic-2026) ===== */
-.chispa-media{display:block;border-radius:12px;overflow:hidden;margin-bottom:4px}
-.chispa-media .chispa-img{margin:0;display:block}
+.chispa-media{position:relative;display:grid;place-items:center;aspect-ratio:21/9;font-size:38px;text-decoration:none;border-radius:12px;overflow:hidden;margin-bottom:4px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 30%,transparent),color-mix(in srgb,var(--accent) 8%,transparent))}
+img.foto{opacity:0;transition:opacity .25s ease}
+img.foto.lista{opacity:1}
+.chispa-media .chispa-img{position:absolute;inset:0;height:100%;margin:0;display:block}
 .chispa .idea-acts{flex-wrap:wrap;align-items:center}
 .link.fuente{margin-left:auto;min-height:44px;display:inline-flex;align-items:center;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sug-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:-2px 0 10px}
@@ -2193,12 +2195,14 @@ function renderCoach(){
 const DIA_S = f => { const d = dObj(f); return DIA[d.getDay()] + ' ' + d.getDate(); };
 
 // ---------- Tarjetas: agrupar por terminación y ver detalle ----------
+/** "Préstamo Banco 1" y "Préstamo Banco 2" se ven como uno solo. */
+const sinNum = n => /pr[eé]stamo|cr[eé]dito/i.test(n||'') ? String(n).replace(/\s+#?\d{1,2}$/, '') : n;
 function agruparTarjetas(lista){
   const g = {};
-  lista.forEach(c=>{ const k = c.u4 ? 'u'+c.u4 : 'id'+c.id; (g[k] = g[k] || []).push(c); });
+  lista.forEach(c=>{ const k = c.u4 ? 'u'+c.u4 : sinNum(c.nombre) !== c.nombre ? 'n'+sinNum(c.nombre) : 'id'+c.id; (g[k] = g[k] || []).push(c); });
   return Object.values(g).map(partes=>{
     const base = partes.find(p=>p.linea) || partes[0];
-    const nombre = partes.length > 1 ? (base.nombre.split(' ')[0]) : base.nombre;
+    const nombre = partes.length > 1 ? (base.u4 ? base.nombre.split(' ')[0] : sinNum(base.nombre)) : base.nombre;
     return { id: base.id, ids: partes.map(p=>+p.id), nombre, u4: base.u4, tipo: base.tipo, partes,
       saldo: partes.reduce((s,p)=>s+p.saldo,0), linea: base.linea, tasa: base.tasa, corte: base.corte, limite: base.limite,
       minimo: partes.reduce((s,p)=>s+(p.minimo||0),0) };
@@ -2896,19 +2900,26 @@ function deslizable(el, op){
 // Reserva local: lo que el servidor ya generó y aún no has visto. Al abrir se muestra al instante
 // (siempre tarjetas nuevas) y en segundo plano se marcan las vistas y se pide la siguiente reserva.
 let CH = [], chI = 0, chUlt = 0, chCargando = false;
-const CHIMG = {};
 const lsJ = (k, d)=>{ try { const v = JSON.parse(localStorage.getItem(k)||'null'); return v==null ? d : v; } catch(e){ return d; } };
 const lsS = (k, v)=>{ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
 const urlS = u => /^https:\/\//.test(String(u||'')) ? String(u) : '';   // solo https (imágenes y fuentes de tarjetas IA)
-function imgChispa(c){
-  if (!c || c.img || CHIMG[c.id] !== undefined) return; let off = 0; try { off = +localStorage.getItem('img:off') || 0; } catch(e){} if (Date.now() < off) return;
-  CHIMG[c.id] = null; call('imagenIA', (c.titulo||'') + '. ' + (c.detalle||'')).then(r=>{ if (r && r.img){ CHIMG[c.id] = r.img; if (CH[chI] && CH[chI].id === c.id) { const d = $('#chispaDeck .chispa'); if (d && !d.querySelector('.chispa-img')) d.insertAdjacentHTML('afterbegin', `<img class="chispa-img" alt="" src="${r.img}">`); } } else { try { localStorage.setItem('img:off', Date.now() + 12*3600e3); } catch(e){} } }).catch(()=>{});
+/** Fotos de tarjetas: se descargan en cuanto llega la reserva, antes de mostrarse. Mientras llega (o si falla) se ve el emoji, nunca un hueco. */
+const FOTOS = {};
+function precargaFotos(arr){
+  (arr||[]).forEach(c=>{ const u = urlS(c && c.img); if (!u || FOTOS[u]) return;
+    const im = new Image(); FOTOS[u] = im; im.referrerPolicy = 'no-referrer';
+    im.onload = ()=>{ im.lista = true; const l = lsJ('fotos:listas', []).filter(x=>x!==u); l.push(u); lsS('fotos:listas', l.slice(-40)); };
+    im.onerror = ()=>{ im.mala = true; setTimeout(()=>{ delete FOTOS[u]; }, 60000); };   // sin señal: se vuelve a intentar
+    im.src = u; });
 }
+/** Primero las tarjetas cuya foto ya está en el teléfono (o que no llevan foto). */
+function fotosListasPrimero(arr){ const l = new Set(lsJ('fotos:listas', [])), ok = c=>!urlS(c.img) || l.has(c.img); return arr.filter(ok).concat(arr.filter(c=>!ok(c))); }
+function fotoHtml(c, cls){ const u = urlS(c.img), f = FOTOS[u]; if (!u || (f && f.mala)) return '';
+  return `<img class="foto ${cls||''} ${f && f.lista ? 'lista' : ''}" decoding="async" referrerpolicy="no-referrer" alt="" src="${esc(u)}" onload="this.classList.add('lista')" onerror="this.remove()">`; }
 function chispaHtml(c){
   const pasos = c.pasos || [], url = urlS(c.url), img = urlS(c.img);
-  const media = img ? `<a class="chispa-media" ${url?`href="${esc(url)}" target="_blank" rel="noopener"`:''}><img class="chispa-img" loading="lazy" referrerpolicy="no-referrer" alt="" src="${esc(img)}" onerror="this.parentNode.remove()"></a>`
-    : CHIMG[c.id] ? `<img class="chispa-img" alt="" src="${CHIMG[c.id]}">` : '';
-  return `<div class="chispa">${media}<span class="tp">${esc(c.emoji||'✦')} ${esc(c.tipo||'idea')}</span><b>${esc(sinMonto(c.titulo))}</b>${c.detalle?`<p>${esc(sinMonto(c.detalle))}</p>`:''}${pasos.length?`<ol>${pasos.map(p=>`<li>${esc(sinMonto(p))}</li>`).join('')}</ol>`:''}<div class="idea-acts"><button class="btn pri sm" data-chispa-ok>${pasos.length?'Hacerlo plan':'Guardar'}</button><button class="btn ghost sm" data-chispa-next>Otra</button>${url?`<a class="link small fuente" href="${esc(url)}" target="_blank" rel="noopener">${esc(c.busqueda?'Buscar receta':c.fuente?('Ver en '+c.fuente):'Ver más')} ↗</a>`:''}</div></div>`;
+  const media = img ? `<a class="chispa-media" ${url?`href="${esc(url)}" target="_blank" rel="noopener"`:''}><span aria-hidden="true">${esc(c.emoji||'✦')}</span>${fotoHtml(c,'chispa-img')}</a>` : '';
+  return `<div class="chispa">${media}<span class="tp">${esc(c.emoji||'✦')} ${esc(c.tipo||'idea')}</span><b>${esc(sinMonto(c.titulo))}</b>${c.detalle?`<p>${esc(sinMonto(c.detalle))}</p>`:''}${pasos.length?`<ol>${pasos.map(p=>`<li>${esc(sinMonto(p))}</li>`).join('')}</ol>`:''}<div class="idea-acts"><button class="btn pri sm" data-chispa-ok>Guardar</button><button class="btn ghost sm" data-chispa-next>Otra</button>${url?`<a class="link small fuente" href="${esc(url)}" target="_blank" rel="noopener">${esc(c.busqueda?'Buscar receta':c.fuente?('Ver en '+c.fuente):'Ver más')} ↗</a>`:''}</div></div>`;
 }
 /** Marca como vista la tarjeta que se muestra: sale de la reserva y se avisa al servidor en la siguiente llamada. */
 function chispaVista(c){
@@ -2920,7 +2931,7 @@ function pintarChispa(dir){
   const deck = $('#chispaDeck'); if (!deck || !CH.length) return;
   if (chI < 0) chI = 0;
   if (chI >= CH.length){ loadChispas(true); return; }
-  deck.innerHTML = chispaHtml(CH[chI]); imgChispa(CH[chI]); chispaVista(CH[chI]);
+  deck.innerHTML = chispaHtml(CH[chI]); chispaVista(CH[chI]);
   const card = deck.firstElementChild;
   if (dir && card){ card.classList.add(dir > 0 ? 'entra-der' : 'entra-izq'); card.addEventListener('animationend', ()=>card.classList.remove('entra-der','entra-izq'), {once:true}); }
   if (GUARDADAS.has(CH[chI].id)){ const ok = card.querySelector('[data-chispa-ok]'); if (ok){ ok.textContent = 'Guardada ✓'; ok.disabled = true; } }
@@ -2940,7 +2951,7 @@ function rellenarChispas(){
     lsS('chispas:vistas', lsJ('chispas:vistas', []).filter(id=>vistas.indexOf(id) < 0));
     const vis = new Set(lsJ('chispas:vistas', [])), res = lsJ('chispas:res2', []), ya = new Set(res.map(c=>c.id));
     ((r && r.chispas) || []).forEach(c=>{ if (!ya.has(c.id) && !vis.has(c.id)) res.push(c); });
-    lsS('chispas:res2', res.slice(0, 12));
+    lsS('chispas:res2', res.slice(0, 12)); precargaFotos(res.slice(0, 12));
     const enDeck = new Set(CH.map(c=>c.id)); res.forEach(c=>{ if (!enDeck.has(c.id)) CH.push(c); });
     if (CH.length) pintarDots();
   }).catch(()=>{});
@@ -2949,10 +2960,10 @@ function loadChispas(forzar){
   if (chCargando) return; if (!forzar && CH.length && Date.now() - chUlt < 90000) return;
   chUlt = Date.now();
   const res = lsJ('chispas:res2', []);
-  if (res.length){ CH = res.slice(); chI = 0; pintarChispa(); lsS('chispas:ultimo', CH); chCargando = true; rellenarChispas().finally(()=>{ chCargando = false; }); return; }
+  if (res.length){ CH = fotosListasPrimero(res); precargaFotos(CH); chI = 0; pintarChispa(); lsS('chispas:ultimo', CH); chCargando = true; rellenarChispas().finally(()=>{ chCargando = false; }); return; }
   chCargando = true;
   if (!CH.length) { const d = $('#chispaDeck'); if (d) d.innerHTML = '<div class="muted small">Pensando en ideas nuevas para ti…</div>'; }
-  call('chispas', lsJ('chispas:vistas', []), false).then(r=>{ const n = (r && r.chispas) || []; if (n.length){ CH = n; chI = 0; lsS('chispas:ultimo', n); pintarChispa(); } return rellenarChispas(); })
+  call('chispas', lsJ('chispas:vistas', []), false).then(r=>{ const n = (r && r.chispas) || []; if (n.length){ CH = fotosListasPrimero(n); precargaFotos(CH); chI = 0; lsS('chispas:ultimo', n); pintarChispa(); } return rellenarChispas(); })
     .catch(err=>{ if (!CH.length){ const u = lsJ('chispas:ultimo', []); if (u.length){ CH = u; chI = 0; pintarChispa(); } else falla('#chispaDeck', err, 'loadChispasForzar'); } })
     .finally(()=>{ chCargando = false; });
 }
@@ -2968,9 +2979,9 @@ document.addEventListener('click', e=>{
 let SG = [], sgCargando = false, sgUlt = 0;
 const sgT = ()=> +(lsJ('sug:tienda', 1)) === 2 ? 2 : 1;
 function sugSuperHtml(c){
-  const url = urlS(c.url), img = urlS(c.img), ings = c.ingredientes || [];
+  const url = urlS(c.url), ings = c.ingredientes || [];
   const tot = ings.reduce((s,x)=>s+(x.precio||0)*(x.cant||1), 0);
-  const media = `<a class="sugc-img" ${url?`href="${esc(url)}" target="_blank" rel="noopener"`:''}><span aria-hidden="true">${esc(c.emoji||'🛒')}</span>${img?`<img loading="lazy" referrerpolicy="no-referrer" alt="" src="${esc(img)}" onerror="this.remove()">`:''}</a>`;
+  const media = `<a class="sugc-img" ${url?`href="${esc(url)}" target="_blank" rel="noopener"`:''}><span aria-hidden="true">${esc(c.emoji||'🛒')}</span>${fotoHtml(c)}</a>`;
   const meta = [c.tiempo, c.kcal?('~'+c.kcal+' kcal'):'', c.prot?(c.prot+' g prot'):'', c.minutos?(c.minutos+' min'):''].filter(Boolean).join(' · ');
   return `<article class="sugc">${media}<div class="sugc-b"><span class="tp">${esc(meta)}</span><b>${esc(c.titulo)}</b>${c.detalle?`<p>${esc(c.detalle)}</p>`:''}`+
     (ings.length?`<details><summary>${ings.length} ${ings.length===1?'ingrediente':'ingredientes'}${tot?' · ≈ '+mx(tot):''}</summary><ul>${ings.map(x=>`<li>${x.cant>1?x.cant+' × ':''}${esc(x.prod)}${x.precio?` <span class="muted num">${mx(x.precio)}</span>`:''}</li>`).join('')}</ul></details>`:'')+
@@ -2990,7 +3001,7 @@ function rellenarSugSuper(t){
     lsS('sug:vistas:'+t, lsJ('sug:vistas:'+t, []).filter(id=>vistas.indexOf(id) < 0));
     const vis = new Set(lsJ('sug:vistas:'+t, [])), res = lsJ('sug:res2:'+t, []), ya = new Set(res.map(c=>c.id));
     ((r && r.tarjetas) || []).forEach(c=>{ if (!ya.has(c.id) && !vis.has(c.id) && !SG.some(x=>x.id===c.id)) res.push(c); });
-    lsS('sug:res2:'+t, res.slice(0, 8));
+    lsS('sug:res2:'+t, res.slice(0, 8)); precargaFotos(res.slice(0, 8));
   }).catch(()=>{});
 }
 function loadSugSuper(forzar){

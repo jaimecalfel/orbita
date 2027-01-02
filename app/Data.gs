@@ -134,4 +134,4 @@ function logAgent(accion, tin, tout, detalle) {
 function fmtDate_(d) { return Utilities.formatDate(new Date(d), tz_(), 'yyyy-MM-dd'); }
 
 /** Caché de la pantalla de Inicio (2 min). Cualquier cambio en el Sheet la invalida. */
-function invalidarInicio_() { try { const c = CacheService.getScriptCache(); c.remove('inicio_v1'); c.put('inicio_gen', Utilities.getUuid(), 21600); } catch (e) {} }
+function invalidarInicio_() { try { const c = CacheService.getScriptCache(); c.remove('inicio_v2'); c.put('inicio_gen', Utilities.getUuid(), 21600); } catch (e) {} }

@@ -96,13 +96,11 @@ function atencion_(c) {
     const sal = readTab(TABS.SAL); const ult = {};
     sal.forEach(function (r) { const t = Number(r.tipo), f = new Date(r.fecha); if (!ult[t] || f > ult[t]) ult[t] = f; });
     const dias = function (t) { return ult[t] ? Math.floor((now - ult[t]) / 864e5) : null; };
-    const dp = dias(1), dt = dias(2), de = dias(7);
+    const dp = dias(1), dt = dias(2);   // sin avisos de ejercicio: al usuario le atosigan
     if (dp !== null && dp >= 7) out.push({ id: 'peso', tono: 'media', icono: 'scale', titulo: 'Llevas ' + dp + ' días sin pesarte',
       detalle: 'Tu tendencia y la fecha estimada de tu meta salen de ese registro.', acc: [{ t: 'Registrar peso', go: 'salud', tab: 'Mediciones' }] });
     if (dt !== null && dt >= 7) out.push({ id: 'ta', tono: 'media', icono: 'heart', titulo: 'Llevas ' + dt + ' días sin medir tu presión',
       detalle: 'Una medición por semana basta para ver si sigues en meta.', acc: [{ t: 'Registrar presión', go: 'salud', tab: 'Mediciones' }] });
-    if (de !== null && de >= 4 && c.guardiaHoy === 'libre' && H < 20) out.push({ id: 'ejercicio-' + hoy, tono: 'media', icono: 'walk', titulo: 'Llevas ' + de + ' días sin ejercicio',
-      detalle: 'Hoy estás libre de guardia: con 20 minutos basta.', acc: [{ t: 'Ver mi plan', go: 'salud', tab: 'Ejercicio' }] });
     if (H >= 18) {
       const m = metasSalud_(); let prot = 0, n = 0;
       readTab(TABS.COM).forEach(function (x) { if (fmtDate_(x.fecha) === hoy) { prot += Number(x.prot) || 0; n++; } });

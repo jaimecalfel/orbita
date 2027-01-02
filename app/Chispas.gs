@@ -1,7 +1,7 @@
 /**
  * Chispas.gs — Tarjeta "Tu asistente sugiere": aportes de IA que cambian en cada ingreso.
  *
- * - Cada vez que abres Inicio llega una tanda distinta (ideas, planes de 3 pasos, retos, comida,
+ * - Cada vez que abres Inicio llega una tanda distinta (ideas, planes de 3 pasos, comida,
  *   ejercicio, tiempo libre, aprendizaje, pareja/familia, orden), mezclada al azar.
  * - Se genera con Gemini (gratis, con búsqueda de Google) en tandas de 12 y se guarda una reserva
  *   (poolTarjetas_ en Nutri.gs). La app muestra al abrir la reserva que ya trae (nuevas) y en segundo
@@ -12,7 +12,7 @@
 
 const CHISPA_ENFOQUES = [
   'un plan de 3 pasos para hoy según su energía', 'una comida rica y alta en proteína fácil de preparar', 'un ejercicio corto que quepa en su día (casa o gym)',
-  'algo para descansar mejor después de guardia', 'un plan de ocio barato para su próximo día libre en su ciudad', 'un micro-reto de hábitos de 7 días',
+  'algo para descansar mejor después de guardia', 'un plan de ocio barato para su próximo día libre en su ciudad',
   'una idea para organizar su semana alrededor de las guardias', 'un tema de su especialidad para repasar 20 minutos', 'un detalle para su pareja o familia',
   'algo para su bienestar mental (respiración, gratitud, pausa)', 'una idea de meal prep para la semana', 'una caminata o actividad al aire libre según el clima',
   'una lectura, podcast o película recomendada', 'un truco de productividad para la residencia', 'una idea para ordenar su casa o pendientes en 15 minutos',
@@ -50,9 +50,9 @@ function generarChispas_(hist) {
     'Lo de comida, snacks, súper y ejercicio debe seguir AL PIE DE LA LETRA su perfil de nutrición (lista blanca, marcas, rutina, 1,700 kcal; nada de la lista NUNCA). ' +
     'Cuando sea una receta, lectura, video, lugar o rutina, busca una página REAL y pon su enlace exacto en "url" (recetas de sitios mexicanos como Kiwilimón, Cocina Delirante o Recetas Nestlé, adaptadas a su perfil). ' +
     'Adáptalos a su día y su energía; si tiene guardia, cosas cortas y prácticas. Nada genérico ("toma agua" no sirve; "lleva 2 botellas de 1 L y termina una antes de las 14:00" sí). ' +
-    'NUNCA menciones dinero, montos, precios, deudas ni finanzas. No repitas ni parafrasees estos títulos recientes: ' + JSON.stringify((hist || []).slice(-40)) + '. ' +
+    'Son ideas opcionales: nada de retos, rachas ni metas diarias de pasos. NUNCA menciones dinero, montos, precios, deudas ni finanzas. No repitas ni parafrasees estos títulos recientes: ' + JSON.stringify((hist || []).slice(-40)) + '. ' +
     'Contexto: ' + JSON.stringify(ctx) + '. ' +
-    'Responde SOLO un JSON array: [{"tipo":"plan|comida|ejercicio|descanso|ocio|reto|aprender|familia|orden|mente","emoji":"1 emoji","titulo":"≤55 caracteres","detalle":"≤180 caracteres","pasos":["≤70","≤70","≤70"] o [],"url":"https://... o vacío","fuente":"nombre del sitio o vacío","imgq":"objeto o lugar CONCRETO y fotografiable en 1 o 2 palabras, como el título de un artículo de Wikipedia sobre una cosa (ej. Jícama, Natación, Parque, Cine, Agua potable); nunca personas, fechas ni conceptos; vacío si la tarjeta es abstracta (planes, familia, mente)"}]';
+    'Responde SOLO un JSON array: [{"tipo":"plan|comida|ejercicio|descanso|ocio|aprender|familia|orden|mente","emoji":"1 emoji","titulo":"≤55 caracteres","detalle":"≤180 caracteres","pasos":["≤70","≤70","≤70"] o [],"url":"https://... o vacío","fuente":"nombre del sitio o vacío","imgq":"objeto o lugar CONCRETO y fotografiable en 1 o 2 palabras, como el título de un artículo de Wikipedia sobre una cosa (ej. Jícama, Natación, Parque, Cine, Agua potable); nunca personas, animales, fechas ni conceptos (en posturas con nombre de animal, como gato-camello, escribe Yoga o Estiramiento); vacío si la tarjeta es abstracta (planes, familia, mente)"}]';
   const r = gemini_(prompt, { buscar: true, temperatura: 1.05, etiqueta: 'chispas',
     sistema: 'Perfil de nutrición y ejercicio (síguelo en todo lo de comida y ejercicio; en estas tarjetas NUNCA menciones precios ni montos):\n' + perfilNutri_() });
   let r2 = r, arr = (jsonDe_(r.text, []) || []).filter(function (c) { return c && c.titulo; });
@@ -72,16 +72,12 @@ function generarChispas_(hist) {
     .map(function (c) { if (!/comida|receta|snack|cocina|ejercicio|ocio/i.test(c.tipo || '')) delete c.img; return c; });   // temas abstractos: solo emoji
 }
 
-/** Guardar una chispa: si trae pasos, cada paso se vuelve tarea (hoy, mañana, pasado); si no, queda como idea. */
+/** Guardar una chispa: queda en Ideas con sus pasos. Nunca crea pendientes (al usuario le atosigan). */
 function guardarChispa(c) {
   c = c || {};
   if (!c.titulo) throw new Error('Sugerencia vacía');
-  if (c.pasos && c.pasos.length) {
-    const d = new Date();
-    c.pasos.slice(0, 4).forEach(function (p, i) { const f = new Date(d); f.setDate(d.getDate() + i); agregarTarea({ titulo: (i + 1) + '. ' + p, fecha: fmtDate_(f), notas: 'Plan: ' + c.titulo }); });
-    return { ok: true, texto: 'Plan guardado: ' + c.pasos.length + ' pendientes en Google Tasks' };
-  }
-  appendRow(TABS.IDE, { fecha: new Date(), tipo: 1, titulo: String(c.titulo).slice(0, 80), detalle: String(c.detalle || '').slice(0, 300), accion: 'ninguna', estado: 1, fuente: 'chispa' });
+  const pasos = (Array.isArray(c.pasos) ? c.pasos : []).slice(0, 4).map(function (p, i) { return (i + 1) + '. ' + p; }).join(' ');
+  appendRow(TABS.IDE, { fecha: new Date(), tipo: 1, titulo: String(c.titulo).slice(0, 80), detalle: (String(c.detalle || '') + (pasos ? ' ' + pasos : '')).trim().slice(0, 600), accion: 'ninguna', estado: 1, fuente: 'chispa' });
   return { ok: true, texto: 'Guardada en Ideas' };
 }
 
