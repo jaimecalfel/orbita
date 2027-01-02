@@ -458,18 +458,60 @@
 
     <!-- ===== AJUSTES ===== -->
     <section class="screen" id="s-ajustes" aria-labelledby="h-ajustes">
-      <div class="hello"><h1 id="h-ajustes">Ajustes</h1><p>Personaliza dónde se guarda cada cosa, tus rutinas y tus recordatorios.</p></div>
-      <div class="grid">
-        <article class="card glass">
-          <h2><span class="ttl"><svg data-i="bell" width="18"></svg> Notificaciones</span></h2>
-          <div class="kv"><span>Avisos en este dispositivo<br><span class="muted small" id="notifEstado">–</span></span><button class="btn pri sm" id="notifBtn" style="width:auto">Activar</button></div>
-          <p class="muted small">En el Fold los avisos los da la app Android aunque esté cerrada. En la PC aparecen mientras la página o la app instalada estén abiertas.</p>
-        </article>
-
-        <article class="card glass" id="pagosTelCard" hidden>
-          <h2><span class="ttl"><svg data-i="wallet" width="18"></svg> Detectar pagos</span></h2>
-          <p class="muted small">Encuentra compras, cobros y retiros en los avisos de tus bancos y te los deja en Dinero, en “Por confirmar”. Si ya llegó por correo, no se repite.</p>
-          <label class="kv" for="pt-notif"><span>Notificaciones<br><span class="small" id="pt-notif-e">–</span></span><input type="checkbox" class="tog" id="pt-notif"></label>
+      <div class="hello"><h1 id="h-ajustes">Ajustes</h1></div>
+      <div class="aj-wrap" id="ajWrap">
+        <nav class="aj-menu" aria-label="Apartados de Ajustes">
+        <h2 class="aj-gt">General</h2>
+        <div class="card glass aj-lista">
+          <button class="aj-fila" data-aj="apariencia"><span class="aj-ic" style="--c:#5b5bd6"><svg data-i="moon" width="19"></svg></span><span class="x"><b>Apariencia y acceso</b><span class="muted small" data-ajr="apariencia">–</span></span><svg data-i="right" width="18" class="aj-ch"></svg></button>
+          <button class="aj-fila" data-aj="avisos"><span class="aj-ic" style="--c:#d0453e"><svg data-i="bell" width="19"></svg></span><span class="x"><b>Avisos y correo diario</b><span class="muted small" data-ajr="avisos">–</span></span><svg data-i="right" width="18" class="aj-ch"></svg></button>
+          <button class="aj-fila" data-aj="pagos" id="ajPagosFila" hidden><span class="aj-ic" style="--c:#1f8a5b"><svg data-i="wallet" width="19"></svg></span><span class="x"><b>Detectar pagos</b><span class="muted small" data-ajr="pagos">–</span></span><svg data-i="right" width="18" class="aj-ch"></svg></button>
+        </div>
+        <h2 class="aj-gt">Mi día y mi salud</h2>
+        <div class="card glass aj-lista">
+          <button class="aj-fila" data-aj="med"><span class="aj-ic" style="--c:#c2408f"><svg data-i="pill" width="19"></svg></span><span class="x"><b>Medicamentos</b><span class="muted small" data-ajr="med">–</span></span><svg data-i="right" width="18" class="aj-ch"></svg></button>
+          <button class="aj-fila" data-aj="metas"><span class="aj-ic" style="--c:#d9485f"><svg data-i="heart" width="19"></svg></span><span class="x"><b>Metas de salud</b><span class="muted small" data-ajr="metas">–</span></span><svg data-i="right" width="18" class="aj-ch"></svg></button>
+          <button class="aj-fila" data-aj="rut"><span class="aj-ic" style="--c:#0f8a8a"><svg data-i="repeat" width="19"></svg></span><span class="x"><b>Rutinas personales</b><span class="muted small" data-ajr="rut">–</span></span><svg data-i="right" width="18" class="aj-ch"></svg></button>
+          <button class="aj-fila" data-aj="cal"><span class="aj-ic" style="--c:#2f74d0"><svg data-i="calendar" width="19"></svg></span><span class="x"><b>Calendarios</b><span class="muted small" data-ajr="cal">–</span></span><svg data-i="right" width="18" class="aj-ch"></svg></button>
+        </div>
+        <h2 class="aj-gt">Inteligencia artificial</h2>
+        <div class="card glass aj-lista">
+          <button class="aj-fila" data-aj="ia"><span class="aj-ic duo"><i data-logo="gemini"></i><i data-logo="claude"></i></span><span class="x"><b>Gemini y Claude</b><span class="muted small" data-ajr="ia">–</span></span><svg data-i="right" width="18" class="aj-ch"></svg></button>
+          <button class="aj-fila" data-aj="saldo"><span class="aj-ic logo"><i data-logo="claude"></i></span><span class="x"><b>Saldo de Claude</b><span class="muted small" data-ajr="saldo">–</span></span><svg data-i="right" width="18" class="aj-ch"></svg></button>
+          <button class="aj-fila" data-aj="auto"><span class="aj-ic" style="--c:#7a5af0"><svg data-i="spark" width="19"></svg></span><span class="x"><b>Rutinas del asistente</b><span class="muted small" data-ajr="auto">–</span></span><svg data-i="right" width="18" class="aj-ch"></svg></button>
+        </div>
+        </nav>
+        <div class="aj-det">
+        <section class="aj-p" data-ajp="apariencia" aria-labelledby="ajh-apariencia" hidden>
+          <header class="aj-h"><button class="icon-btn" data-aj-volver aria-label="Volver a Ajustes"><svg data-i="left" width="20"></svg></button><div class="x"><h2 id="ajh-apariencia" tabindex="-1">Apariencia y acceso</h2><p class="muted small">Cómo se ve la app y cómo se protege.</p></div></header>
+          <article class="card glass">
+            <h3>Tema</h3>
+            <div class="aj-op tres" role="radiogroup" aria-label="Tema"><label><input type="radio" name="ajTema" value=""><span>Automático</span></label><label><input type="radio" name="ajTema" value="light"><span><svg data-i="sun" width="17"></svg>Claro</span></label><label><input type="radio" name="ajTema" value="dark"><span><svg data-i="moon" width="17"></svg>Oscuro</span></label></div>
+            <p class="muted small">Automático usa el mismo tema que tu teléfono o tu PC.</p>
+          </article>
+          <article class="card glass" id="ajAcceso">
+            <h3>Acceso</h3>
+            <div class="kv" data-de="lockToggle"><span>Bloqueo de la app<br><span class="muted small">Huella en el teléfono, Windows Hello en la PC</span></span><button class="btn sm" data-aj-click="lockToggle" id="ajLock">Activar</button></div>
+            <div class="kv" data-de="healthBtn"><span>Permisos de salud<br><span class="muted small">Pasos, sueño y ejercicio de Samsung Health</span></span><button class="btn sm" data-aj-click="healthBtn">Revisar</button></div>
+            <div class="kv" data-de="signOutBtn"><span>Cuenta de Google<br><span class="muted small">Cierra la sesión solo en este dispositivo</span></span><button class="btn ghost sm" data-aj-click="signOutBtn">Cerrar sesión</button></div>
+          </article>
+        </section>
+        <section class="aj-p" data-ajp="avisos" aria-labelledby="ajh-avisos" hidden>
+          <header class="aj-h"><button class="icon-btn" data-aj-volver aria-label="Volver a Ajustes"><svg data-i="left" width="20"></svg></button><div class="x"><h2 id="ajh-avisos" tabindex="-1">Avisos y correo diario</h2><p class="muted small">Lo que te llega al teléfono, a la PC y a tu correo.</p></div></header>
+          <article class="card glass">
+            <h3>Notificaciones</h3>
+            <div class="kv"><span>Avisos en este dispositivo<br><span class="muted small" id="notifEstado">–</span></span><button class="btn pri sm" id="notifBtn" style="width:auto">Activar</button></div>
+            <p class="muted small">En el Fold los avisos los da la app Android aunque esté cerrada. En la PC aparecen mientras la página o la app instalada estén abiertas.</p>
+          </article>
+          <article class="card glass">
+            <h3>Correo diario</h3>
+            <div class="kv"><span>Brief de la mañana<br><span class="muted small">Llega solo cada día a las 6 am</span></span><button class="btn sm" id="briefPrueba">Enviarme uno ahora</button></div>
+          </article>
+        </section>
+        <section class="aj-p" data-ajp="pagos" aria-labelledby="ajh-pagos" hidden>
+          <header class="aj-h"><button class="icon-btn" data-aj-volver aria-label="Volver a Ajustes"><svg data-i="left" width="20"></svg></button><div class="x"><h2 id="ajh-pagos" tabindex="-1">Detectar pagos</h2><p class="muted small">Encuentra compras, cobros y retiros en los avisos de tus bancos y los deja en Dinero, en “Por confirmar”. Si ya llegó por correo, no se repite.</p></div></header>
+          <article class="card glass" id="pagosTelCard" hidden>
+                    <label class="kv" for="pt-notif"><span>Notificaciones<br><span class="small" id="pt-notif-e">–</span></span><input type="checkbox" class="tog" id="pt-notif"></label>
           <label class="kv" for="pt-sms"><span>Mensajes SMS<br><span class="small" id="pt-sms-e">–</span></span><input type="checkbox" class="tog" id="pt-sms"></label>
           <div class="pt-ayuda" id="ptAyuda" hidden>
             <b class="small">Si Android dice “Ajuste restringido”</b>
@@ -479,83 +521,93 @@
           <button class="btn ghost sm" id="ptYa" data-ptel="ya" hidden>Revisar ahora</button>
           <p class="muted small" id="ptUlt"></p>
           <p class="muted small">Todo se revisa dentro del teléfono. Solo se guarda el monto, el comercio, la terminación y la fecha de los pagos y transferencias; los demás mensajes no se guardan ni se envían. No revisa WhatsApp ni otros chats.</p>
-        </article>
-
-        <article class="card glass">
-          <h2><span class="ttl"><svg data-i="pill" width="18"></svg> Medicamentos</span></h2>
-          <div class="field"><label for="ajMedTxt">Qué tomas</label><input id="ajMedTxt" placeholder="Ej. Medicamento 1 + Medicamento 2"></div>
-          <div class="row2">
+          </article>
+        </section>
+        <section class="aj-p" data-ajp="med" data-ajg aria-labelledby="ajh-med" hidden>
+          <header class="aj-h"><button class="icon-btn" data-aj-volver aria-label="Volver a Ajustes"><svg data-i="left" width="20"></svg></button><div class="x"><h2 id="ajh-med" tabindex="-1">Medicamentos</h2><p class="muted small">Solo es un recordatorio de la app: no se agrega a tu Google Calendar ni a Tasks.</p></div></header>
+          <article class="card glass">
+            <label class="kv" for="ajMedOn"><span>Recordatorio diario</span><input type="checkbox" class="tog" id="ajMedOn"></label>
+            <div class="field"><label for="ajMedTxt">Qué tomas</label><input id="ajMedTxt" placeholder="Ej. Medicamento 1 + Medicamento 2"></div>
             <div class="field"><label for="ajMedHora">Hora del recordatorio</label><input id="ajMedHora" type="time"></div>
-            <div class="field"><label for="ajMedOn">Recordatorio</label><label class="kv" style="border:0;padding:0;min-height:48px"><span>Activo</span><input type="checkbox" class="tog" id="ajMedOn"></label></div>
+          </article>
+        </section>
+        <section class="aj-p" data-ajp="metas" data-ajg aria-labelledby="ajh-metas" hidden>
+          <header class="aj-h"><button class="icon-btn" data-aj-volver aria-label="Volver a Ajustes"><svg data-i="left" width="20"></svg></button><div class="x"><h2 id="ajh-metas" tabindex="-1">Metas de salud</h2><p class="muted small">Con esto se calculan tus avances en Salud.</p></div></header>
+          <article class="card glass">
+            <h3>Alimentación</h3>
+            <label class="aj-num" for="ajKcal"><span class="aj-ic" style="--c:#d0762a"><svg data-i="utensils" width="18"></svg></span><span class="x">Calorías por día</span><span class="aj-u"><input id="ajKcal" inputmode="numeric"><span class="muted small">kcal</span></span></label>
+            <label class="aj-num" for="ajProt"><span class="aj-ic" style="--c:#7a5af0"><svg data-i="egg" width="18"></svg></span><span class="x">Proteína por día</span><span class="aj-u"><input id="ajProt" inputmode="numeric"><span class="muted small">g</span></span></label>
+            <label class="aj-num" for="ajAgua"><span class="aj-ic" style="--c:#2f74d0"><svg data-i="drop" width="18"></svg></span><span class="x">Agua por día</span><span class="aj-u"><input id="ajAgua" inputmode="numeric"><span class="muted small">ml</span></span></label>
+          </article>
+          <article class="card glass">
+            <h3>Cuerpo y actividad</h3>
+            <label class="aj-num" for="ajPeso"><span class="aj-ic" style="--c:#0f8a8a"><svg data-i="scale" width="18"></svg></span><span class="x">Peso meta</span><span class="aj-u"><input id="ajPeso" inputmode="decimal"><span class="muted small">kg</span></span></label>
+            <label class="aj-num" for="ajPasos"><span class="aj-ic" style="--c:#1f8a5b"><svg data-i="walk" width="18"></svg></span><span class="x">Pasos por día</span><span class="aj-u"><input id="ajPasos" inputmode="numeric"><span class="muted small">pasos</span></span></label>
+          </article>
+        </section>
+        <section class="aj-p" data-ajp="rut" data-ajg aria-labelledby="ajh-rut" hidden>
+          <header class="aj-h"><button class="icon-btn" data-aj-volver aria-label="Volver a Ajustes"><svg data-i="left" width="20"></svg></button><div class="x"><h2 id="ajh-rut" tabindex="-1">Rutinas personales</h2><p class="muted small">Cosas que repites cada cierto número de días. Con las palabras clave se detectan solas en tus gastos.</p></div></header>
+          <article class="card glass">
+            <div id="ajRutinas"></div>
+            <button class="btn sm" id="ajRutAdd"><svg data-i="plus" width="17"></svg>Agregar rutina</button>
+          </article>
+        </section>
+        <section class="aj-p" data-ajp="cal" data-ajg aria-labelledby="ajh-cal" hidden>
+          <header class="aj-h"><button class="icon-btn" data-aj-volver aria-label="Volver a Ajustes"><svg data-i="left" width="20"></svg></button><div class="x"><h2 id="ajh-cal" tabindex="-1">Calendarios</h2><p class="muted small">En qué calendario se guarda cada cosa y cómo se llama.</p></div></header>
+          <div id="ajCals" class="aj-pila"></div>
+          <article class="card glass"><h3>Guardias</h3><p class="muted small">Se leen de tu calendario Familia (eventos con “Guardia” en el título) y el día siguiente cuenta como posguardia. La app no crea guardias.</p></article>
+        </section>
+        <section class="aj-p" data-ajp="ia" data-ajg aria-labelledby="ajh-ia" hidden>
+          <header class="aj-h"><button class="icon-btn" data-aj-volver aria-label="Volver a Ajustes"><svg data-i="left" width="20"></svg></button><div class="x"><h2 id="ajh-ia" tabindex="-1">Gemini y Claude</h2><p class="muted small">Elige qué inteligencia artificial atiende cada parte de la app.</p></div></header>
+          <div class="aj-ias">
+            <article class="card glass aj-prov"><i data-logo="gemini"></i><div class="x"><b>Gemini</b><span class="small" id="geminiEstado"></span></div><span class="aj-tag">Gratis</span><p class="muted small">En su nivel gratuito, Google puede usar lo que le envías para mejorar sus productos.</p><span class="small" id="ajNGemini"></span></article>
+            <article class="card glass aj-prov"><i data-logo="claude"></i><div class="x"><b>Claude</b><span class="small" id="ajClaudeSaldo"></span></div><span class="aj-tag">De pago</span><p class="muted small">Recomendado para lo que lleva dinero, para que esas cifras no pasen por Gemini.</p><span class="small" id="ajNClaude"></span></article>
           </div>
-          <p class="muted small">Solo es un recordatorio de la app: no se agrega a tu Google Calendar ni a Tasks.</p>
-        </article>
-
-        <article class="card glass span2-md">
-          <h2><span class="ttl"><svg data-i="calendar" width="18"></svg> Calendario por apartado</span></h2>
-          <div id="ajCals"></div>
-        </article>
-
-        <article class="card glass span2-md">
-          <h2><span class="ttl"><svg data-i="repeat" width="18"></svg> Rutinas</span><button class="btn ghost sm" id="ajRutAdd">+ Agregar</button></h2>
-          <div id="ajRutinas"></div>
-          <p class="muted small">“Palabras” sirve para detectar la rutina sola en tus gastos (ej. lavandería, barber).</p>
-        </article>
-
-        <article class="card glass span2-md">
-          <h2><span class="ttl"><svg data-i="spark" width="18"></svg> Rutinas del asistente</span></h2>
-          <p class="muted small">Lo que el asistente hace solo a la hora que digas; el resultado te espera en Inicio y en la conversación. También puedes pedirlas en el chat: “cada domingo a las 6 pm arma mi menú”. No registran gastos ni mueven dinero.</p>
-          <div id="progList"></div>
-          <div class="prog-form">
-            <div class="field"><label for="progIns">Qué debe hacer</label><input id="progIns" maxlength="400" placeholder="Ej. Dime qué días de la semana puedo hacer ejercicio"></div>
+          <div id="ajIA" class="aj-pila"></div>
+        </section>
+        <section class="aj-p" data-ajp="saldo" data-ajg aria-labelledby="ajh-saldo" hidden>
+          <header class="aj-h"><button class="icon-btn" data-aj-volver aria-label="Volver a Ajustes"><svg data-i="left" width="20"></svg></button><div class="x"><h2 id="ajh-saldo" tabindex="-1">Saldo de Claude</h2><p class="muted small">Estimado con lo que la app gasta, porque Anthropic no comparte el saldo real.</p></div></header>
+          <article class="card glass">
+            <div class="aj-rest"><i data-logo="claude"></i><div class="x"><span class="muted small">Te queda</span><b class="num" id="iaRest">–</b></div><span class="muted small" id="iaDe"></span></div>
+            <div class="meter thick"><i id="iaBar"></i></div>
+            <div class="ia-saldo tres">
+              <div><span class="muted small">Gastado</span><b class="num" id="iaGast">–</b></div>
+              <div><span class="muted small">Este mes</span><b class="num" id="iaMes">–</b></div>
+              <div><span class="muted small">Llamadas</span><b class="num" id="iaLlam">–</b></div>
+            </div>
+          </article>
+          <article class="card glass">
+            <h3>Última recarga</h3>
+            <div class="row2">
+              <div class="field"><label for="ajCred">Crédito cargado (USD)</label><input id="ajCred" inputmode="decimal" placeholder="10"></div>
+              <div class="field"><label for="ajCredDesde">Fecha de la carga</label><input id="ajCredDesde" type="date"></div>
+            </div>
+            <p class="muted small">Cuando recargues, cambia el crédito y la fecha.</p>
+            <details class="avz"><summary class="muted small">Avanzado: precios por token</summary>
+              <div class="row2">
+                <div class="field"><label for="ajPIn">USD / millón tokens entrada</label><input id="ajPIn" inputmode="decimal"></div>
+                <div class="field"><label for="ajPOut">USD / millón tokens salida</label><input id="ajPOut" inputmode="decimal"></div>
+              </div>
+            </details>
+          </article>
+        </section>
+        <section class="aj-p" data-ajp="auto" aria-labelledby="ajh-auto" hidden>
+          <header class="aj-h"><button class="icon-btn" data-aj-volver aria-label="Volver a Ajustes"><svg data-i="left" width="20"></svg></button><div class="x"><h2 id="ajh-auto" tabindex="-1">Rutinas del asistente</h2><p class="muted small">Lo que hace solo a la hora que digas. El resultado te espera en Inicio y en la conversación.</p></div></header>
+          <article class="card glass"><h3>Programadas</h3><div id="progList"></div></article>
+          <article class="card glass">
+            <h3>Nueva rutina</h3>
+            <div class="field"><label for="progIns">Qué debe hacer</label><input id="progIns" maxlength="400" placeholder="Ej. Dime qué días puedo hacer ejercicio"></div>
             <div class="row2">
               <div class="field"><label for="progFrec">Cuándo</label><select id="progFrec"><option value="diaria">Todos los días</option><option value="semanal:1">Cada lunes</option><option value="semanal:2">Cada martes</option><option value="semanal:3">Cada miércoles</option><option value="semanal:4">Cada jueves</option><option value="semanal:5">Cada viernes</option><option value="semanal:6">Cada sábado</option><option value="semanal:0">Cada domingo</option><option value="mensual:1">El día 1 de cada mes</option><option value="mensual:15">El día 15 de cada mes</option></select></div>
               <div class="field"><label for="progHora">Hora</label><select id="progHora"><option value="6">06:00</option><option value="7">07:00</option><option value="8">08:00</option><option value="9">09:00</option><option value="12">12:00</option><option value="15">15:00</option><option value="18">18:00</option><option value="20" selected>20:00</option><option value="21">21:00</option><option value="22">22:00</option></select></div>
             </div>
-            <button class="btn sm" id="progAdd">Agregar rutina</button>
-          </div>
-        </article>
-
-        <article class="card glass span2-md">
-          <h2><span class="ttl"><svg data-i="spark" width="18"></svg> IA por apartado</span><span class="small" id="geminiEstado"></span></h2>
-          <div id="ajIA"></div>
-          <p class="muted small">Gemini es gratis, pero en su nivel gratuito Google puede usar lo que le envías para mejorar sus productos. Por eso lo de dinero queda en Claude, aunque puedes cambiarlo.</p>
-        </article>
-
-        <article class="card glass span2-md">
-          <h2><span class="ttl"><svg data-i="spark" width="18"></svg> Saldo de IA (Anthropic)</span><span class="muted small">estimado</span></h2>
-          <div class="ia-saldo">
-            <div><span class="muted small">Te queda</span><b class="num" id="iaRest">–</b><span class="muted small" id="iaDe"></span></div>
-            <div><span class="muted small">Gastado</span><b class="num" id="iaGast">–</b></div>
-            <div><span class="muted small">Este mes</span><b class="num" id="iaMes">–</b></div>
-            <div><span class="muted small">Llamadas</span><b class="num" id="iaLlam">–</b></div>
-          </div>
-          <div class="meter thick"><i id="iaBar"></i></div>
-          <div class="row2" style="margin-top:12px">
-            <div class="field"><label for="ajCred">Crédito cargado (USD)</label><input id="ajCred" inputmode="decimal" placeholder="10"></div>
-            <div class="field"><label for="ajCredDesde">Fecha de la carga</label><input id="ajCredDesde" type="date"></div>
-          </div>
-          <p class="muted small">Calculado con lo que la app gasta (Anthropic no comparte el saldo real). Cuando recargues, cambia el crédito y la fecha.</p>
-          <details class="avz"><summary class="muted small">Avanzado: precios por token</summary>
-            <div class="row2">
-              <div class="field"><label for="ajPIn">USD / millón tokens entrada</label><input id="ajPIn" inputmode="decimal"></div>
-              <div class="field"><label for="ajPOut">USD / millón tokens salida</label><input id="ajPOut" inputmode="decimal"></div>
-            </div>
-          </details>
-        </article>
-
-        <article class="card glass">
-          <h2><span class="ttl"><svg data-i="heart" width="18"></svg> Metas de salud</span></h2>
-          <div class="row2 nums">
-            <div class="field"><label for="ajKcal">Kcal por día</label><input id="ajKcal" inputmode="numeric"></div>
-            <div class="field"><label for="ajProt">Proteína (g)</label><input id="ajProt" inputmode="numeric"></div>
-            <div class="field"><label for="ajPeso">Peso meta (kg)</label><input id="ajPeso" inputmode="decimal"></div>
-            <div class="field"><label for="ajAgua">Agua (ml)</label><input id="ajAgua" inputmode="numeric"></div>
-            <div class="field"><label for="ajPasos">Pasos por día</label><input id="ajPasos" inputmode="numeric"></div>
-          </div>
-        </article>
+            <button class="btn sm" id="progAdd"><svg data-i="plus" width="17"></svg>Agregar rutina</button>
+            <p class="muted small">También puedes pedirlas en el chat: “cada domingo a las 6 pm arma mi menú”. No registran gastos ni mueven dinero.</p>
+          </article>
+        </section>
+        </div>
       </div>
-      <div class="save-bar"><button class="btn ghost" id="briefPrueba">Enviarme el brief</button><button class="btn pri" id="ajGuardar">Guardar ajustes</button></div>
+      <div class="save-bar" id="ajBarra" hidden><button class="btn ghost" id="ajDescartar">Descartar</button><button class="btn pri" id="ajGuardar">Guardar cambios</button></div>
     </section>
   </main>
 </div>
